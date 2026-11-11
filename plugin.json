@@ -1,0 +1,14 @@
+{
+  "name": "Armcade",
+  "author": "Endika Gutierrez",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": [
+      "emulation",
+      "library"
+    ],
+    "description": "Retro games in your Steam library on ARM handhelds.",
+    "image": "https://opengraph.githubassets.com/1/armcade-dev/armcade"
+  }
+}
