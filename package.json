@@ -20,7 +20,7 @@
     "steamos"
   ],
   "author": "Endika Gutierrez",
-  "license": "BSD-3-Clause",
+  "license": "GPL-3.0-only",
   "bugs": {
     "url": "https://github.com/armcade-dev/armcade-decky/issues"
   },

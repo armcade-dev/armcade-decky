@@ -10,3 +10,9 @@ which the plugin bundles and calls.
 
 Based on [decky-plugin-template](https://github.com/SteamDeckHomebrew/decky-plugin-template) (`90d0780`); see its
 README for the build and development workflow.
+
+## License
+
+[GNU GPL v3 only](LICENSE) (SPDX: `GPL-3.0-only`), like [armcade](https://github.com/armcade-dev/armcade). Parts
+derived from decky-plugin-template keep their BSD 3-Clause notice in
+[LICENSE.decky-plugin-template](LICENSE.decky-plugin-template).
