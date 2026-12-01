@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { biosSystem, gameId, gamePath, launchOptions } from "../src/steam.ts";
+
+const armada = "/usr/libexec/armada/armada-game-launch %command% ";
+
+test("a path survives quoting, with ArmadaOS' prefix or without", () => {
+  for (const path of [
+    "/run/media/armada/SANDISK/ROMs/switch/Mario Kart 8 Deluxe.nsp",
+    "/roms/gc/Tony Hawk's Pro Skater 4.rvz",
+    '/roms/ps2/"Quoted" $HOME `x` \\ (Europe).iso',
+  ]) {
+    assert.equal(gamePath(launchOptions(path)), path);
+    assert.equal(gamePath(armada + launchOptions(path)), path);
+  }
+});
+
+test("options that do not run one game have no path", () => {
+  for (const options of ["", "%command%", "run --bios ps2", "run 'a' 'b'", "run 'unterminated", "rerun 'a'"]) {
+    assert.equal(gamePath(options), undefined, options);
+  }
+});
+
+test("paths quoted by hand are read too", () => {
+  assert.equal(gamePath('run "/roms/a b.iso"'), "/roms/a b.iso");
+  assert.equal(gamePath("run /roms/a\\ b.iso"), "/roms/a b.iso");
+});
+
+test("a BIOS shortcut names its system", () => {
+  assert.equal(biosSystem(armada + "run --bios ps2"), "ps2");
+  assert.equal(biosSystem("run --bios ps2"), "ps2");
+  assert.equal(biosSystem(launchOptions("/roms/ps2/a.iso")), undefined);
+});
+
+test("a shortcut's game ID", () => {
+  assert.equal(gameId(1), "4328521728");
+});
