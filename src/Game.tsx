@@ -1,0 +1,225 @@
+import {
+  ConfirmModal,
+  DialogButton,
+  DialogControlsSection,
+  DialogControlsSectionHeader,
+  DropdownItem,
+  Field,
+  Focusable,
+  ModalRoot,
+  SidebarNavigation,
+  SidebarNavigationPage,
+  Navigation,
+  showModal,
+  SteamSpinner,
+  useParams,
+} from "@decky/ui";
+import { useEffect, useState } from "react";
+import { FaGamepad, FaSlidersH } from "react-icons/fa";
+import { applyArtwork, Match, searchArtwork } from "./artwork";
+import * as cli from "./cli";
+import type { CliError, Emulator, GameDetail } from "./cli";
+import { EmulatorSettings } from "./EmulatorSettings";
+import { errorText, language, nameOf, t } from "./i18n";
+import { systemRoute } from "./navigation";
+import { armcadeGame, launch, Shortcut } from "./steam";
+
+interface State {
+  shortcut: Shortcut;
+  game: GameDetail | CliError; // an error: the CLI cannot read the game (gone, unknown)
+  emulators: Emulator[];
+}
+
+async function load(appid: number): Promise<State | CliError> {
+  const shortcut = await armcadeGame(await cli.cliPath(), appid);
+  if (!shortcut) return { code: "not_found", params: { id: String(appid) }, message: `no Armcade game ${appid}` };
+  const game = await cli.gamesShow(shortcut.path);
+  const list = await cli.emulatorsList();
+  if (!list.ok) return list.error;
+  return { shortcut, game: game.ok ? game.data : game.error, emulators: list.data.emulators };
+}
+
+function base(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+// One game: what it runs with, what stops it, its own settings. Opened from the Games lists and the quick access
+// panel while it runs.
+export function GamePage() {
+  const appid = Number(useParams<{ appid: string }>().appid);
+  const [state, setState] = useState<State | CliError | undefined>();
+  const [error, setError] = useState<CliError | undefined>();
+  const refresh = async () => setState(await load(appid));
+  useEffect(() => {
+    refresh();
+  }, [appid]);
+
+  // Laid out as the main page, so margins and scrolling are Steam's own.
+  let pages: SidebarNavigationPage[];
+  if (state === undefined || "code" in state) {
+    const content = state === undefined ? <SteamSpinner /> : <Field focusable description={errorText(state)} />;
+    pages = [{ title: t("game.title"), content }];
+  } else {
+    const props = { state, error, setError, refresh };
+    pages = [
+      { title: t("game.title"), icon: <FaGamepad />, content: <Overview {...props} /> },
+      { title: t("game.settings"), icon: <FaSlidersH />, content: <GameSettings {...props} /> },
+    ];
+  }
+  const title = state && !("code" in state) ? state.shortcut.name : "Armcade";
+  return (
+    <div style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
+      <SidebarNavigation title={title} showTitle pages={pages} />
+    </div>
+  );
+}
+
+interface DetailProps {
+  state: State;
+  error?: CliError;
+  setError: (e?: CliError) => void;
+  refresh: () => Promise<void>;
+}
+
+function Overview({ state, error }: DetailProps) {
+  const { shortcut, game, emulators } = state;
+  const names = Object.fromEntries(emulators.map((e) => [e.id, e.name]));
+  const readable = !("code" in game);
+
+  const remove = () =>
+    showModal(
+      <ConfirmModal
+        strTitle={t("review.remove_title", { name: shortcut.name })}
+        strDescription={t("review.remove_text")}
+        strOKButtonText={t("review.remove")}
+        bDestructiveWarning
+        onOK={() => {
+          SteamClient.Apps.RemoveShortcut(shortcut.appid);
+          Navigation.NavigateBack();
+        }}
+      />,
+    );
+
+  return (
+    <>
+      <DialogControlsSection>
+        <Field
+          focusable
+          label={readable ? nameOf("system", game.system) : undefined}
+          description={[
+            <div key="path">{shortcut.path}</div>,
+            ...(readable ? game.extras.map((x) => <div key={x}>{t("game.extra", { file: base(x) })}</div>) : []),
+          ]}
+        />
+        {(readable ? game.problems : [game]).map((p) => (
+          <Field
+            key={p.code}
+            focusable
+            description={errorText(p, names)}
+            onActivate={readable ? () => Navigation.Navigate(systemRoute(game.system)) : undefined}
+          />
+        ))}
+        {error && <Field focusable description={errorText(error, names)} />}
+        <Focusable style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <DialogButton onClick={() => launch(shortcut.appid)}>{t("game.play")}</DialogButton>
+          <DialogButton onClick={() => showModal(<ArtworkModal shortcut={shortcut} />)}>
+            {t("game.artwork")}
+          </DialogButton>
+          <DialogButton onClick={remove}>{t("game.remove")}</DialogButton>
+        </Focusable>
+      </DialogControlsSection>
+    </>
+  );
+}
+
+function GameSettings({ state, error, setError, refresh }: DetailProps) {
+  const { game, emulators } = state;
+  if ("code" in game) return <Field focusable description={errorText(game)} />;
+  const names = Object.fromEntries(emulators.map((e) => [e.id, e.name]));
+  return (
+    <>
+      {error && <Field focusable description={errorText(error, names)} />}
+      <EmulatorChoice game={game} emulators={emulators} setError={setError} refresh={refresh} />
+      {emulatorOf(game, emulators)?.installed && (
+        <EmulatorSettings
+          emulator={emulatorOf(game, emulators)!}
+          system={game.system}
+          emulators={emulators}
+          game={game.path}
+        />
+      )}
+    </>
+  );
+}
+
+function emulatorOf(game: GameDetail, emulators: Emulator[]): Emulator | undefined {
+  return emulators.find((e) => e.id === game.emulator);
+}
+
+interface ChoiceProps {
+  game: GameDetail;
+  emulators: Emulator[];
+  setError: (e?: CliError) => void;
+  refresh: () => Promise<void>;
+}
+
+// Advanced: this game on another emulator than its system's (e.g. one game on the GCC build).
+function EmulatorChoice({ game, emulators, setError, refresh }: ChoiceProps) {
+  const choices = emulators.filter((e) => e.systems.includes(game.system));
+  if (choices.length < 2) return null;
+  const use = async (emulator: string | null) => {
+    setError(undefined);
+    const result = await cli.gamesUse(game.path, emulator);
+    if (!result.ok) setError(result.error);
+    await refresh();
+  };
+  return (
+    <DialogControlsSection>
+      <DialogControlsSectionHeader>{t("game.emulator")}</DialogControlsSectionHeader>
+      <DropdownItem
+        label={t("system.emulator")}
+        description={t("game.emulator_help")}
+        rgOptions={[
+          { data: null, label: t("game.system_emulator") },
+          ...choices.map((e) => ({
+            data: e.id,
+            label: e.installed ? e.name : `${e.name} · ${t("system.not_installed")}`,
+          })),
+        ]}
+        selectedOption={game.emulator_choice === "game" ? game.emulator : null}
+        onChange={(o) => use(o.data)}
+      />
+    </DialogControlsSection>
+  );
+}
+
+// Another SteamGridDB match for the game's artwork, for when the first one was the wrong game.
+function ArtworkModal({ shortcut, closeModal }: { shortcut: Shortcut; closeModal?: () => void }) {
+  const [matches, setMatches] = useState<Match[] | undefined>();
+  const [applying, setApplying] = useState(false);
+  useEffect(() => {
+    searchArtwork(shortcut.name).then(setMatches, () => setMatches([]));
+  }, []);
+  const apply = async (match: Match) => {
+    setApplying(true);
+    await applyArtwork(shortcut.appid, shortcut.name, language(), match.id).catch((e) =>
+      console.warn("Armcade: artwork for", shortcut.name, e),
+    );
+    closeModal?.();
+  };
+  return (
+    <ModalRoot closeModal={closeModal}>
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("game.artwork")}</DialogControlsSectionHeader>
+        {(matches === undefined || applying) && <SteamSpinner />}
+        {matches?.length === 0 && <Field focusable description={t("game.artwork_none")} />}
+        {!applying &&
+          matches?.map((m) => (
+            <DialogButton key={m.id} style={{ marginBottom: "4px" }} onClick={() => apply(m)}>
+              {m.name}
+            </DialogButton>
+          ))}
+      </DialogControlsSection>
+    </ModalRoot>
+  );
+}

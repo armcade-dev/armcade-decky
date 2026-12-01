@@ -1,57 +1,139 @@
-import os
-
-# The decky plugin module is located at decky-loader/plugin
-# For easy intellisense checkout the decky-loader code repo
-# and add the `decky-loader/plugin/imports` path to `python.analysis.extraPaths` in `.vscode/settings.json`
-import decky
 import asyncio
+import os
+import platform
+
+import decky
+
+import armcade_cli
+
+
+def _flag(name: str, value: str | None) -> list[str]:
+    return [name, value] if value else []
+
 
 class Plugin:
-    # A normal method. It can be called from the TypeScript side using @decky/api.
-    async def add(self, left: int, right: int) -> int:
-        return left + right
+    """Runs the armcade CLI for the frontend. Every method returns the CLI's envelope and never raises: Decky drops
+    Python exception messages."""
 
-    async def long_running(self):
-        await asyncio.sleep(15)
-        # Passing through a bunch of random data, just as an example
-        await decky.emit("timer_event", "Hello from the backend!", True, 2)
-
-    # Asyncio-compatible long-running code, executed in a task when the plugin is loaded
     async def _main(self):
-        self.loop = asyncio.get_event_loop()
-        decky.logger.info("Hello World!")
+        self.ready = asyncio.Event()
+        self.binary = armcade_cli.stable_path(decky.DECKY_USER_HOME)
+        self.env = armcade_cli.environment(dict(os.environ), decky.DECKY_USER_HOME, os.getuid())
+        try:
+            self._install_cli()
+        finally:
+            self.ready.set()
 
-    # Function called first during the unload process, utilize this to handle your plugin being stopped, but not
-    # completely removed
+    def _install_cli(self):
+        src = armcade_cli.bundled_path(decky.DECKY_PLUGIN_DIR, platform.machine())
+        if src is None or not os.path.exists(src):
+            decky.logger.warning(f"no bundled armcade for {platform.machine()}; keeping {self.binary}")
+            return
+        try:
+            if armcade_cli.install(src, self.binary):
+                decky.logger.info(f"installed {src} to {self.binary}")
+        except OSError as e:
+            decky.logger.error(f"installing {src} to {self.binary}: {e}")
+
+    async def _cli(self, *args: str, job: str | None = None, stdin: bytes | None = None) -> dict:
+        """Runs armcade; with a job ID, relays its progress lines to the frontend as `progress` events."""
+        await self.ready.wait()
+
+        async def relay(msg: dict):
+            await decky.emit("progress", job, msg)
+
+        result = await armcade_cli.run(self.binary, list(args), self.env, relay if job else None, stdin)
+        if not result.get("ok"):
+            decky.logger.info(f"armcade {' '.join(args)}: {result.get('error')}")
+        return result
+
+    async def version(self) -> dict:
+        return await self._cli("version")
+
+    async def doctor(self) -> dict:
+        return await self._cli("doctor")
+
+    async def emulators_list(self) -> dict:
+        return await self._cli("emulators", "list")
+
+    async def cli_path(self) -> str:
+        """The CLI every shortcut runs."""
+        return self.binary
+
+    async def games_list(self, directory: str) -> dict:
+        return await self._cli("games", "list", directory)
+
+    async def emulators_install(self, job: str, emulator: str) -> dict:
+        return await self._cli("emulators", "install", emulator, job=job)
+
+    async def systems_list(self) -> dict:
+        return await self._cli("systems", "list")
+
+    async def systems_use(self, system: str, emulator: str | None) -> dict:
+        """emulator None: back to the catalog's default."""
+        return await self._cli("systems", "use", system, *([emulator] if emulator else ["--default"]))
+
+    async def emulators_update(self, job: str, emulator: str) -> dict:
+        return await self._cli("emulators", "update", emulator, job=job)
+
+    async def emulators_remove(self, emulator: str) -> dict:
+        return await self._cli("emulators", "remove", emulator)
+
+    async def emulators_files_list(self, emulator: str) -> dict:
+        return await self._cli("emulators", "files", "list", emulator)
+
+    async def emulators_files_add(self, emulator: str, key: str, path: str) -> dict:
+        return await self._cli("emulators", "files", "add", emulator, f"{key}={path}")
+
+    async def config_specs(self, emulator: str, game: str | None) -> dict:
+        """game: a game's path, for its own values over the emulator's."""
+        return await self._cli("config", "specs", "--emulator", emulator, *_flag("--game", game))
+
+    async def config_set(self, emulator: str, key: str, value: str, system: str | None, game: str | None) -> dict:
+        """system: for a setting each of the emulator's systems holds on its own."""
+        args = ["config", "set", key, value, "--emulator", emulator, *_flag("--system", system), *_flag("--game", game)]
+        return await self._cli(*args)
+
+    async def config_unset(self, emulator: str, key: str, system: str | None, game: str | None) -> dict:
+        args = ["config", "unset", key, "--emulator", emulator, *_flag("--system", system), *_flag("--game", game)]
+        return await self._cli(*args)
+
+    async def games_use(self, path: str, emulator: str | None) -> dict:
+        """emulator None: back to the system's."""
+        return await self._cli("games", "use", path, *([emulator] if emulator else ["--default"]))
+
+    async def games_show(self, path: str) -> dict:
+        return await self._cli("games", "show", path)
+
+    async def absent_mounts(self, paths: list[str]) -> dict[str, str]:
+        """Game paths on removable disks that are not connected, with each disk's mount point."""
+        return armcade_cli.absent_mounts(paths)
+
+    async def plugin_version(self) -> str:
+        return decky.DECKY_PLUGIN_VERSION
+
+    async def device_show(self) -> dict:
+        return await self._cli("device", "show")
+
+    async def logs(self) -> dict:
+        return await self._cli("logs")
+
+    async def emulators_update_check(self) -> dict:
+        return await self._cli("emulators", "update", "--check")
+
+    async def ra_status(self) -> dict:
+        return await self._cli("retroachievements", "status")
+
+    async def ra_login(self, user: str, password: str) -> dict:
+        """The password goes through stdin only: never in arguments or the log."""
+        return await self._cli("retroachievements", "login", "--username", user, stdin=f"{password}\n".encode())
+
+    async def ra_logout(self) -> dict:
+        return await self._cli("retroachievements", "logout")
+
+    async def self_uninstall(self) -> dict:
+        """Deletes armcade's data; the frontend removes its shortcuts first."""
+        return await self._cli("self", "uninstall", "--yes")
+
     async def _unload(self):
-        decky.logger.info("Goodnight World!")
         pass
-
-    # Function called after `_unload` during uninstall, utilize this to clean up processes and other remnants of your
-    # plugin that may remain on the system
-    async def _uninstall(self):
-        decky.logger.info("Goodbye World!")
-        pass
-
-    async def start_timer(self):
-        self.loop.create_task(self.long_running())
-
-    # Migrations that should be performed before entering `_main()`.
-    async def _migration(self):
-        decky.logger.info("Migrating")
-        # Here's a migration example for logs:
-        # - `~/.config/decky-template/template.log` will be migrated to `decky.decky_LOG_DIR/template.log`
-        decky.migrate_logs(os.path.join(decky.DECKY_USER_HOME,
-                                               ".config", "decky-template", "template.log"))
-        # Here's a migration example for settings:
-        # - `~/homebrew/settings/template.json` is migrated to `decky.decky_SETTINGS_DIR/template.json`
-        # - `~/.config/decky-template/` all files and directories under this root are migrated to `decky.decky_SETTINGS_DIR/`
-        decky.migrate_settings(
-            os.path.join(decky.DECKY_HOME, "settings", "template.json"),
-            os.path.join(decky.DECKY_USER_HOME, ".config", "decky-template"))
-        # Here's a migration example for runtime data:
-        # - `~/homebrew/template/` all files and directories under this root are migrated to `decky.decky_RUNTIME_DIR/`
-        # - `~/.local/share/decky-template/` all files and directories under this root are migrated to `decky.decky_RUNTIME_DIR/`
-        decky.migrate_runtime(
-            os.path.join(decky.DECKY_HOME, "template"),
-            os.path.join(decky.DECKY_USER_HOME, ".local", "share", "decky-template"))

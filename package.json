@@ -6,7 +6,9 @@
   "scripts": {
     "build": "rollup -c",
     "watch": "rollup -c -w",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "typecheck": "tsc --noEmit",
+    "test": "python3 -m unittest discover -s tests && node --test tests/*.test.ts",
+    "push": "scripts/deploy.sh"
   },
   "repository": {
     "type": "git",

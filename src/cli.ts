@@ -1,0 +1,203 @@
+import { callable } from "@decky/api";
+
+// The CLI contract this plugin speaks (`api` in `armcade version --json`).
+export const API_VERSION = 1;
+
+// Error codes from armcade's docs/cli.md, plus the ones the plugin finds itself (last group).
+export type ErrorCode =
+  | "usage"
+  | "not_found"
+  | "game_missing"
+  | "game_unknown"
+  | "game_unidentified"
+  | "not_a_game"
+  | "emulator_missing"
+  | "emulator_unsupported"
+  | "arch_mismatch"
+  | "invalid_file"
+  | "version_invalid"
+  | "version_current"
+  | "system_files_missing"
+  | "system_file_unknown"
+  | "firmware_outdated"
+  | "setting_invalid"
+  | "setting_differs"
+  | "setting_unsupported"
+  | "setting_scope"
+  | "download_failed"
+  | "cancelled"
+  | "vulkan_missing"
+  | "disk_low"
+  | "build_unavailable"
+  | "state_corrupt"
+  | "io_failed"
+  | "auth_failed"
+  | "exec_failed"
+  | "internal"
+  | "cli_missing"
+  | "cli_failed"
+  | "api_mismatch";
+
+export type Params = Record<string, unknown>;
+
+// An error or a problem: `code` and `params` are the contract, `message` is the English fallback.
+export interface CliError {
+  code: string;
+  params?: Params;
+  message: string;
+}
+
+export type Envelope<T> = { ok: true; data: T } | { ok: false; error: CliError };
+
+export interface Version {
+  version: string;
+  api: number;
+  arch: string;
+}
+
+export interface SystemStatus {
+  system: string;
+  emulator?: string;
+  choice: string;
+  problems: CliError[];
+}
+
+export interface Doctor {
+  ok: boolean;
+  systems: SystemStatus[];
+  device: CliError[];
+}
+
+export interface Emulator {
+  id: string;
+  name: string;
+  adapter: string; // emulators with the same adapter share their settings and system files
+  systems: string[];
+  installed: boolean;
+  current?: { version: string; installed_at: string };
+  problems: CliError[];
+}
+
+export const version = callable<[], Envelope<Version>>("version");
+export const doctor = callable<[], Envelope<Doctor>>("doctor");
+export const emulatorsList = callable<[], Envelope<{ emulators: Emulator[] }>>("emulators_list");
+
+export interface Game {
+  path: string;
+  system: string;
+  title: string;
+  identity?: string;
+  emulator?: string;
+  problems: CliError[];
+}
+
+// A job's progress line, relayed by the backend as a `progress` event with the job ID the frontend gave.
+export interface Progress {
+  type: "progress";
+  step: string;
+  item: string;
+  progress: number;
+}
+
+export interface Installed {
+  emulator: string;
+  version: string;
+}
+
+export const cliPath = callable<[], string>("cli_path");
+export const gamesList = callable<[dir: string], Envelope<{ games: Game[] }>>("games_list");
+export const emulatorsInstall = callable<[job: string, emulator: string], Envelope<Installed>>("emulators_install");
+
+export interface SystemChoice {
+  system: string;
+  emulator?: string;
+  choice: "game" | "system" | "default";
+}
+
+export interface SystemFile {
+  key: string;
+  required: boolean;
+  help: string;
+  path?: string; // where the emulator has it; absent: missing
+  accepts?: ("file" | "dir")[]; // proposed to the CLI; absent: a file
+}
+
+export const systemsList = callable<[], Envelope<{ systems: SystemChoice[] }>>("systems_list");
+export const systemsUse = callable<[system: string, emulator: string | null], Envelope<SystemChoice>>("systems_use");
+export const emulatorsUpdate = callable<[job: string, emulator: string], Envelope<unknown>>("emulators_update");
+export const emulatorsRemove = callable<[emulator: string], Envelope<unknown>>("emulators_remove");
+export const emulatorsFilesList = callable<[emulator: string], Envelope<{ files: SystemFile[] }>>(
+  "emulators_files_list",
+);
+export const emulatorsFilesAdd = callable<
+  [emulator: string, key: string, path: string],
+  Envelope<{ files: SystemFile[] }>
+>("emulators_files_add");
+
+export interface SettingSpec {
+  key: string;
+  kind: "enum" | "dir";
+  scopes: ("emulator" | "game")[];
+  options?: string[];
+  default?: string;
+  help: string;
+  systems?: string[]; // held by each of these systems on its own: set with --system
+  value: string; // "" when unset: the emulator uses `default`
+  from?: "game" | "emulator";
+}
+
+export const configSpecs = callable<
+  [emulator: string, game: string | null],
+  Envelope<{ emulator: string; settings: SettingSpec[] }>
+>("config_specs");
+export const configSet = callable<
+  [emulator: string, key: string, value: string, system: string | null, game: string | null],
+  Envelope<{ key: string; value: string }>
+>("config_set");
+export const configUnset = callable<
+  [emulator: string, key: string, system: string | null, game: string | null],
+  Envelope<{ key: string; value: string }>
+>("config_unset");
+export const gamesUse = callable<[path: string, emulator: string | null], Envelope<{ emulator: string }>>("games_use");
+
+export interface GameDetail extends Game {
+  extras: string[]; // Switch updates and DLC found next to it
+  emulator_choice: "game" | "system" | "default";
+  settings: { key: string; value: string; from: "game" | "emulator" }[];
+}
+
+export const gamesShow = callable<[path: string], Envelope<GameDetail>>("games_show");
+export const absentMounts = callable<[paths: string[]], Record<string, string>>("absent_mounts");
+
+export interface Device {
+  arch: string;
+  page_size: number;
+  language: string;
+  controllers: { name: string; vendor: string; product: string }[];
+  screens: { name: string; mode: string }[];
+  vulkan: string[];
+}
+
+export interface UpdateCheck {
+  emulator: string;
+  current: string;
+  latest: string;
+  updated: boolean;
+}
+
+export interface RaStatus {
+  signed_in: boolean;
+  user?: string;
+  score?: number; // omitted offline
+  softcore_score?: number;
+  emulators: { emulator: string; signed_in: boolean; achievements: boolean; hardcore: boolean }[];
+}
+
+export const pluginVersion = callable<[], string>("plugin_version");
+export const deviceShow = callable<[], Envelope<Device>>("device_show");
+export const logs = callable<[], Envelope<{ lines: string[] }>>("logs");
+export const emulatorsUpdateCheck = callable<[], Envelope<{ emulators: UpdateCheck[] }>>("emulators_update_check");
+export const raStatus = callable<[], Envelope<RaStatus>>("ra_status");
+export const raLogin = callable<[user: string, password: string], Envelope<{ user: string }>>("ra_login");
+export const raLogout = callable<[], Envelope<unknown>>("ra_logout");
+export const selfUninstall = callable<[], Envelope<unknown>>("self_uninstall");

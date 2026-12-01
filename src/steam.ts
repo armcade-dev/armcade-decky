@@ -1,0 +1,146 @@
+// Armcade's shortcuts in Steam: the library, as nothing else keeps a list of games.
+
+// Steam's app type for a non-Steam shortcut.
+const SHORTCUT = 1073741824;
+
+// One shell word: launch options go through a shell (ArmadaOS adds `%command%` to every shortcut).
+export function quote(arg: string): string {
+  return `'${arg.replace(/'/g, `'\\''`)}'`;
+}
+
+export function launchOptions(path: string): string {
+  return `run ${quote(path)}`;
+}
+
+// The game path in a shortcut's launch options (after anything prefixed to them), or undefined when they do not
+// run a game.
+export function gamePath(options: string): string | undefined {
+  const match = /(?:^|\s)run\s+(?!--)(.+)$/.exec(options);
+  if (!match) return undefined;
+  let path = "";
+  let quoted: "'" | '"' | undefined;
+  const rest = match[1].trimEnd();
+  for (let i = 0; i < rest.length; i++) {
+    const c = rest[i];
+    if (quoted === "'") {
+      if (c === "'") quoted = undefined;
+      else path += c;
+    } else if (c === "\\" && i + 1 < rest.length) {
+      path += rest[++i];
+    } else if (quoted === '"') {
+      if (c === '"') quoted = undefined;
+      else path += c;
+    } else if (c === "'" || c === '"') {
+      quoted = c;
+    } else if (/\s/.test(c)) {
+      return undefined; // more than one argument: not a shortcut Armcade made
+    } else {
+      path += c;
+    }
+  }
+  return quoted || !path ? undefined : path;
+}
+
+function unquoted(path: string): string {
+  return path.replace(/^"(.*)"$/, "$1");
+}
+
+function details(appid: number): Promise<{ strShortcutExe: string; strShortcutLaunchOptions: string }> {
+  const cached = window.appDetailsStore?.GetAppDetails(appid);
+  if (cached) return Promise.resolve(cached);
+  return new Promise((resolve) => {
+    let done = false;
+    const registration = SteamClient.Apps.RegisterForAppDetails(appid, (d) => {
+      if (done) return;
+      done = true;
+      setTimeout(() => registration.unregister());
+      resolve(d);
+    });
+  });
+}
+
+export interface Shortcut {
+  appid: number;
+  name: string;
+  path: string;
+}
+
+// The shortcuts whose exe is Armcade's CLI, with the game path each runs.
+export async function armcadeShortcuts(cli: string): Promise<Shortcut[]> {
+  const found = (await shortcutsOf(cli)).map((s) => {
+    const path = gamePath(s.details.strShortcutLaunchOptions);
+    const name = window.appStore?.GetAppOverviewByAppID(s.appid)?.display_name ?? "";
+    return path ? { appid: s.appid, name, path } : undefined;
+  });
+  return found.filter((s): s is Shortcut => s !== undefined);
+}
+
+// The Armcade game a shortcut runs, or undefined when the app is not one of Armcade's game shortcuts.
+export async function armcadeGame(cli: string, appid: number): Promise<Shortcut | undefined> {
+  const app = window.appStore?.GetAppOverviewByAppID(appid);
+  if (!app || app.app_type !== SHORTCUT) return undefined;
+  const d = await details(appid);
+  const path = unquoted(d.strShortcutExe) === cli ? gamePath(d.strShortcutLaunchOptions) : undefined;
+  return path ? { appid, name: app.display_name, path } : undefined;
+}
+
+// Adds a shortcut that runs the CLI with these options. Steam ignores AddShortcut's name and quotes its paths: the
+// Set* calls fix both.
+async function addCliShortcut(cli: string, name: string, options: string): Promise<number> {
+  const dir = cli.slice(0, cli.lastIndexOf("/"));
+  const appid = await SteamClient.Apps.AddShortcut(name, cli, dir, options);
+  SteamClient.Apps.SetShortcutName(appid, name);
+  SteamClient.Apps.SetShortcutExe(appid, cli);
+  SteamClient.Apps.SetShortcutStartDir(appid, dir);
+  SteamClient.Apps.SetAppLaunchOptions(appid, options);
+  return appid;
+}
+
+export function addShortcut(cli: string, name: string, path: string): Promise<number> {
+  return addCliShortcut(cli, name, launchOptions(path));
+}
+
+// The system a shortcut boots the BIOS of (`run --bios <system>`), or undefined.
+export function biosSystem(options: string): string | undefined {
+  return /(?:^|\s)run\s+--bios\s+(\S+)\s*$/.exec(options)?.[1];
+}
+
+async function shortcutsOf(cli: string) {
+  const apps: { appid: number; app_type: number }[] = (window as any).appStore?.allApps ?? [];
+  const all = await Promise.all(
+    apps.filter((a) => a.app_type === SHORTCUT).map(async (a) => ({ appid: a.appid, details: await details(a.appid) })),
+  );
+  return all.filter((s) => unquoted(s.details.strShortcutExe) === cli);
+}
+
+// Opens a system's BIOS menu (where a PS2's language is set). Only what Steam launches is shown, so it runs from
+// a shortcut made for the occasion and removed when the menu closes; one left by an earlier run is reused.
+export async function openBios(cli: string, system: string, name: string): Promise<void> {
+  const found = (await shortcutsOf(cli)).find((s) => biosSystem(s.details.strShortcutLaunchOptions) === system);
+  const appid = found?.appid ?? (await addCliShortcut(cli, name, `run --bios ${system}`));
+  const registration = SteamClient.GameSessions.RegisterForAppLifetimeNotifications((n) => {
+    if (n.unAppID !== appid || n.bRunning) return;
+    registration.unregister();
+    SteamClient.Apps.RemoveShortcut(appid);
+  });
+  launch(appid);
+}
+
+// A shortcut's 64-bit game ID, which RunGame takes: its app ID in the high half, the shortcut flag in the low.
+export function gameId(appid: number): string {
+  return ((BigInt(appid) << 32n) | 0x02000000n).toString();
+}
+
+// Starts a shortcut as Steam does from the library, so gamescope shows it. A shortcut just added may not be in the
+// app store yet: its game ID is then computed.
+export function launch(appid: number) {
+  const known = window.appStore?.GetAppOverviewByAppID(appid)?.gameid;
+  SteamClient.Apps.RunGame(known ?? gameId(appid), "", -1, 100);
+}
+
+// Removes every shortcut that runs Armcade's CLI (games and BIOS menus): the first half of removing Armcade.
+export async function removeArmcadeShortcuts(cli: string): Promise<number> {
+  const shortcuts = await shortcutsOf(cli);
+  for (const s of shortcuts) SteamClient.Apps.RemoveShortcut(s.appid);
+  return shortcuts.length;
+}
