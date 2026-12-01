@@ -8,7 +8,9 @@
     "watch": "rollup -c -w",
     "typecheck": "tsc --noEmit",
     "test": "python3 -m unittest discover -s tests && node --test tests/*.test.ts",
-    "push": "scripts/deploy.sh"
+    "push": "scripts/deploy.sh",
+    "lint": "prettier --check src tests",
+    "format": "prettier --write src tests"
   },
   "repository": {
     "type": "git",
@@ -34,6 +36,7 @@
     "@types/react": "19.1.1",
     "@types/react-dom": "19.1.1",
     "@types/webpack": "^5.28.5",
+    "prettier": "3.3.3",
     "rollup": "^4.53.3",
     "typescript": "^5.6.2"
   },

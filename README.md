@@ -17,9 +17,12 @@ this one (with `zig`, see its Makefile).
 
 ```sh
 pnpm install
-pnpm typecheck && pnpm test     # TypeScript types; backend unit tests (unittest)
+pnpm lint && pnpm typecheck && pnpm test   # Prettier; TypeScript types; backend (unittest) and frontend tests
+pnpm format                                # apply Prettier
 pnpm push [user@host]           # build the CLI and the plugin, install on the device, restart Decky
 ```
+
+CI runs the same checks and the build on every pushed branch.
 
 `push` asks for the device's password (or takes `ODIN_PASSWORD`) and never stores it. On load, the backend copies
 the bundled `bin/armcade-linux-<arch>` to `~/.local/share/armcade/bin/armcade`, the path every shortcut runs.
