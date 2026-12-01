@@ -1,0 +1,255 @@
+# Plugin UX
+
+What the Decky plugin offers and how it is navigated, before designing screens. It builds on
+[`architecture.md`](../../armcade/docs/architecture.md) (Plugin UI, Flows) and [`cli.md`](../../armcade/docs/cli.md);
+where it departs from them it says so in [Changes to the architecture](#changes-to-the-architecture).
+
+Status: agreed with the CLI side (2026-12-01); design artifact in progress.
+
+## Principles
+
+1. From first boot to the first game without a terminal: a first-run wizard, then one button.
+2. Every problem comes with its fix: "Firmware missing" carries "Add firmware", not just text.
+3. Controller first: footer legends (A, B, X, Y), visible focus, no text to type except the RetroAchievements login.
+4. Nothing destructive without a preview and a confirmation.
+5. Looks like Steam: `@decky/ui` components only, no custom styling.
+6. Organised by **system** (Switch, GameCube, Wii, PS2), not by emulator: the user thinks "my Switch games".
+   Settings still belong to the emulator, and the system page says when one reaches other systems.
+7. The plugin offers only what the bundled CLI can do: a feature whose command does not exist yet is not shown.
+8. Games are playable with the pad as installed: the CLI binds player 1 to Steam's virtual pad (`controller steam`)
+   on each emulator build's first install, so the user never sets it.
+9. Decky lists games only to reach their page: "My games" (by system once `games show` takes several paths), games
+   with problems, the result of a review. Playing and browsing art stay in Steam's library.
+10. Stateless: Steam's shortcuts are the library and the plugin keeps no list of folders or games. Importing a folder
+    is a one-off action; changing that folder afterwards changes nothing until it is imported again.
+
+## Navigation
+
+```text
+Quick access panel
+├── Status: "Ready to play" or "3 things to fix" → opens the full page
+├── [Import games]     opens the file picker, then Import on the full page
+├── [Review library]   inline progress · one-line summary + "View"
+├── Notices: emulator updates
+└── [Open Armcade]
+
+Full page (SidebarNavigation)
+├── Home        what stops games from running, each with its action; the systems when all is well
+├── Games       Import, Review library, games with problems
+├── Systems     a system → its emulator, versions, system files, settings
+└── Settings    artwork, notifications, device, log, about, remove Armcade
+
+Game detail     opened from the Games lists and from the optional entry on the game's Steam page
+
+First-run wizard (full page route, shown until finished or skipped)
+Import (pick a folder, games, artwork, install what is needed) → System files
+```
+
+The quick access panel is narrow: anything with lists or forms opens the full page.
+
+## Screens
+
+Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state), **CLI gap** (see
+[CLI gaps](#cli-gaps)).
+
+### Quick access panel
+
+| Feature | Source |
+|---|---|
+| Status summary | CLI `doctor` |
+| Import games (see [Import](#import)) | plugin, CLI `games list` |
+| Review library: progress and summary (see [Review library](#review-library)) | Steam shortcuts, CLI `games show` |
+| Emulator updates available | CLI `emulators update --check` |
+
+### Home
+
+| Feature | Source |
+|---|---|
+| Problems by system, each with its action (install emulator, add files) | CLI `doctor` |
+| When nothing is wrong: "Ready to play" and the four systems with their emulator | CLI `doctor` |
+| Last failed launch, translated, with its action | CLI `run --last` |
+| Shortcuts: import games, install missing emulators | plugin |
+
+### Games
+
+| Feature | Source |
+|---|---|
+| Import (see [Import](#import)) | plugin, CLI `games list` |
+| Review library and its summary (see [Review library](#review-library)) | Steam shortcuts, CLI `games show` |
+| Games with problems (from the last review) | CLI `games show` |
+
+### Game detail
+
+| Feature | Source |
+|---|---|
+| Artwork, system, emulator, problems, extras (Switch updates and DLC) | CLI `games show` |
+| Play | plugin (`SteamClient.Apps.RunGame`) |
+| Remove from library: removes the Steam shortcut | plugin |
+| Change artwork: another PlayMatch match | plugin |
+| Game settings: each shows whether it is the game's own or the emulator's | CLI `config specs --game` |
+| "Back to the emulator's value" per setting | CLI `config unset --game` |
+| A `game_unidentified` game (e.g. an XCI without keys): settings section disabled, with the reason | CLI `config specs --game` |
+| Advanced: emulator and version for this game, or back to the system's (e.g. TOTK on the GCC build) | CLI `games use` |
+
+### Systems
+
+One page per system (Switch, GameCube, Wii, PS2).
+
+| Feature | Source |
+|---|---|
+| Emulator in use and the alternatives (Eden, Eden nightly, GCC builds) | CLI `systems list`, `systems use` |
+| Choosing an emulator that is not installed: "Not installed" with "Install" | CLI `emulators install` |
+| Install and update, with a progress bar | CLI `emulators install`, `update` (JSON-lines jobs) |
+| Installed versions: "Use this version" on any but the current one (older or newer) | CLI `emulators use` |
+| Remove versions other than the current one | CLI `emulators remove` |
+| System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |
+| Emulator settings from `config specs` | CLI `config` |
+| Where a setting reaches: "Also applies to Wii" (Dolphin), "Shared with Eden" (eden-nightly) | CLI `emulators list` |
+| Language per system (Dolphin's GameCube and Wii), as `config specs --system` gives it | CLI `config` |
+| PS2: "Console language" opens the PS2's own menu (shortcut "PS2 BIOS", see [PS2 language](#ps2-language)) | CLI `run --bios ps2`, plugin |
+
+`controller` appears with the other emulator settings in a later phase, from `config specs` like the rest.
+
+### Settings controls
+
+Emulator and game settings are drawn from each spec's `kind`, never from its key:
+
+| `kind` | Control |
+|---|---|
+| `enum` | `Dropdown` with the spec's `options` (value labels translated by key and option, else shown as is) |
+| `dir` | Row with the current folder and the file picker |
+
+On a game, each setting also shows where its value comes from ("Game's own" or "Emulator's") and, when it is the
+game's own, "Back to the emulator's value".
+
+### Settings
+
+| Feature | Source |
+|---|---|
+| Artwork: style and preferred language | plugin |
+| Notifications: toast when a game fails | plugin, CLI `run --last` |
+| Device: arch, Vulkan, controllers, screen | CLI `device show` |
+| Log: what Armcade did lately | CLI `logs` |
+| About: plugin and CLI versions | CLI `version` |
+| Remove Armcade: removes its shortcuts, then the CLI's data; says that emulator configs, saves and keys stay | plugin, CLI `self uninstall` |
+
+### Outside the screens
+
+| Feature | Source |
+|---|---|
+| Translated toast when a game that failed stops, with its action ("Open Switch") | plugin, CLI `run --last` |
+| "Armcade" entry on a library game page (optional: patches Steam's tree, degrades to nothing) | plugin |
+
+## Flows
+
+### First run
+
+1. Import, as below.
+2. System files: for each emulator that needs them, add with the file picker; can be skipped.
+
+### Import
+
+The user adds games on purpose, from a folder they pick; nothing about the folder is kept (the file picker may
+open at the last path used, a convenience only).
+
+1. Pick a folder with the file picker.
+2. `games list <dir>` with progress. Games already in Steam (a shortcut with their path) show as "Already in your
+   library", unselected; the rest are selected and the user can untick some.
+3. A shortcut per selected game, named after its `title`, with its artwork (see [Artwork](#artwork)).
+4. **Install what is needed**: the emulators the imported games lack (`emulator_missing`), with progress. Always,
+   not only on first run: importing the first PS2 folder later would otherwise leave ARMSX2 to the first "Play",
+   which downloads it behind gamescope with nothing on screen.
+
+New games in a folder already imported arrive by importing it again: only they come selected.
+
+### Review library
+
+Goes through Armcade's shortcuts in Steam (not folders) and asks the CLI about each path. Shows a summary; changes
+nothing by itself:
+
+- a shortcut whose file is gone → "Remove";
+- a game whose `title` is better than its shortcut's name → "Rename to X";
+- a game with problems → listed under Games, with its fix.
+
+Shortcuts whose mount point is absent (`/run/media/<user>/<disk>` not there) are grouped as "SANDISK not connected
+(16 games)" and never offered for removal: an unplugged card must not look like deleted games.
+
+**Remove from library** removes the shortcut; nothing remembers it, so no ignore list is kept.
+
+### Artwork
+
+From [PlayMatch](https://playmatch.retrorealm.dev) (RetroRealm), a keyless proxy of SteamGridDB's API plus LaunchBox's
+image table: no key to type. Applied during Import, no second pass. Base `https://playmatch.retrorealm.dev/api/v2`:
+
+| Call | For |
+|---|---|
+| `GET /sgdb/game/search?query=<title>` | The SteamGridDB game (at most 10 results, no `release_date`) |
+| `GET /sgdb/<grids\|heroes\|logos\|icons>?game_id=<id>&filters=<url-encoded JSON, {} at least>` | Images |
+| `GET /games/search?query=<name>&limit=<n>` | DAT names (No-Intro, Redump) with their platform, to match a file name |
+
+What the proxy does not do, so the plugin does it on what comes back:
+
+- Votes arrive as 0: keep the API's order.
+- Filters (`dimensions`, `nsfw`, `humor`…) are forwarded, not applied: filter by `width`/`height`, `nsfw`, `humor`.
+- 429 now and then: retry with a shared, doubling wait (0.5 s up to 15 s, 7 tries).
+- camelCase where its OpenAPI says snake_case: accept both.
+
+Reference client: `../endikag/blip/app/src/main/java/com/bliplauncher/data/remote/playmatch/` (`PlayMatch.kt`,
+`PlayMatchTypes.kt`). To validate on the Odin: `fetchNoCors` reaching the API and the image URLs.
+
+### PS2 language
+
+A PS2's language lives in its BIOS (`.nvm`) and is set in the PS2's own menu, with the pad.
+
+1. When PS2 is set up (ARMSX2 installed and a BIOS added), the plugin creates a permanent shortcut "PS2 BIOS"
+   running `run --bios ps2`.
+2. The PS2 page's "Console language" launches it with `SteamClient.Apps.RunGame`.
+
+### A game fails
+
+1. Steam reports the app stopped (`RegisterForAppLifetimeNotifications`, registered in `definePlugin`).
+2. The plugin reads `run --last`; when it is that game's run and it `failed`, it toasts the translated error.
+3. The toast opens the page that fixes it (the system's files, the emulator).
+
+## Changes to the architecture
+
+Agreed with the CLI side; `architecture.md` changes with the first plugin phase that needs each.
+
+| Today (`architecture.md`) | Now | Why |
+|---|---|---|
+| The plugin stores the game folders the user picked | No folders kept: Import is a one-off action on a picked folder | Steam's shortcuts are the only list; nothing to keep in sync |
+| Sync adds a shortcut for every game in every folder | Import adds the games the user selects; Review library goes through shortcuts | The user decides what enters the library; removing a game needs no ignore list |
+| Sync removes shortcuts of gone files "only when the folder that held it was listed" | Review offers removal, never for a mount point that is absent | Same protection for an unplugged card, without stored folders |
+| Sync renames shortcuts whose name differs from `title` | Name set at creation; Review offers "Rename to X" | A name the user edits in Steam survives |
+| Artwork from SteamGridDB with the user's key | PlayMatch, keyless, during Import | Typing a 32-character key with a pad is a chore |
+| PS2 language: a "PS2 BIOS" shortcut, plugin undecided | Created when PS2 is set up, opened from the PS2 page | — |
+
+Game identity stays the path (`architecture.md` › Games are paths): nothing here needs a game database.
+
+## CLI gaps
+
+Shown in the design only once the CLI has them (principle 7).
+
+| Gap | For | Proposal |
+|---|---|---|
+| `games list` prints no progress | Import on big folders | JSON-lines progress, as `architecture.md` › Sync says |
+| `games show` takes one path | Review library over hundreds of shortcuts (one process each is too slow) | `games show` with several paths, returning a list |
+| No golden for `run --last` with a result | The failure toast | `run-last-failed.json`, `run-last-started.json` |
+| No golden for `emulators update --check` | Update notices | Its golden |
+| `files add` needs each file's key | Adding BIOS, keys and firmware from one folder, as people keep them | `emulators files scan <dir>` (the most valuable gap) |
+| RetroAchievements commands not built (roadmap 5) | RetroAchievements page | As in `retroachievements.md`; the page appears with them |
+
+## Out for now
+
+- Steam collections per system: internal Steam APIs, not validated.
+- Noticing new games in an imported folder by itself, or when a card is inserted.
+- `controller` in the emulator settings (a later phase, from `config specs`).
+
+## Design brief
+
+For the design artifact (Claude Design):
+
+- Steam game mode at 16:9, Steam's dark look, `@decky/ui` components.
+- Every screen above, Spanish text, controller footer legends.
+- States per screen: empty (first run), with problems, loading, job in progress, error.
+- Real data from the Odin: four systems ready, Eden nightly for Switch, Dolphin, ARMSX2, real game titles.
