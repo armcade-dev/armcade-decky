@@ -1,0 +1,4 @@
+{
+  "extraPaths": ["py_modules"],
+  "exclude": ["node_modules", "out"]
+}

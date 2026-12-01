@@ -1,0 +1,161 @@
+"""Put the bundled armcade CLI in place and run it. Free of Decky imports, so it can be tested on its own."""
+
+import asyncio
+import hashlib
+import json
+import os
+from collections.abc import Awaitable, Callable
+
+# Release asset suffix (Go's arch name) for each `platform.machine()`.
+_GO_ARCH = {"aarch64": "arm64", "arm64": "arm64", "x86_64": "amd64", "amd64": "amd64"}
+
+# Variables Decky's process carries that must not reach armcade or the emulators it installs.
+_DROPPED_ENV = ("LD_LIBRARY_PATH", "LD_PRELOAD")
+
+
+def stable_path(home: str) -> str:
+    """Where every shortcut finds the CLI; never inside the plugin folder, which Decky replaces on update."""
+    return os.path.join(home, ".local", "share", "armcade", "bin", "armcade")
+
+
+def bundled_path(plugin_dir: str, machine: str) -> str | None:
+    """The CLI the plugin ships for this machine, or None when it ships none."""
+    arch = _GO_ARCH.get(machine)
+    return os.path.join(plugin_dir, "bin", f"armcade-linux-{arch}") if arch else None
+
+
+def _sha256(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def install(src: str, dst: str) -> bool:
+    """Copy src to dst when their contents differ, atomically, so a running game keeps the old file.
+
+    Returns whether dst changed."""
+    if os.path.exists(dst) and _sha256(src) == _sha256(dst):
+        return False
+    directory = os.path.dirname(dst)
+    os.makedirs(directory, exist_ok=True)
+    tmp = f"{dst}.tmp-{os.getpid()}"
+    try:
+        with open(src, "rb") as r, open(tmp, "wb") as w:
+            while chunk := r.read(1 << 20):
+                w.write(chunk)
+            w.flush()
+            os.fsync(w.fileno())
+        os.chmod(tmp, 0o755)
+        os.replace(tmp, dst)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    fd = os.open(directory, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    return True
+
+
+def environment(environ: dict[str, str], home: str, uid: int) -> dict[str, str]:
+    """The environment armcade runs with: the user's, without what Decky injects."""
+    env = {k: v for k, v in environ.items() if k not in _DROPPED_ENV}
+    env["HOME"] = home
+    env["XDG_RUNTIME_DIR"] = f"/run/user/{uid}"
+    return env
+
+
+def error(code: str, params: dict, message: str) -> dict:
+    """An error envelope shaped like the CLI's, for failures the plugin finds itself."""
+    return {"ok": False, "error": {"code": code, "params": params, "message": message}}
+
+
+def envelope(stdout: bytes, stderr: bytes, returncode: int) -> dict:
+    """The CLI's envelope: the last stdout line (jobs print progress lines first)."""
+    lines = [line for line in stdout.decode(errors="replace").splitlines() if line.strip()]
+    if lines:
+        try:
+            result = json.loads(lines[-1])
+        except json.JSONDecodeError:
+            result = None
+        if isinstance(result, dict) and "ok" in result:
+            return result
+    tail = stderr.decode(errors="replace").strip()[-500:]
+    return error("cli_failed", {"exit": returncode, "stderr": tail}, f"armcade exited {returncode} without a result")
+
+
+def progress(line: bytes) -> dict | None:
+    """A job's progress line (`{"type": "progress", …}`), or None for anything else."""
+    try:
+        msg = json.loads(line)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return None
+    return msg if isinstance(msg, dict) and msg.get("type") == "progress" else None
+
+
+# A games list over a big folder is one long line: well over asyncio's 64 KiB default.
+_LINE_LIMIT = 64 * 1024 * 1024
+
+ProgressHandler = Callable[[dict], Awaitable[None]]
+
+
+async def run(
+    binary: str,
+    args: list[str],
+    env: dict[str, str],
+    on_progress: ProgressHandler | None = None,
+    stdin: bytes | None = None,
+) -> dict:
+    """Run `armcade <args> --json` and return its envelope; never raises. Jobs' progress lines go to on_progress
+    as they come; stdin carries secrets, which never go in arguments."""
+    if not os.access(binary, os.X_OK):
+        return error("cli_missing", {"path": binary}, f"armcade not found at {binary}")
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            binary, *args, "--json",
+            stdin=asyncio.subprocess.DEVNULL if stdin is None else asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            env=env, limit=_LINE_LIMIT,
+        )
+        assert proc.stdout and proc.stderr
+        if stdin is not None:
+            assert proc.stdin
+            proc.stdin.write(stdin)
+            await proc.stdin.drain()
+            proc.stdin.close()
+        stderr = asyncio.ensure_future(proc.stderr.read())
+        stdout = b""
+        async for line in proc.stdout:
+            stdout += line
+            msg = progress(line) if on_progress else None
+            if msg and on_progress:
+                await on_progress(msg)
+        await proc.wait()
+        return envelope(stdout, await stderr, -1 if proc.returncode is None else proc.returncode)
+    except (OSError, ValueError) as e:
+        return error("cli_failed", {"exit": -1, "stderr": str(e)}, f"armcade could not run: {e}")
+
+
+def mount_root(path: str) -> str | None:
+    """The removable disk a path is on (`/run/media/<user>/<disk>`), or None. Game paths come from the CLI with
+    links resolved, so `/run/media/<disk>` links never reach here."""
+    parts = os.path.normpath(path).split(os.sep)
+    if parts[:3] != ["", "run", "media"] or len(parts) < 5:
+        return None
+    return os.sep.join(parts[:5])
+
+
+def absent_mounts(paths: list[str], is_mount=os.path.ismount) -> dict[str, str]:
+    """For each path on a removable disk that is not mounted, that disk's mount point: its games are not gone, only
+    unplugged."""
+    absent = {}
+    for path in paths:
+        root = mount_root(path)
+        if root is None:
+            continue
+        if not is_mount(root):
+            absent[path] = root
+    return absent
