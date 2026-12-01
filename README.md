@@ -8,8 +8,21 @@ which the plugin bundles and calls.
 
 > **Status: early design.** Nothing to install yet.
 
-Based on [decky-plugin-template](https://github.com/SteamDeckHomebrew/decky-plugin-template) (`90d0780`); see its
-README for the build and development workflow.
+Based on [decky-plugin-template](https://github.com/SteamDeckHomebrew/decky-plugin-template) (`90d0780`).
+
+## Development
+
+Needs pnpm, Python 3 and, to bundle the CLI, a checkout of [armcade](https://github.com/armcade-dev/armcade) next to
+this one (with `zig`, see its Makefile).
+
+```sh
+pnpm install
+pnpm typecheck && pnpm test     # TypeScript types; backend unit tests (unittest)
+pnpm push [user@host]           # build the CLI and the plugin, install on the device, restart Decky
+```
+
+`push` asks for the device's password (or takes `ODIN_PASSWORD`) and never stores it. On load, the backend copies
+the bundled `bin/armcade-linux-<arch>` to `~/.local/share/armcade/bin/armcade`, the path every shortcut runs.
 
 ## License
 
