@@ -15,7 +15,7 @@ import {
   TextField,
   ToggleField,
 } from "@decky/ui";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import * as cli from "./cli";
 import type { Emulator } from "./cli";
 import { lines } from "./common";
@@ -25,54 +25,18 @@ import { ImportSection } from "./Import";
 import { filtered, hasOwn, matches, platformCounts, problemsOf } from "./filter";
 import type { Filter, LibraryGame, Show } from "./filter";
 import { forgetLibrary, useLibrary } from "./library";
-import { gameRoute, platformRoute, takeGamesOf } from "./navigation";
+import { gameRoute, takeGamesOf } from "./navigation";
 import { ReviewSection } from "./Review";
 import { canHide, setHidden } from "./steam";
-import { loadStatus, Status } from "./status";
 
-// Games: bring them in, see what stops them, and manage the ones in Steam. Not a library to play from: Steam's is.
+// Games: bring them in and manage the ones in Steam. Not a library to play from: Steam's is.
 export function GamesPage() {
   return (
     <>
       <ImportSection />
       <ReviewSection />
-      <ToFix />
       <GameList />
     </>
-  );
-}
-
-// What stops games from running, each line opening the page that fixes it. Nothing when all is well.
-function ToFix() {
-  const [status, setStatus] = useState<Status | undefined>();
-  useEffect(() => {
-    loadStatus().then(setStatus);
-  }, []);
-  if (!status) return null;
-  if (!status.ok) return <Field focusable description={errorText(status.error)} />;
-  const systems = status.doctor.systems.filter((s) => s.problems.length > 0);
-  const { device } = status.doctor;
-  if (systems.length + device.length === 0) return null;
-  return (
-    <DialogControlsSection>
-      <DialogControlsSectionHeader>{t("games.to_fix")}</DialogControlsSectionHeader>
-      {systems.map((s) => (
-        <Field
-          key={s.system}
-          focusable
-          label={nameOf("system", s.system)}
-          description={lines(s.problems.map((p) => errorText(p, status.emulators)))}
-          onActivate={() => Navigation.Navigate(platformRoute(s.system))}
-        />
-      ))}
-      {device.length > 0 && (
-        <Field
-          focusable
-          label={t("status.device")}
-          description={lines(device.map((p) => errorText(p, status.emulators)))}
-        />
-      )}
-    </DialogControlsSection>
   );
 }
 
