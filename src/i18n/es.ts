@@ -253,6 +253,7 @@ export const errors: Record<ErrorCode, string> = {
   not_found: "No se encuentra: {id}",
   game_missing: "No se encuentra el juego: {path}. ¿Está conectada su tarjeta o disco?",
   game_unknown: "No es un juego de ninguna plataforma compatible: {path}",
+  holds_games: "La carpeta de este juego contiene otros juegos ({game}): sácalos antes",
   game_unidentified: "No se puede leer la identidad de este juego, así que no tiene ajustes propios",
   not_a_game: "Es una actualización o un DLC: se juega desde su juego",
   emulator_missing: "{emulator} no está instalado",
