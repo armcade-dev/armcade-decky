@@ -110,8 +110,10 @@ class Plugin:
     async def emulators_files_list(self, emulator: str) -> dict:
         return await self._cli("emulators", "files", "list", emulator)
 
-    async def emulators_files_add(self, emulator: str, key: str, path: str) -> dict:
-        return await self._cli("emulators", "files", "add", emulator, f"{key}={path}")
+    async def emulators_files_add(self, job: str, emulator: str, key: str, path: str) -> dict:
+        """A job: installing a firmware can take minutes (RPCS3 runs to install its own, downloaded first when
+        missing)."""
+        return await self._cli("emulators", "files", "add", emulator, f"{key}={path}", job=job)
 
     async def config_specs(self, emulator: str, game: str | None) -> dict:
         """game: a game's path, for its own values over the emulator's."""

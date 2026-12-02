@@ -38,7 +38,7 @@ export function EmulatorsPage() {
     refresh();
     emulatorUpdates().then(setUpdates);
   }, []);
-  const actions = useActions(refresh);
+  const actions = useActions("emulators", refresh);
 
   if (list === undefined) return <SteamSpinner />;
   if ("code" in list) return <Field focusable description={errorText(list)} />;
@@ -164,7 +164,7 @@ export function EmulatorPage() {
   useEffect(() => {
     refresh();
   }, [adapter]);
-  const actions = useActions(refresh);
+  const actions = useActions(`emulator:${adapter}`, refresh);
 
   if (state === undefined) return <SubPage title="Armcade">{<SteamSpinner />}</SubPage>;
   if ("code" in state) return <SubPage title="Armcade">{<Field focusable description={errorText(state)} />}</SubPage>;
@@ -191,7 +191,9 @@ export function EmulatorPage() {
     } catch {
       return; // closed without a choice
     }
-    await actions.act(() => cli.emulatorsFilesAdd(program.builds[0].id, file.key, path));
+    await actions.runJob(t("system.adding_file", { name: nameOf("file", file.key) }), (job) =>
+      cli.emulatorsFilesAdd(job, program.builds[0].id, file.key, path),
+    );
   };
   // The PS2's own menu opens with the emulator PS2 games run with, once it can boot its BIOS.
   const ps2 = state.systems.find((s) => s.system === "ps2");

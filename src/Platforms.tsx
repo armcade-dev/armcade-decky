@@ -103,7 +103,7 @@ export function PlatformPage() {
   useEffect(() => {
     refresh();
   }, [system]);
-  const actions = useActions(refresh);
+  const actions = useActions("platforms", refresh);
   const library = useLibrary();
   const title = nameOf("system", system);
 

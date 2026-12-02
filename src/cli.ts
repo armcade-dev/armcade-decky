@@ -158,8 +158,9 @@ export const emulatorsRemove = callable<[emulator: string], Envelope<unknown>>("
 export const emulatorsFilesList = callable<[emulator: string], Envelope<{ files: SystemFile[] }>>(
   "emulators_files_list",
 );
+// A job: some files take minutes to install (RPCS3 runs to install its firmware).
 export const emulatorsFilesAdd = callable<
-  [emulator: string, key: string, path: string],
+  [job: string, emulator: string, key: string, path: string],
   Envelope<{ files: SystemFile[] }>
 >("emulators_files_add");
 

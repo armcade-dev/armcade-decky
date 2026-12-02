@@ -51,6 +51,7 @@ export const ui = {
   "system.file_present": "Installed",
   "system.file_missing": "Missing",
   "system.add": "Add",
+  "system.adding_file": "Installing {name}",
   "system.replace": "Replace",
   "system.add_file": "Choose a file",
   "system.add_folder": "Choose a folder",
