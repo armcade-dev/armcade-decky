@@ -18,6 +18,7 @@ class Plugin:
 
     async def _main(self):
         self.ready = asyncio.Event()
+        self.jobs = armcade_cli.Jobs()
         self.binary = armcade_cli.stable_path(decky.DECKY_USER_HOME)
         self.env = armcade_cli.environment(dict(os.environ), decky.DECKY_USER_HOME, os.getuid())
         try:
@@ -43,7 +44,12 @@ class Plugin:
         async def relay(msg: dict):
             await decky.emit("progress", job, msg)
 
-        result = await armcade_cli.run(self.binary, list(args), self.env, relay if job else None, stdin)
+        try:
+            result = await armcade_cli.run(
+                self.binary, list(args), self.env, relay if job else None, stdin, self.jobs.started(job)
+            )
+        finally:
+            self.jobs.finished(job)
         if not result.get("ok"):
             decky.logger.info(f"armcade {' '.join(args)}: {result.get('error')}")
         return result
@@ -64,6 +70,14 @@ class Plugin:
     async def games_list(self, directory: str) -> dict:
         """The games in directory, recognised: what runs them is games_show_many's."""
         return await self._cli("games", "list", directory, "--long")
+
+    async def games_copy(self, job: str, path: str, directory: str) -> dict:
+        """Copies a game, whole, into directory: the copy's path and files."""
+        return await self.jobs.in_turn(job, lambda: self._cli("games", "copy", path, directory, job=job))
+
+    async def job_cancel(self, job: str) -> bool:
+        """Stops a job, running or waiting its turn: it answers `cancelled`. False when it is neither."""
+        return self.jobs.cancel(job)
 
     async def emulators_install(self, job: str, emulator: str) -> dict:
         return await self._cli("emulators", "install", emulator, job=job)
@@ -160,4 +174,5 @@ class Plugin:
         return await self._cli("self", "uninstall", "--yes")
 
     async def _unload(self):
-        pass
+        # A copy or a move left running would end with no frontend to add or repoint its shortcut.
+        self.jobs.cancel_all()

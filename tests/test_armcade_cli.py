@@ -117,6 +117,81 @@ class RunTest(unittest.TestCase):
             result = asyncio.run(armcade_cli.run(script, ["ra", "login"], {"PATH": "/usr/bin:/bin"}, stdin=b"hunter2\n"))
         self.assertEqual(result, {"ok": True, "data": {"secret": "hunter2"}})
 
+    def test_a_job_can_be_stopped_while_it_runs(self):
+        cancelled = '{"ok":false,"error":{"code":"cancelled","params":{},"message":"cancelled"}}'
+        with tempfile.TemporaryDirectory() as d:
+            script = os.path.join(d, "armcade")
+            with open(script, "w") as f:
+                f.write(
+                    "#!/bin/sh\n"
+                    f"trap 'echo '\\''{cancelled}'\\''; kill $!; exit 1' TERM\n"
+                    'echo \'{"type":"progress","step":"copy","item":"a","progress":0.1}\'\n'
+                    "sleep 30 >/dev/null 2>&1 &\nwait\n"
+                )
+            os.chmod(script, 0o755)
+            running = {}
+
+            async def stop_on_progress(_msg):
+                self.assertTrue(armcade_cli.cancel(running["job"]))
+
+            result = asyncio.run(
+                armcade_cli.run(
+                    script, ["games", "copy"], {"PATH": "/usr/bin:/bin"}, stop_on_progress,
+                    started=lambda proc: running.update(job=proc),
+                )
+            )
+        self.assertEqual(result["error"]["code"], "cancelled")
+        self.assertFalse(armcade_cli.cancel(running["job"]))  # already over: nothing to stop
+
+
+class JobsTest(unittest.TestCase):
+    def test_file_jobs_run_one_at_a_time(self):
+        async def scenario():
+            jobs = armcade_cli.Jobs()
+            order = []
+
+            async def work(name):
+                order.append(f"{name} starts")
+                await asyncio.sleep(0)
+                order.append(f"{name} ends")
+                return {"ok": True, "data": {}}
+
+            await asyncio.gather(jobs.in_turn("a", lambda: work("a")), jobs.in_turn("b", lambda: work("b")))
+            return order
+
+        self.assertEqual(asyncio.run(scenario()), ["a starts", "a ends", "b starts", "b ends"])
+
+    def test_a_job_cancelled_while_it_waits_never_runs(self):
+        async def scenario():
+            jobs = armcade_cli.Jobs()
+            ran = []
+            release = asyncio.Event()
+
+            async def first():
+                await release.wait()
+                return {"ok": True, "data": {}}
+
+            async def second():
+                ran.append("second")
+                return {"ok": True, "data": {}}
+
+            a = asyncio.ensure_future(jobs.in_turn("a", first))
+            b = asyncio.ensure_future(jobs.in_turn("b", second))
+            await asyncio.sleep(0)
+            self.assertTrue(jobs.cancel("b"))
+            release.set()
+            await a
+            return await b, ran
+
+        result, ran = asyncio.run(scenario())
+        self.assertEqual(result["error"]["code"], "cancelled")
+        self.assertEqual(ran, [])
+
+    def test_cancelling_a_job_that_is_not_there_does_nothing(self):
+        jobs = armcade_cli.Jobs()
+        self.assertFalse(jobs.cancel("gone"))
+        self.assertEqual(jobs.waiting, set())
+
 
 class MountsTest(unittest.TestCase):
     def test_mount_root(self):

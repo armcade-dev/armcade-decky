@@ -3,6 +3,7 @@ import {
   DialogButton,
   DialogControlsSection,
   DialogControlsSectionHeader,
+  DropdownItem,
   Field,
   Focusable,
   ProgressBarWithInfo,
@@ -11,19 +12,29 @@ import {
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
-import type { CliError, GameDetail } from "./cli";
+import type { CliError, GameDetail, Root } from "./cli";
 import { withProgress } from "./jobs";
 import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t } from "./i18n";
 import { forgetLibrary } from "./library";
 import { takeImportRequest } from "./navigation";
+import { installDir, needed } from "./install";
 import { sizeText } from "./size";
 import { addShortcut, armcadeShortcuts } from "./steam";
 
 type Step =
   | { kind: "pick" }
   | { kind: "scanning"; dir: string }
-  | { kind: "select"; dir: string; games: GameDetail[]; inLibrary: Set<string>; selected: Set<string> }
+  | {
+      kind: "select";
+      dir: string;
+      games: GameDetail[];
+      inLibrary: Set<string>;
+      selected: Set<string>;
+      roots: Root[];
+      dest: string | null; // the root to copy them to; null: they stay where they are
+    }
+  | { kind: "copying"; title: string; done: number; total: number; progress: number; job: string }
   | { kind: "adding"; done: number; total: number }
   | { kind: "installing"; emulator: string; progress: number }
   | { kind: "done"; added: number; failed: number; pending: string[] }
@@ -77,29 +88,59 @@ export function ImportSection() {
     if (known.ok) setEmulators(Object.fromEntries(known.data.emulators.map((e) => [e.id, e.name])));
     const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
     const selected = new Set(games.map((g) => g.path).filter((p) => !inLibrary.has(p)));
-    setStep({ kind: "select", dir, games, inLibrary, selected });
+    setStep({ kind: "select", dir, games, inLibrary, selected, roots: await cli.roots(), dest: null });
   };
 
   useEffect(() => {
     if (takeImportRequest()) pick();
   }, []);
 
-  const add = async (games: GameDetail[]) => {
+  // Copies a game into its system's folder of the root, one at a time: the copy's path, or why there is none.
+  const copy = (game: GameDetail, dest: string, done: number, total: number) => {
+    const copying = { kind: "copying" as const, title: game.title, done, total };
+    let running = "";
+    return withProgress(
+      (job) => {
+        running = job;
+        setStep({ ...copying, progress: 0, job });
+        return cli.gamesCopy(job, game.path, installDir(dest, game.system));
+      },
+      (progress) => setStep({ ...copying, progress, job: running }),
+    );
+  };
+
+  const add = async (games: GameDetail[], dest: string | null) => {
     const exe = await cli.cliPath();
     const added: { appid: number; title: string }[] = [];
-    for (const game of games) {
+    const here: GameDetail[] = []; // the games that made it: what they still need is asked of these only
+    const failures: CliError[] = [];
+    const notes: string[] = [];
+    for (const [i, game] of games.entries()) {
+      let path = game.path;
+      if (dest) {
+        const copied = await copy(game, dest, i, games.length);
+        if (!copied.ok) {
+          failures.push(copied.error);
+          if (copied.error.code === "cancelled") break;
+          continue;
+        }
+        path = copied.data.path;
+        // Eden reads updates from one folder, which cannot follow games kept in several places.
+        if (game.extras.length > 0) notes.push(t("import.extras_not_copied", { title: game.title }));
+      }
       setStep({ kind: "adding", done: added.length, total: games.length });
       try {
-        added.push({ appid: await addShortcut(exe, game.title, game.path), title: game.title });
+        added.push({ appid: await addShortcut(exe, game.title, path), title: game.title });
+        here.push(game);
       } catch (e) {
-        console.error("Armcade: adding a shortcut for", game.path, e);
+        console.error("Armcade: adding a shortcut for", path, e);
       }
     }
     // Artwork takes seconds per game: it goes on in the background, past this page.
     queueArtwork(added);
     forgetLibrary();
-    const pending = games.flatMap((g) => g.problems).filter((p) => p.code !== "emulator_missing");
-    for (const emulator of emulatorsMissing(games)) {
+    const pending = [...failures, ...here.flatMap((g) => g.problems).filter((p) => p.code !== "emulator_missing")];
+    for (const emulator of emulatorsMissing(here)) {
       setStep({ kind: "installing", emulator, progress: 0 });
       const result = await withProgress(
         (job) => cli.emulatorsInstall(job, emulator),
@@ -107,7 +148,7 @@ export function ImportSection() {
       );
       if (!result.ok) pending.push(result.error);
     }
-    const texts = [...new Set(pending.map((p) => errorText(p, emulators)))];
+    const texts = [...new Set([...pending.map((p) => errorText(p, emulators)), ...notes])];
     setStep({ kind: "done", added: added.length, failed: games.length - added.length, pending: texts });
   };
 
@@ -121,7 +162,7 @@ export function ImportSection() {
 
 interface Actions {
   pick: () => void;
-  add: (games: GameDetail[]) => void;
+  add: (games: GameDetail[], dest: string | null) => void;
   setStep: (step: Step) => void;
 }
 
@@ -158,13 +199,26 @@ function body(step: Step, emulators: Record<string, string>, { pick, add, setSte
         else selected.delete(path);
         setStep({ ...step, selected });
       };
+      const root = step.roots.find((r) => r.path === step.dest);
+      const size = sizeText(needed(chosen));
+      const tooBig = root !== undefined && needed(chosen) > root.free;
       return (
         <>
           <Field label={step.dir}>
-            <DialogButton disabled={chosen.length === 0} onClick={() => add(chosen)}>
-              {t("import.add", { count: chosen.length })}
+            <DialogButton disabled={chosen.length === 0 || tooBig} onClick={() => add(chosen, step.dest)}>
+              {t(root ? "import.copy" : "import.add", { count: chosen.length })}
             </DialogButton>
           </Field>
+          <DropdownItem
+            label={t("import.destination")}
+            description={root && t(tooBig ? "import.no_space" : "import.needed", { size })}
+            rgOptions={[
+              { data: null, label: t("import.in_place") },
+              ...step.roots.map((r) => ({ data: r.path, label: rootLabel(r) })),
+            ]}
+            selectedOption={step.dest}
+            onChange={(option) => setStep({ ...step, dest: option.data })}
+          />
           {step.games.map((game) => (
             <ToggleField
               key={game.path}
@@ -177,6 +231,18 @@ function body(step: Step, emulators: Record<string, string>, { pick, add, setSte
         </>
       );
     }
+    case "copying":
+      return (
+        <>
+          <ProgressBarWithInfo
+            focusable
+            nProgress={100 * step.progress}
+            indeterminate={step.progress === 0}
+            sOperationText={t("import.copying", { title: step.title, done: step.done + 1, total: step.total })}
+          />
+          <DialogButton onClick={() => cli.jobCancel(step.job)}>{t("import.cancel")}</DialogButton>
+        </>
+      );
     case "adding":
       return (
         <ProgressBarWithInfo
@@ -219,6 +285,10 @@ function body(step: Step, emulators: Record<string, string>, { pick, add, setSte
         </>
       );
   }
+}
+
+function rootLabel(root: Root): string {
+  return `${root.name || t("import.internal")} · ${t("import.free", { size: sizeText(root.free) })}`;
 }
 
 function description(game: GameDetail, inLibrary: boolean, emulators: Record<string, string>) {
