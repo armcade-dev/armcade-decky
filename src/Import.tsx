@@ -18,16 +18,16 @@ import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t } from "./i18n";
 import { forgetLibrary } from "./library";
 import { takeImportRequest } from "./navigation";
-import { installDir, needed } from "./install";
+import { installDir, libraryDir, needed, notAGame, unknown } from "./install";
 import { sizeText } from "./size";
 import { addShortcut, armcadeShortcuts } from "./steam";
 
 type Step =
   | { kind: "pick" }
-  | { kind: "scanning"; dir: string }
+  | { kind: "scanning"; dir?: string } // no dir: every root's ROMs folder
   | {
       kind: "select";
-      dir: string;
+      dir?: string; // absent: the new games of every root's ROMs folder
       games: GameDetail[];
       inLibrary: Set<string>;
       selected: Set<string>;
@@ -57,6 +57,10 @@ function rememberDir(dir: string) {
   }
 }
 
+// Files the CLI said are not games (an update, a file of another kind), so a search for new games does not read
+// them again; forgotten when the plugin reloads.
+const rejected = new Set<string>();
+
 function emulatorsMissing(games: GameDetail[]): string[] {
   const ids = games.flatMap((g) =>
     g.problems.filter((p) => p.code === "emulator_missing").map((p) => String(p.params?.emulator)),
@@ -84,11 +88,38 @@ export function ImportSection() {
     const shown = list.data.games.length > 0 ? await cli.gamesShowMany(list.data.games.map((g) => g.path)) : null;
     if (shown && !shown.ok) return setStep({ kind: "error", error: shown.error });
     const games = (shown?.data.games ?? []).filter((g): g is GameDetail => !("error" in g));
+    const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
+    await review(games, inLibrary, await cli.roots(), dir);
+  };
+
+  const review = async (games: GameDetail[], inLibrary: Set<string>, roots: Root[], dir?: string) => {
     const known = await cli.emulatorsList();
     if (known.ok) setEmulators(Object.fromEntries(known.data.emulators.map((e) => [e.id, e.name])));
-    const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
     const selected = new Set(games.map((g) => g.path).filter((p) => !inLibrary.has(p)));
-    setStep({ kind: "select", dir, games, inLibrary, selected, roots: await cli.roots(), dest: null });
+    setStep({ kind: "select", dir, games, inLibrary, selected, roots, dest: null });
+  };
+
+  // The games in every root's ROMs folder that the library does not have. Files are listed by name, which costs
+  // a walk, and only the new ones are opened to be recognised.
+  const find = async () => {
+    setStep({ kind: "scanning" });
+    const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
+    const candidates: string[] = [];
+    for (const root of await cli.roots()) {
+      const list = await cli.gamesCandidates(libraryDir(root.path));
+      if (list.ok) candidates.push(...list.data.games.map((g) => g.path));
+      else if (list.error.code !== "not_found") return setStep({ kind: "error", error: list.error }); // no ROMs folder
+    }
+    const fresh = unknown(candidates, inLibrary, rejected);
+    const shown = fresh.length > 0 ? await cli.gamesShowMany(fresh) : null;
+    if (shown && !shown.ok) return setStep({ kind: "error", error: shown.error });
+    const games: GameDetail[] = [];
+    for (const g of shown?.data.games ?? []) {
+      if (!("error" in g)) games.push(g);
+      else if (notAGame(g.error.code)) rejected.add(g.path);
+    }
+    // They are in a root already: nowhere to copy them to.
+    await review(games, inLibrary, []);
   };
 
   useEffect(() => {
@@ -155,24 +186,30 @@ export function ImportSection() {
   return (
     <DialogControlsSection>
       <DialogControlsSectionHeader>{t("import.title")}</DialogControlsSectionHeader>
-      {body(step, emulators, { pick, add, setStep })}
+      {body(step, emulators, { pick, find, add, setStep })}
     </DialogControlsSection>
   );
 }
 
 interface Actions {
   pick: () => void;
+  find: () => void;
   add: (games: GameDetail[], dest: string | null) => void;
   setStep: (step: Step) => void;
 }
 
-function body(step: Step, emulators: Record<string, string>, { pick, add, setStep }: Actions) {
+function body(step: Step, emulators: Record<string, string>, { pick, find, add, setStep }: Actions) {
   switch (step.kind) {
     case "pick":
-      return <DialogButton onClick={pick}>{t("import.pick")}</DialogButton>;
+      return (
+        <Focusable style={{ display: "flex", gap: "8px" }}>
+          <DialogButton onClick={find}>{t("import.find")}</DialogButton>
+          <DialogButton onClick={pick}>{t("import.pick")}</DialogButton>
+        </Focusable>
+      );
     case "scanning":
       return (
-        <Field label={t("import.scanning", { dir: step.dir })} focusable>
+        <Field label={step.dir ? t("import.scanning", { dir: step.dir }) : t("import.finding")} focusable>
           <SteamSpinner />
         </Field>
       );
@@ -187,7 +224,7 @@ function body(step: Step, emulators: Record<string, string>, { pick, add, setSte
       if (step.games.length === 0) {
         return (
           <>
-            <Field focusable label={t("import.none", { dir: step.dir })} />
+            <Field focusable label={step.dir ? t("import.none", { dir: step.dir }) : t("import.none_new")} />
             <DialogButton onClick={pick}>{t("import.pick")}</DialogButton>
           </>
         );
@@ -204,21 +241,23 @@ function body(step: Step, emulators: Record<string, string>, { pick, add, setSte
       const tooBig = root !== undefined && needed(chosen) > root.free;
       return (
         <>
-          <Field label={step.dir}>
+          <Field label={step.dir ?? t("import.new")}>
             <DialogButton disabled={chosen.length === 0 || tooBig} onClick={() => add(chosen, step.dest)}>
               {t(root ? "import.copy" : "import.add", { count: chosen.length })}
             </DialogButton>
           </Field>
-          <DropdownItem
-            label={t("import.destination")}
-            description={root && t(tooBig ? "import.no_space" : "import.needed", { size })}
-            rgOptions={[
-              { data: null, label: t("import.in_place") },
-              ...step.roots.map((r) => ({ data: r.path, label: rootLabel(r) })),
-            ]}
-            selectedOption={step.dest}
-            onChange={(option) => setStep({ ...step, dest: option.data })}
-          />
+          {step.roots.length > 0 && (
+            <DropdownItem
+              label={t("import.destination")}
+              description={root && t(tooBig ? "import.no_space" : "import.needed", { size })}
+              rgOptions={[
+                { data: null, label: t("import.in_place") },
+                ...step.roots.map((r) => ({ data: r.path, label: rootLabel(r) })),
+              ]}
+              selectedOption={step.dest}
+              onChange={(option) => setStep({ ...step, dest: option.data })}
+            />
+          )}
           {step.games.map((game) => (
             <ToggleField
               key={game.path}

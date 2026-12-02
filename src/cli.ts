@@ -117,6 +117,13 @@ export const gamesCopy = callable<
   [job: string, path: string, dir: string],
   Envelope<{ path: string; files: string[] }>
 >("games_copy");
+// A file that may be a game, by its name alone (`games list` without `--long`).
+export interface Candidate {
+  path: string;
+  title: string;
+  systems: string[];
+}
+export const gamesCandidates = callable<[dir: string], Envelope<{ games: Candidate[] }>>("games_candidates");
 // Deletes a game's files, every one of them, and forgets the emulator chosen for it.
 export const gamesRemove = callable<[path: string], Envelope<{ path: string }>>("games_remove");
 // Stops a running job, which then answers `cancelled`.
