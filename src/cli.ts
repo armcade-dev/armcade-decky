@@ -74,7 +74,7 @@ export interface Emulator {
   adapter: string; // emulators with the same adapter share their settings and system files
   systems: string[];
   installed: boolean;
-  current?: { version: string; installed_at: string };
+  current?: { version: string; installed_at: string; icon?: string }; // icon: a file its AppImage carries
   problems: CliError[];
 }
 
@@ -105,6 +105,8 @@ export interface Installed {
 }
 
 export const cliPath = callable<[], string>("cli_path");
+// An icon file `emulators list` names, as a data URI the page can draw; null when it is not an image.
+export const emulatorIcon = callable<[path: string], string | null>("emulator_icon");
 export const gamesList = callable<[dir: string], Envelope<{ games: Game[] }>>("games_list");
 export const emulatorsInstall = callable<[job: string, emulator: string], Envelope<Installed>>("emulators_install");
 

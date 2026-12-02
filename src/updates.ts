@@ -9,6 +9,10 @@ export interface Update {
 
 // Asked once per Decky session: checking hits every emulator's releases online.
 let checked: Promise<Update[]> | undefined;
+let failed = false;
+
+// Whether the last check could not ask (offline): no updates then means nothing.
+export const updatesFailed = () => failed;
 
 export function emulatorUpdates(): Promise<Update[]> {
   return (checked ??= check());
@@ -16,6 +20,7 @@ export function emulatorUpdates(): Promise<Update[]> {
 
 async function check(): Promise<Update[]> {
   const [updates, list] = [await cli.emulatorsUpdateCheck(), await cli.emulatorsList()];
+  failed = !updates.ok;
   if (!updates.ok) {
     checked = undefined; // offline or failed: ask again next time
     return [];

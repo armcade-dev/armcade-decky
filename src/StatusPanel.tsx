@@ -1,5 +1,6 @@
 import { ButtonItem, Field, PanelSection, PanelSectionRow, Router } from "@decky/ui";
 import { useEffect, useState } from "react";
+import { ToneIcon } from "./icons";
 import { errorText, t } from "./i18n";
 import * as cli from "./cli";
 import { emulatorRoute, gameRoute, open, openImport, openReview, PLATFORMS } from "./navigation";
@@ -33,11 +34,13 @@ export function StatusPanel() {
   }, []);
 
   let summary: string | undefined;
+  let ready = false;
   if (status && !status.ok) summary = errorText(status.error);
   if (status?.ok) {
     const { systems, device } = status.doctor;
     const count = systems.reduce((n, s) => n + s.problems.length, device.length);
-    summary = count === 0 ? t("status.ready") : t("status.to_fix", { count });
+    ready = count === 0;
+    summary = ready ? t("status.ready") : t("status.to_fix", { count });
   }
 
   return (
@@ -53,6 +56,7 @@ export function StatusPanel() {
         <PanelSectionRow>
           <Field
             focusable
+            icon={status && <ToneIcon tone={ready ? "ok" : "warn"} />}
             label={summary}
             description={games === undefined ? undefined : t("platform.games", { count: games })}
             onActivate={() => open(PLATFORMS)}

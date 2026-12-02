@@ -16,11 +16,12 @@ import * as cli from "./cli";
 import type { CliError, Emulator, SystemChoice, SystemFile } from "./cli";
 import { ActionStatus, lines, SubPage, useActions } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
-import { namesOf, Program, programs } from "./emulators";
+import { iconOf, namesOf, Program, programs } from "./emulators";
+import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, fileHelp, nameOf, t } from "./i18n";
 import { emulatorRoute, platformRoute } from "./navigation";
 import { openBios } from "./steam";
-import { emulatorUpdates, forgetUpdates, Update } from "./updates";
+import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
 
 const systemNames = (p: Program) => p.systems.map((s) => nameOf("system", s)).join(", ");
 
@@ -52,6 +53,7 @@ export function EmulatorsPage() {
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("emulators.installed")}</DialogControlsSectionHeader>
         {installed.length === 0 && <Field focusable description={t("emulators.none_installed")} />}
+        {installed.length > 0 && <CheckUpdates onChecked={setUpdates} />}
         {installed.map((p) => {
           const builds = p.builds.filter((b) => b.installed);
           const pending = updates.filter((u) => builds.some((b) => b.id === u.emulator));
@@ -60,6 +62,7 @@ export function EmulatorsPage() {
             <Field
               key={p.adapter}
               focusable
+              icon={<EmulatorIcon name={p.name} icon={iconOf(p.builds)} />}
               label={p.name}
               description={lines([
                 `${systemNames(p)} · ${builds.map((b) => `${b.name} ${b.current?.version ?? ""}`.trim()).join(", ")}`,
@@ -67,7 +70,15 @@ export function EmulatorsPage() {
                 ...problems.map((x) => errorText(x, names)),
               ])}
               onActivate={() => open(p)}
-            />
+            >
+              {problems.length > 0 ? (
+                <State tone="warn">{t("status.to_fix", { count: problems.length })}</State>
+              ) : pending.length > 0 ? (
+                <State tone="update">{t("emulators.update")}</State>
+              ) : (
+                <State tone="ok">{t("status.ready")}</State>
+              )}
+            </Field>
           );
         })}
       </DialogControlsSection>
@@ -75,7 +86,7 @@ export function EmulatorsPage() {
         <DialogControlsSectionHeader>{t("emulators.available")}</DialogControlsSectionHeader>
         {available.length === 0 && <Field focusable description={t("emulators.all_installed")} />}
         {available.map((p) => (
-          <Field key={p.adapter} label={p.name} description={systemNames(p)}>
+          <Field key={p.adapter} icon={<EmulatorIcon name={p.name} />} label={p.name} description={systemNames(p)}>
             <Focusable style={{ display: "flex", gap: "8px" }}>
               <DialogButton
                 disabled={actions.busy}
@@ -97,13 +108,33 @@ export function EmulatorsPage() {
   );
 }
 
-interface State {
+// Updates are looked for once per session; this asks again, and says so when there are none.
+function CheckUpdates({ onChecked }: { onChecked: (updates: Update[]) => void }) {
+  const [result, setResult] = useState<"checking" | "none" | "failed" | undefined>();
+  const check = async () => {
+    setResult("checking");
+    forgetUpdates();
+    const updates = await emulatorUpdates();
+    onChecked(updates);
+    setResult(updatesFailed() ? "failed" : updates.length === 0 ? "none" : undefined);
+  };
+  const description = result === "none" ? t("updates.none") : result === "failed" ? t("updates.failed") : undefined;
+  return (
+    <Field label={t("updates.title")} description={description}>
+      <DialogButton disabled={result === "checking"} onClick={check}>
+        {t(result === "checking" ? "updates.checking" : "updates.check")}
+      </DialogButton>
+    </Field>
+  );
+}
+
+interface PageState {
   emulators: Emulator[];
   systems: SystemChoice[];
   files: SystemFile[];
 }
 
-async function load(adapter: string): Promise<State | CliError> {
+async function load(adapter: string): Promise<PageState | CliError> {
   const list = await cli.emulatorsList();
   if (!list.ok) return list.error;
   const systems = await cli.systemsList();
@@ -123,12 +154,15 @@ const SHOWN = new Set(["emulator_missing", "system_files_missing"]);
 // which every build of it shares.
 export function EmulatorPage() {
   const adapter = useParams<{ adapter: string }>().adapter;
-  const [state, setState] = useState<State | CliError | undefined>();
+  const [state, setState] = useState<PageState | CliError | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
-  const refresh = async () => setState(await load(adapter));
+  // Updates too: taking one makes the list stale.
+  const refresh = async () => {
+    setState(await load(adapter));
+    setUpdates(await emulatorUpdates());
+  };
   useEffect(() => {
     refresh();
-    emulatorUpdates().then(setUpdates);
   }, [adapter]);
   const actions = useActions(refresh);
 
@@ -167,20 +201,20 @@ export function EmulatorPage() {
     <SubPage title={program.name}>
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("emulators.builds")}</DialogControlsSectionHeader>
+        {installed.length > 0 && <CheckUpdates onChecked={setUpdates} />}
         {program.builds.map((e) => {
           const update = updates.find((u) => u.emulator === e.id);
           const status = e.current ? t("system.version", { version: e.current.version }) : t("system.not_installed");
+          const problems = e.problems.filter((p) => !SHOWN.has(p.code));
           return (
             <Field
               key={e.id}
+              icon={<EmulatorIcon name={program.name} icon={e.current?.icon ?? iconOf(program.builds)} />}
               label={e.name}
-              description={lines([
-                status,
-                ...(update ? [t("emulators.update_available", { emulator: e.name, latest: update.latest })] : []),
-                ...e.problems.filter((p) => !SHOWN.has(p.code)).map((p) => errorText(p, names)),
-              ])}
+              description={lines([status, ...problems.map((p) => errorText(p, names))])}
             >
-              <Focusable style={{ display: "flex", gap: "8px" }}>
+              <Focusable style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                {e.installed && !update && <State tone={problems.length ? "warn" : "ok"} />}
                 {!e.installed && (
                   <DialogButton
                     disabled={busy}
@@ -191,7 +225,7 @@ export function EmulatorPage() {
                     {t("system.install")}
                   </DialogButton>
                 )}
-                {e.installed && (
+                {e.installed && update && (
                   <DialogButton
                     disabled={busy}
                     onClick={() =>
@@ -201,7 +235,7 @@ export function EmulatorPage() {
                       })
                     }
                   >
-                    {t("system.update")}
+                    <State tone="update">{t("emulators.update_to", { latest: update.latest })}</State>
                   </DialogButton>
                 )}
                 {e.installed && (
@@ -223,6 +257,7 @@ export function EmulatorPage() {
             <Field
               key={system}
               focusable
+              icon={<PlatformIcon system={system} />}
               label={nameOf("system", system)}
               description={runs ? t("platform.runs_with", { emulator: names[runs] ?? runs }) : t("system.no_emulator")}
               onActivate={() => Navigation.Navigate(platformRoute(system))}

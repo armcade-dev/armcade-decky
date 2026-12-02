@@ -20,5 +20,8 @@ export function programs(emulators: Emulator[]): Program[] {
   }));
 }
 
+// The icon of a program: the one any of its installed builds carries.
+export const iconOf = (builds: Emulator[]): string | undefined => builds.find((b) => b.current?.icon)?.current?.icon;
+
 export const namesOf = (emulators: Emulator[]): Record<string, string> =>
   Object.fromEntries(emulators.map((e) => [e.id, e.name]));

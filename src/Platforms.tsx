@@ -15,6 +15,7 @@ import * as cli from "./cli";
 import type { CliError, Doctor, Emulator, SystemChoice } from "./cli";
 import { ActionStatus, lines, SubPage, useActions } from "./common";
 import { namesOf, programs } from "./emulators";
+import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t } from "./i18n";
 import { platformCounts } from "./filter";
 import { forgetLibrary, useLibrary } from "./library";
@@ -48,13 +49,20 @@ export function PlatformsPage() {
           <Field
             key={system}
             focusable
+            icon={<PlatformIcon system={system} />}
             label={nameOf("system", system)}
             description={lines([
               `${t("platform.games", { count })} · ${emulator}`,
-              ...(problems.length ? problems.map((p) => errorText(p, names)) : [t("status.ready")]),
+              ...problems.map((p) => errorText(p, names)),
             ])}
             onActivate={() => Navigation.Navigate(platformRoute(system))}
-          />
+          >
+            {problems.length === 0 ? (
+              <State tone="ok">{t("status.ready")}</State>
+            ) : (
+              <State tone="warn">{t("status.to_fix", { count: problems.length })}</State>
+            )}
+          </Field>
         );
       })}
       {doctor.device.length > 0 && (
@@ -134,11 +142,16 @@ export function PlatformPage() {
           />
         )}
         {choices.map((e) => {
-          const state = [e.current ? t("system.version", { version: e.current.version }) : t("system.not_installed")];
-          if (e.id === current?.id) state.unshift(t("platform.default"));
+          const version = e.current ? t("system.version", { version: e.current.version }) : t("system.not_installed");
           return (
-            <Field key={e.id} label={e.name} description={state.join(" · ")}>
-              <Focusable style={{ display: "flex", gap: "8px" }}>
+            <Field
+              key={e.id}
+              icon={<EmulatorIcon name={e.name} icon={e.current?.icon} />}
+              label={e.name}
+              description={version}
+            >
+              <Focusable style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                {e.id === current?.id && <State tone={e.installed ? "ok" : "warn"}>{t("platform.default")}</State>}
                 {!e.installed && (
                   <DialogButton
                     disabled={actions.busy}
