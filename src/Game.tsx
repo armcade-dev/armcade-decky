@@ -12,6 +12,7 @@ import {
   Navigation,
   showModal,
   SteamSpinner,
+  ToggleField,
   useParams,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
@@ -21,8 +22,9 @@ import * as cli from "./cli";
 import type { CliError, Emulator, GameDetail } from "./cli";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { errorText, language, nameOf, t } from "./i18n";
-import { systemRoute } from "./navigation";
-import { armcadeGame, launch, Shortcut } from "./steam";
+import { forgetLibrary } from "./library";
+import { platformRoute } from "./navigation";
+import { armcadeGame, canHide, isHidden, launch, setHidden, Shortcut } from "./steam";
 
 interface State {
   shortcut: Shortcut;
@@ -43,7 +45,7 @@ function base(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
-// One game: what it runs with, what stops it, its own settings. Opened from the Games lists and the quick access
+// One game: what it runs with, what stops it, its own settings. Opened from the Games list and the quick access
 // panel while it runs.
 export function GamePage() {
   const appid = Number(useParams<{ appid: string }>().appid);
@@ -85,6 +87,12 @@ function Overview({ state, error }: DetailProps) {
   const { shortcut, game, emulators } = state;
   const names = Object.fromEntries(emulators.map((e) => [e.id, e.name]));
   const readable = !("code" in game);
+  const [hidden, setHiddenNow] = useState(isHidden(shortcut.appid));
+  const hide = (on: boolean) => {
+    setHidden([shortcut.appid], on);
+    setHiddenNow(on);
+    forgetLibrary();
+  };
 
   const remove = () =>
     showModal(
@@ -95,6 +103,7 @@ function Overview({ state, error }: DetailProps) {
         bDestructiveWarning
         onOK={() => {
           SteamClient.Apps.RemoveShortcut(shortcut.appid);
+          forgetLibrary();
           Navigation.NavigateBack();
         }}
       />,
@@ -116,7 +125,7 @@ function Overview({ state, error }: DetailProps) {
             key={p.code}
             focusable
             description={errorText(p, names)}
-            onActivate={readable ? () => Navigation.Navigate(systemRoute(game.system)) : undefined}
+            onActivate={readable ? () => Navigation.Navigate(platformRoute(game.system)) : undefined}
           />
         ))}
         {error && <Field focusable description={errorText(error, names)} />}
@@ -127,6 +136,9 @@ function Overview({ state, error }: DetailProps) {
           </DialogButton>
           <DialogButton onClick={remove}>{t("game.remove")}</DialogButton>
         </Focusable>
+        {canHide() && (
+          <ToggleField label={t("games.hide")} description={t("games.hide_help")} checked={hidden} onChange={hide} />
+        )}
       </DialogControlsSection>
     </>
   );

@@ -15,6 +15,7 @@ import type { CliError, Game } from "./cli";
 import { withProgress } from "./jobs";
 import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t } from "./i18n";
+import { forgetLibrary } from "./library";
 import { takeImportRequest } from "./navigation";
 import { addShortcut, armcadeShortcuts } from "./steam";
 
@@ -92,6 +93,7 @@ export function ImportSection() {
     }
     // Artwork takes seconds per game: it goes on in the background, past this page.
     queueArtwork(added);
+    forgetLibrary();
     const pending = games.flatMap((g) => g.problems).filter((p) => p.code !== "emulator_missing");
     for (const emulator of emulatorsMissing(games)) {
       setStep({ kind: "installing", emulator, progress: 0 });

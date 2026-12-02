@@ -10,10 +10,15 @@ All notable changes to this project are documented here. The format follows
 
 - Quick access panel: status, import games, review library, open Armcade, emulator updates and, while one runs,
   the current game.
-- Full page: Home, Games (import, review library), My games, a page per system, Settings.
+- Full page: Platforms, Emulators, Games, RetroAchievements, Settings.
+- Games: what to fix, and the list of every Armcade game with filters (platform, with problems, hidden, with their
+  own settings, unidentified), search, and actions on one or several: hide in Steam, remove, choose emulator.
+- Platforms: the ones with games, the emulator that runs each, installing another.
 - Import: pick a folder, choose games, one Steam shortcut each, artwork from PlayMatch in the background, missing
   emulators installed.
-- Systems: emulator per system, install, update and remove, system files, emulator settings, the PS2's BIOS menu.
-- Game page: problems, play, change artwork, remove, emulator and settings of its own.
-- Settings: RetroAchievements, device, about, log, remove Armcade.
+- Emulators: installed and available; builds to install, update and remove, system files, settings, the PS2's
+  BIOS menu.
+- Game page: problems, play, change artwork, hide in Steam, remove, emulator and settings of its own.
+- RetroAchievements: one sign-in for every emulator.
+- Settings: device, about, log, remove Armcade.
 - English and Spanish, following Steam's language.
