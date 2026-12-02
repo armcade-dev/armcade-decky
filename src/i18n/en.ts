@@ -246,6 +246,7 @@ export const errors: Record<ErrorCode, string> = {
   not_found: "Not found: {id}",
   game_missing: "Game file not found: {path}. Is its card or disk connected?",
   game_unknown: "Not a game of any supported platform: {path}",
+  disc_key_missing: "This disc is encrypted: put its key (.dkey or .key, same name) next to it",
   holds_games: "This game's folder holds other games ({game}): take them out of it first",
   game_unidentified: "This game's identity cannot be read, so it has no settings of its own",
   not_a_game: "This is an update or DLC: play it through its game",

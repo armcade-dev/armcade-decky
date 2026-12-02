@@ -11,6 +11,7 @@ export type ErrorCode =
   | "game_unknown"
   | "game_unidentified"
   | "holds_games"
+  | "disc_key_missing"
   | "not_a_game"
   | "emulator_missing"
   | "emulator_unsupported"
