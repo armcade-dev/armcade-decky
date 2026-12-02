@@ -16,7 +16,7 @@ import * as cli from "./cli";
 import type { CliError, Emulator, SystemChoice, SystemFile } from "./cli";
 import { ActionStatus, lines, SubPage, useActions } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
-import { namesOf, Program, programs } from "./emulators";
+import { iconOf, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, fileHelp, nameOf, t } from "./i18n";
 import { emulatorRoute, platformRoute } from "./navigation";
@@ -62,7 +62,7 @@ export function EmulatorsPage() {
             <Field
               key={p.adapter}
               focusable
-              icon={<EmulatorIcon name={p.name} />}
+              icon={<EmulatorIcon name={p.name} icon={iconOf(p.builds)} />}
               label={p.name}
               description={lines([
                 `${systemNames(p)} · ${builds.map((b) => `${b.name} ${b.current?.version ?? ""}`.trim()).join(", ")}`,
@@ -209,7 +209,7 @@ export function EmulatorPage() {
           return (
             <Field
               key={e.id}
-              icon={<EmulatorIcon name={program.name} />}
+              icon={<EmulatorIcon name={program.name} icon={e.current?.icon ?? iconOf(program.builds)} />}
               label={e.name}
               description={lines([status, ...problems.map((p) => errorText(p, names))])}
             >

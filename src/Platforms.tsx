@@ -144,7 +144,12 @@ export function PlatformPage() {
         {choices.map((e) => {
           const version = e.current ? t("system.version", { version: e.current.version }) : t("system.not_installed");
           return (
-            <Field key={e.id} icon={<EmulatorIcon name={e.name} />} label={e.name} description={version}>
+            <Field
+              key={e.id}
+              icon={<EmulatorIcon name={e.name} icon={e.current?.icon} />}
+              label={e.name}
+              description={version}
+            >
               <Focusable style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                 {e.id === current?.id && <State tone={e.installed ? "ok" : "warn"}>{t("platform.default")}</State>}
                 {!e.installed && (

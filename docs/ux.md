@@ -13,8 +13,9 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 3. Controller first: footer legends (A, B, X, Y), visible focus, no text to type except the RetroAchievements login.
 4. Nothing destructive without a preview and a confirmation.
 5. Looks like Steam: `@decky/ui` components only, no custom styling beyond a row's icon and state: a console's
-   icon (RetroArch's XMB monochrome set), an emulator's initial (their logos are their projects'), a green tick
-   when all is well, a warning when something is to fix, an arrow when there is an update.
+   icon (RetroArch's XMB monochrome set), an emulator's own icon, read from what is installed (the CLI names the
+   file; its initial otherwise, as Armcade ships nobody's logo), a green tick when all is well, a warning when
+   something is to fix, an arrow when there is an update.
 6. Two things, each on its own page: a **platform** (Switch, GameCube…) says which emulator runs its games; an
    **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set up: it
    appears when its games are imported, so someone with one platform never sees the other thirty.

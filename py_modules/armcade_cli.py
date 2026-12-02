@@ -1,6 +1,7 @@
 """Put the bundled armcade CLI in place and run it. Free of Decky imports, so it can be tested on its own."""
 
 import asyncio
+import base64
 import hashlib
 import json
 import os
@@ -11,6 +12,37 @@ _GO_ARCH = {"aarch64": "arm64", "arm64": "arm64", "x86_64": "amd64", "amd64": "a
 
 # Variables Decky's process carries that must not reach armcade or the emulators it installs.
 _DROPPED_ENV = ("LD_LIBRARY_PATH", "LD_PRELOAD")
+
+
+def data_dir(home: str) -> str:
+    """Armcade's data: the CLI, the emulators it installed."""
+    return os.path.join(home, ".local", "share", "armcade")
+
+
+_ICON_LIMIT = 2 * 1024 * 1024
+
+
+def icon_data(path: str, root: str) -> str | None:
+    """An emulator's icon as a data URI for the frontend, which cannot read files; None when it is not an image
+    inside root (armcade's data), the only place the CLI finds icons. The type is read from the content: an
+    AppImage's .DirIcon has no extension."""
+    real, base = os.path.realpath(path), os.path.realpath(root)
+    try:
+        if os.path.commonpath([real, base]) != base or os.path.getsize(real) > _ICON_LIMIT:
+            return None
+        with open(real, "rb") as f:
+            content = f.read()
+    except (OSError, ValueError):
+        return None
+    if content.startswith(b"\x89PNG"):
+        kind = "image/png"
+    elif content.startswith(b"\xff\xd8"):
+        kind = "image/jpeg"
+    elif b"<svg" in content[:4096]:
+        kind = "image/svg+xml"
+    else:
+        return None
+    return f"data:{kind};base64,{base64.b64encode(content).decode()}"
 
 
 def stable_path(home: str) -> str:

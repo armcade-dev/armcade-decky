@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { FaArrowCircleUp, FaCheckCircle, FaExclamationTriangle, FaGamepad } from "react-icons/fa";
+import { emulatorIcon } from "./cli";
 import { platformIcons } from "./platformIcons";
 
 // A console's icon from RetroArch's XMB monochrome set, in the text's colour; a pad for one the set lacks.
@@ -18,13 +20,30 @@ export function PlatformIcon({ system }: { system: string }) {
   );
 }
 
-// Emulators' logos are their projects' own: each gets its initial on a colour of its own instead.
-export function EmulatorIcon({ name }: { name: string }) {
+// Icons read once per file: they change only with the emulator's version, which changes the path.
+const loaded = new Map<string, Promise<string | null>>();
+
+// An emulator's own icon, read from what is installed (the CLI names the file); until it loads, or for one that
+// is not installed or carries none, its initial on a colour of its own. Armcade ships nobody's logo.
+export function EmulatorIcon({ name, icon }: { name: string; icon?: string }) {
+  const [image, setImage] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    setImage(null);
+    if (icon) {
+      if (!loaded.has(icon)) loaded.set(icon, emulatorIcon(icon));
+      loaded.get(icon)!.then((data) => current && setImage(data));
+    }
+    return () => {
+      current = false;
+    };
+  }, [icon]);
+  if (image) return <img src={image} alt="" style={{ width: "1.6em", height: "1.6em", objectFit: "contain" }} />;
   let hue = 0;
   for (const c of name) hue = (hue * 31 + c.charCodeAt(0)) % 360;
   const style = {
-    width: "1.5em",
-    height: "1.5em",
+    width: "1.6em",
+    height: "1.6em",
     borderRadius: "4px",
     background: `hsl(${hue} 45% 38%)`,
     color: "#fff",

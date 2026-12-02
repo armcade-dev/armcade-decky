@@ -109,6 +109,10 @@ class Plugin:
         """One entry per path, in order: a game, or its path and why it cannot be shown."""
         return await armcade_cli.show_many(self._cli, paths)
 
+    async def emulator_icon(self, path: str) -> str | None:
+        """The icon file `emulators list` names, as a data URI."""
+        return armcade_cli.icon_data(path, armcade_cli.data_dir(decky.DECKY_USER_HOME))
+
     async def absent_mounts(self, paths: list[str]) -> dict[str, str]:
         """Game paths on removable disks that are not connected, with each disk's mount point."""
         return armcade_cli.absent_mounts(paths)

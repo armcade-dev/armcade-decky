@@ -169,5 +169,35 @@ class ShowManyTest(unittest.TestCase):
         self.assertEqual((result["data"]["games"], calls), ([], []))
 
 
+class IconDataTest(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.root = os.path.join(self.dir.name, "armcade")
+        os.makedirs(os.path.join(self.root, "emulators", "eden"))
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def write(self, name: str, content: bytes, inside: bool = True) -> str:
+        path = os.path.join(self.root, "emulators", "eden", name) if inside else os.path.join(self.dir.name, name)
+        with open(path, "wb") as f:
+            f.write(content)
+        return path
+
+    def test_images_are_typed_by_their_content(self):
+        png = armcade_cli.icon_data(self.write(".DirIcon", b"\x89PNG\r\n..."), self.root)
+        self.assertTrue(png.startswith("data:image/png;base64,"))
+        svg = armcade_cli.icon_data(self.write("eden", b'<?xml version="1.0"?><svg/>'), self.root)
+        self.assertTrue(svg.startswith("data:image/svg+xml;base64,"))
+
+    def test_only_images_inside_armcades_data(self):
+        self.assertIsNone(armcade_cli.icon_data(self.write("notes.txt", b"hello"), self.root))
+        self.assertIsNone(armcade_cli.icon_data(self.write("out.png", b"\x89PNG", inside=False), self.root))
+        self.assertIsNone(armcade_cli.icon_data(os.path.join(self.root, "missing.png"), self.root))
+        link = os.path.join(self.root, "emulators", "eden", "link.png")
+        os.symlink(self.write("secret.png", b"\x89PNG", inside=False), link)
+        self.assertIsNone(armcade_cli.icon_data(link, self.root))
+
+
 if __name__ == "__main__":
     unittest.main()
