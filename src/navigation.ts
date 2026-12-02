@@ -2,9 +2,10 @@ import { Navigation } from "@decky/ui";
 
 // The full page: one route, a sidebar page per section.
 export const ROUTE = "/armcade";
-export const HOME = `${ROUTE}/home`;
 export const GAMES = `${ROUTE}/games`;
-export const MY_GAMES = `${ROUTE}/my-games`;
+export const PLATFORMS = `${ROUTE}/platforms`;
+export const EMULATORS = `${ROUTE}/emulators`;
+export const RETROACHIEVEMENTS = `${ROUTE}/retroachievements`;
 export const SETTINGS = `${ROUTE}/settings`;
 
 export function open(route: string) {
@@ -28,13 +29,25 @@ export function openReview() {
 export const takeImportRequest = () => requests.delete("import");
 export const takeReviewRequest = () => requests.delete("review");
 
-export function systemRoute(system: string): string {
-  return `${ROUTE}/system/${system}`;
+// A platform's "See games" opens Games filtered by it.
+let gamesOf: string | undefined;
+
+export function openGamesOf(system: string) {
+  gamesOf = system;
+  Navigation.Navigate(GAMES);
 }
 
-// A game's page: outside the sidebar, opened from the Games lists and the quick access panel.
+export function takeGamesOf(): string | undefined {
+  const system = gamesOf;
+  gamesOf = undefined;
+  return system;
+}
+
+// Pages outside the sidebar: one game, one platform, one emulator.
 export const GAME_ROUTE = "/armcade-game/:appid";
+export const PLATFORM_ROUTE = "/armcade-platform/:system";
+export const EMULATOR_ROUTE = "/armcade-emulator/:adapter";
 
-export function gameRoute(appid: number): string {
-  return `/armcade-game/${appid}`;
-}
+export const gameRoute = (appid: number) => `/armcade-game/${appid}`;
+export const platformRoute = (system: string) => `/armcade-platform/${system}`;
+export const emulatorRoute = (adapter: string) => `/armcade-emulator/${adapter}`;

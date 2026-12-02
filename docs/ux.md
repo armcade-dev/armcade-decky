@@ -13,13 +13,14 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 3. Controller first: footer legends (A, B, X, Y), visible focus, no text to type except the RetroAchievements login.
 4. Nothing destructive without a preview and a confirmation.
 5. Looks like Steam: `@decky/ui` components only, no custom styling.
-6. Organised by **system** (Switch, GameCube, Wii, PS2), not by emulator: the user thinks "my Switch games".
-   Settings still belong to the emulator, and the system page says when one reaches other systems.
+6. Two things, each on its own page: a **platform** (Switch, GameCube…) says which emulator runs its games; an
+   **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set up: it
+   appears when its games are imported, so someone with one platform never sees the other thirty.
 7. The plugin offers only what the bundled CLI can do: a feature whose command does not exist yet is not shown.
 8. Games are playable with the pad as installed: the CLI binds player 1 to Steam's virtual pad (`controller steam`)
    on each emulator build's first install, so the user never sets it.
-9. Decky lists games only to reach their page: "My games" (by system once `games show` takes several paths), games
-   with problems, the result of a review. Playing and browsing art stay in Steam's library.
+9. Playing and browsing art stay in Steam's library. The plugin's game list is for managing: filter, open a
+   game's page, hide, remove, several at once.
 10. Stateless: Steam's shortcuts are the library and the plugin keeps no list of folders or games. Importing a folder
     is a one-off action; changing that folder afterwards changes nothing until it is imported again.
 
@@ -34,10 +35,11 @@ Quick access panel
 └── [Open Armcade]
 
 Full page (SidebarNavigation)
-├── Home        what stops games from running, each with its action; the systems when all is well
-├── Games       Import, Review library, games with problems
-├── Systems     a system → its emulator, versions, system files, settings
-└── Settings    artwork, notifications, device, log, about, remove Armcade
+├── Platforms          the platforms that have games → a platform: its emulator, its games
+├── Emulators          installed and available → an emulator: builds, system files, settings
+├── Games              Import, Review library, what to fix, and the list of games to manage
+├── RetroAchievements  one account for every emulator
+└── Settings           device, log, about, remove Armcade
 
 Game detail     opened from the Games lists and from the optional entry on the game's Steam page
 
@@ -61,22 +63,51 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | Review library: progress and summary (see [Review library](#review-library)) | Steam shortcuts, CLI `games show` |
 | Emulator updates available | CLI `emulators update --check` |
 
-### Home
-
-| Feature | Source |
-|---|---|
-| Problems by system, each with its action (install emulator, add files) | CLI `doctor` |
-| When nothing is wrong: "Ready to play" and the four systems with their emulator | CLI `doctor` |
-| Last failed launch, translated, with its action | CLI `run --last` |
-| Shortcuts: import games, install missing emulators | plugin |
-
 ### Games
 
 | Feature | Source |
 |---|---|
 | Import (see [Import](#import)) | plugin, CLI `games list` |
 | Review library and its summary (see [Review library](#review-library)) | Steam shortcuts, CLI `games show` |
-| Games with problems (from the last review) | CLI `games show` |
+| To fix: problems by platform, each opening its page; hidden when there are none | CLI `doctor` |
+| The list: every Armcade game with its platform, file and state (hidden, own settings, problems) | Steam shortcuts, CLI `games show` with every path |
+| Filters: platform, show (all, with problems, hidden in Steam, with their own settings, unidentified), order, search | plugin |
+| Pages of 50 games, turned with L1/R1 or the buttons | plugin |
+| A game: A opens its page, X hides or shows it in Steam, Y starts selecting | plugin |
+| Several games: select all the filtered ones; hide or show, remove from the library, choose their emulator | plugin, CLI `games use` |
+
+### Platforms
+
+| Feature | Source |
+|---|---|
+| The platforms with games: how many, the emulator that runs them, what stops them | Steam shortcuts, CLI `doctor` |
+| A platform: every emulator that runs it; "Use by default" on any but the current one, "Install" on the ones not installed | CLI `systems list`, `systems use`, `emulators install` |
+| Its emulator's page, for settings and system files | plugin |
+| Its games: "See games" (the list, filtered) and "Remove from library" | plugin |
+
+### Emulators
+
+Builds of one program (Eden, Eden nightly, the GCC ones) share its settings and system files (the CLI's `adapter`),
+so they are one entry.
+
+| Feature | Source |
+|---|---|
+| Installed: platforms, installed builds and versions, updates available, problems | CLI `emulators list`, `update --check` |
+| Available: "Install" (its main build) and "Details" | CLI `emulators install` |
+| An emulator: each build with install, update and remove, with a progress bar | CLI `emulators install`, `update`, `remove` |
+| The platforms it runs, each opening its page | CLI `systems list` |
+| System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |
+| Settings from `config specs`; one a platform holds on its own names it ("Language (GameCube)") | CLI `config` |
+| PS2: "Console language" opens the PS2's own menu (see [PS2 language](#ps2-language)) | CLI `run --bios ps2`, plugin |
+
+`controller` appears with the other emulator settings in a later phase, from `config specs` like the rest.
+
+### RetroAchievements
+
+| Feature | Source |
+|---|---|
+| Sign in with user and password (Steam's keyboard) | CLI `retroachievements login` |
+| Signed in: user, score, each emulator's state; sign out | CLI `retroachievements status`, `logout` |
 
 ### Game detail
 
@@ -89,26 +120,8 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | Game settings: each shows whether it is the game's own or the emulator's | CLI `config specs --game` |
 | "Back to the emulator's value" per setting | CLI `config unset --game` |
 | A `game_unidentified` game (e.g. an XCI without keys): settings section disabled, with the reason | CLI `config specs --game` |
-| Advanced: emulator and version for this game, or back to the system's (e.g. TOTK on the GCC build) | CLI `games use` |
-
-### Systems
-
-One page per system (Switch, GameCube, Wii, PS2).
-
-| Feature | Source |
-|---|---|
-| Emulator in use and the alternatives (Eden, Eden nightly, GCC builds) | CLI `systems list`, `systems use` |
-| Choosing an emulator that is not installed: "Not installed" with "Install" | CLI `emulators install` |
-| Install and update, with a progress bar | CLI `emulators install`, `update` (JSON-lines jobs) |
-| Installed versions: "Use this version" on any but the current one (older or newer) | CLI `emulators use` |
-| Remove versions other than the current one | CLI `emulators remove` |
-| System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |
-| Emulator settings from `config specs` | CLI `config` |
-| Where a setting reaches: "Also applies to Wii" (Dolphin), "Shared with Eden" (eden-nightly) | CLI `emulators list` |
-| Language per system (Dolphin's GameCube and Wii), as `config specs --system` gives it | CLI `config` |
-| PS2: "Console language" opens the PS2's own menu (shortcut "PS2 BIOS", see [PS2 language](#ps2-language)) | CLI `run --bios ps2`, plugin |
-
-`controller` appears with the other emulator settings in a later phase, from `config specs` like the rest.
+| Advanced: emulator for this game, or back to the platform's (e.g. TOTK on the GCC build) | CLI `games use` |
+| Hide in Steam: out of Steam's library, still one of Armcade's | plugin (`collectionStore.SetAppsAsHidden`) |
 
 ### Settings controls
 
@@ -233,7 +246,6 @@ Shown in the design only once the CLI has them (principle 7).
 | Gap | For | Proposal |
 |---|---|---|
 | `games list` prints no progress | Import on big folders | JSON-lines progress, as `architecture.md` › Sync says |
-| `games show` takes one path | Review library over hundreds of shortcuts (one process each is too slow) | `games show` with several paths, returning a list |
 | No golden for `run --last` with a result | The failure toast | `run-last-failed.json`, `run-last-started.json` |
 | No golden for `emulators update --check` | Update notices | Its golden |
 | `files add` needs each file's key | Adding BIOS, keys and firmware from one folder, as people keep them | `emulators files scan <dir>` (the most valuable gap) |
@@ -241,7 +253,8 @@ Shown in the design only once the CLI has them (principle 7).
 
 ## Out for now
 
-- Steam collections per system: internal Steam APIs, not validated.
+- Steam collections per platform and the other library settings (a collection for every Armcade game, the
+  platform in a game's name): internal Steam APIs, not validated.
 - Noticing new games in an imported folder by itself, or when a card is inserted.
 - `controller` in the emulator settings (a later phase, from `config specs`).
 

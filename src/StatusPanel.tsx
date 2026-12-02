@@ -2,12 +2,13 @@ import { ButtonItem, Field, PanelSection, PanelSectionRow, Router } from "@decky
 import { useEffect, useState } from "react";
 import { errorText, t } from "./i18n";
 import * as cli from "./cli";
-import { gameRoute, HOME, open, openImport, openReview, systemRoute } from "./navigation";
+import { emulatorRoute, gameRoute, GAMES, open, openImport, openReview, PLATFORMS } from "./navigation";
 import { armcadeGame, Shortcut } from "./steam";
 import { emulatorUpdates, Update } from "./updates";
 import { loadStatus, Status } from "./status";
 
-// The quick access panel: a one-line status that opens Home, and the shortcuts into the full page.
+// The quick access panel: a one-line status that opens Games (what to fix is on top), and the shortcuts into the
+// full page.
 export function StatusPanel() {
   const [status, setStatus] = useState<Status | undefined>();
   const [playing, setPlaying] = useState<Shortcut | undefined>();
@@ -45,7 +46,7 @@ export function StatusPanel() {
           </PanelSectionRow>
         )}
         <PanelSectionRow>
-          <Field focusable label={summary} onActivate={() => open(HOME)} />
+          <Field focusable label={summary} onActivate={() => open(GAMES)} />
         </PanelSectionRow>
         <PanelSectionRow>
           <ButtonItem layout="below" disabled={!status?.ok} onClick={openImport}>
@@ -58,7 +59,7 @@ export function StatusPanel() {
           </ButtonItem>
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem layout="below" onClick={() => open(HOME)}>
+          <ButtonItem layout="below" onClick={() => open(PLATFORMS)}>
             {t("nav.open")}
           </ButtonItem>
         </PanelSectionRow>
@@ -67,7 +68,7 @@ export function StatusPanel() {
         <PanelSection title={t("updates.title")}>
           {updates.map((u) => (
             <PanelSectionRow key={u.emulator}>
-              <ButtonItem layout="below" onClick={() => u.system && open(systemRoute(u.system))}>
+              <ButtonItem layout="below" onClick={() => open(emulatorRoute(u.adapter))}>
                 {t("updates.one", { emulator: u.name, latest: u.latest })}
               </ButtonItem>
             </PanelSectionRow>

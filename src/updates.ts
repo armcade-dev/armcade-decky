@@ -4,7 +4,7 @@ export interface Update {
   emulator: string;
   name: string;
   latest: string;
-  system?: string; // the page to update it from
+  adapter: string; // its page, to update it from
 }
 
 // Asked once per Decky session: checking hits every emulator's releases online.
@@ -25,7 +25,7 @@ async function check(): Promise<Update[]> {
     .filter((u) => u.latest && u.latest !== u.current)
     .map((u) => {
       const e = known.find((k) => k.id === u.emulator);
-      return { emulator: u.emulator, name: e?.name ?? u.emulator, latest: u.latest, system: e?.systems[0] };
+      return { emulator: u.emulator, name: e?.name ?? u.emulator, latest: u.latest, adapter: e?.adapter ?? u.emulator };
     });
 }
 

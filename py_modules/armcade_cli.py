@@ -139,6 +139,33 @@ async def run(
         return error("cli_failed", {"exit": -1, "stderr": str(e)}, f"armcade could not run: {e}")
 
 
+# Errors about the CLI itself, not about the game it was asked for.
+_NOT_THE_GAME = ("cli_missing", "cli_failed", "usage", "internal")
+
+
+async def show_many(cli, paths: list[str], at_once: int = 500) -> dict:
+    """`games show` for a library: one entry per path, in order. `cli` runs armcade with the arguments given.
+
+    Paths go a few hundred per process, well under the kernel's limit on arguments. The CLI gives a lone path its
+    own shape, a game or an error: it is wrapped as the entry several paths would give.
+    """
+    games: list[dict] = []
+    for i in range(0, len(paths), at_once):
+        chunk = paths[i : i + at_once]
+        result = await cli("games", "show", *chunk)
+        if len(chunk) > 1:
+            if not result.get("ok"):
+                return result
+            games += result["data"]["games"]
+        elif result.get("ok"):
+            games.append(result["data"])
+        elif result["error"]["code"] in _NOT_THE_GAME:
+            return result
+        else:
+            games.append({"path": chunk[0], "error": result["error"]})
+    return {"ok": True, "data": {"games": games}}
+
+
 def mount_root(path: str) -> str | None:
     """The removable disk a path is on (`/run/media/<user>/<disk>`), or None. Game paths come from the CLI with
     links resolved, so `/run/media/<disk>` links never reach here."""

@@ -138,6 +138,29 @@ export function launch(appid: number) {
   SteamClient.Apps.RunGame(known ?? gameId(appid), "", -1, 100);
 }
 
+// Steam hides apps through its collections, which also say which are hidden (an app's own
+// `visible_in_game_list` stays true). Absent on a client without them: hiding is then not offered.
+interface Collections {
+  SetAppsAsHidden(appids: number[], hidden: boolean): void;
+  BIsHidden(appid: number): boolean;
+}
+
+function collections(): Collections | undefined {
+  const store = (window as any).collectionStore;
+  return typeof store?.SetAppsAsHidden === "function" && typeof store.BIsHidden === "function" ? store : undefined;
+}
+
+// A game hidden from Steam's library stays one of Armcade's: it is only out of sight there.
+export function isHidden(appid: number): boolean {
+  return collections()?.BIsHidden(appid) ?? false;
+}
+
+export const canHide = () => collections() !== undefined;
+
+export function setHidden(appids: number[], hidden: boolean) {
+  collections()?.SetAppsAsHidden(appids, hidden);
+}
+
 // Removes every shortcut that runs Armcade's CLI (games and BIOS menus): the first half of removing Armcade.
 export async function removeArmcadeShortcuts(cli: string): Promise<number> {
   const shortcuts = await shortcutsOf(cli);

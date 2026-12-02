@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { CliError } from "./cli";
 import { errorText, t } from "./i18n";
+import { forgetLibrary } from "./library";
 import { gameRoute, takeReviewRequest } from "./navigation";
 import { armcadeShortcuts, Shortcut } from "./steam";
 
@@ -83,11 +84,13 @@ export function ReviewSection() {
   };
   const remove = (gone: Shortcut[]) => {
     for (const s of gone) SteamClient.Apps.RemoveShortcut(s.appid);
+    forgetLibrary();
     const removed = new Set(gone.map((s) => s.appid));
     settle((r) => ({ ...r, gone: r.gone.filter((s) => !removed.has(s.appid)) }));
   };
   const rename = (shortcut: Shortcut, title: string) => {
     SteamClient.Apps.SetShortcutName(shortcut.appid, title);
+    forgetLibrary();
     settle((r) => ({ ...r, renames: r.renames.filter((x) => x.shortcut.appid !== shortcut.appid) }));
   };
 

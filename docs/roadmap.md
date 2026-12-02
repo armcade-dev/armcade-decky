@@ -47,7 +47,7 @@ can do (ux principle 7); a step waiting on the CLI says what it needs. The CLI's
 - [x] Go through Armcade's shortcuts: gone files ("Remove"), better titles ("Rename to X"), games with problems.
 - [x] Absent mount point grouped as "SANDISK not connected (N games)", never offered for removal.
 - [ ] Quick access panel: inline progress and a one-line summary (today it opens Games and runs there).
-- [ ] CLI: `games show` with several paths (one process per shortcut is too slow for hundreds).
+- [ ] Review with one `games show` for every path (the Games list already does; Review still asks per game).
 
 ## 7. Game detail
 
@@ -55,8 +55,7 @@ can do (ux principle 7); a step waiting on the CLI says what it needs. The CLI's
 - [x] Game settings, each with where its value comes from and "Back to the emulator's value" (`config --game`).
 - [x] Emulator for this game (`games use`).
 - [x] Opened from Review library's problems and from the quick access panel while the game runs.
-- [x] "My games": every Armcade game, alphabetical, opening its page.
-- [ ] "My games" by system (needs `games show` with several paths).
+- [x] Hide in Steam.
 
 ## 8. A game fails (on hold)
 
@@ -71,8 +70,22 @@ can do (ux principle 7); a step waiting on the CLI says what it needs. The CLI's
 - [ ] CLI: goldens for `emulators update --check` and `logs`.
 - [x] RetroAchievements: sign in, status, sign out (`retroachievements`).
 
+## 10. Management UI
+
+The pages as [`ux.md`](ux.md) describes them: Platforms, Emulators, Games, RetroAchievements, Settings.
+
+- [x] Games: the list with its filters, pages, hide, and actions on several games (`games show` with every path).
+- [x] Platforms: the ones with games; a platform's emulator, installing another, its games.
+- [x] Emulators: installed and available; an emulator's builds, system files and settings.
+- [x] RetroAchievements on its own page.
+- [ ] Bundle a CLI release that has `games show` with several paths.
+- [x] Checked on the Odin: every page with the real library; hiding and showing a game from the list
+  (`collectionStore.SetAppsAsHidden`, read back with `BIsHidden`).
+- [ ] Check on the Odin, with the pad: L1/R1 turning pages, X and Y on a game's row; the list with a library of
+  thousands.
+
 ## Later
 
 - "Armcade" entry on a library game's Steam page.
 - `controller` in the emulator settings.
-- Steam collections per system.
+- Library settings: Steam collections per platform, one for every Armcade game, the platform in a game's name.

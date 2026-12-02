@@ -1,0 +1,184 @@
+import {
+  ConfirmModal,
+  DialogButton,
+  DialogControlsSection,
+  DialogControlsSectionHeader,
+  Field,
+  Focusable,
+  Navigation,
+  showModal,
+  SteamSpinner,
+  useParams,
+} from "@decky/ui";
+import { useEffect, useState } from "react";
+import * as cli from "./cli";
+import type { CliError, Doctor, Emulator, SystemChoice } from "./cli";
+import { ActionStatus, lines, SubPage, useActions } from "./common";
+import { namesOf, programs } from "./emulators";
+import { errorText, nameOf, t } from "./i18n";
+import { platformCounts } from "./filter";
+import { forgetLibrary, useLibrary } from "./library";
+import { emulatorRoute, openGamesOf, platformRoute } from "./navigation";
+
+// The platforms that have games: how many, what runs them and what stops them. A platform is not set up: it
+// appears when its games are imported.
+export function PlatformsPage() {
+  const library = useLibrary();
+  const [doctor, setDoctor] = useState<Doctor | CliError | undefined>();
+  useEffect(() => {
+    cli.doctor().then((r) => setDoctor(r.ok ? r.data : r.error));
+  }, []);
+
+  if (library === undefined || doctor === undefined) return <SteamSpinner />;
+  const failed = "code" in library ? library : "code" in doctor ? doctor : undefined;
+  if (failed || "code" in library || "code" in doctor) return <Field focusable description={errorText(failed!)} />;
+
+  const names = namesOf(library.emulators);
+  const order = doctor.systems.map((s) => s.system);
+  const counts = platformCounts(library.games, order);
+  const without = order.filter((s) => !counts.some(([system]) => system === s)).map((s) => nameOf("system", s));
+  return (
+    <DialogControlsSection>
+      <DialogControlsSectionHeader>{t("nav.platforms")}</DialogControlsSectionHeader>
+      {counts.map(([system, count]) => {
+        const status = doctor.systems.find((s) => s.system === system);
+        const emulator = status?.emulator ? (names[status.emulator] ?? status.emulator) : t("system.no_emulator");
+        const problems = status?.problems ?? [];
+        return (
+          <Field
+            key={system}
+            focusable
+            label={nameOf("system", system)}
+            description={lines([
+              `${t("platform.games", { count })} · ${emulator}`,
+              ...(problems.length ? problems.map((p) => errorText(p, names)) : [t("status.ready")]),
+            ])}
+            onActivate={() => Navigation.Navigate(platformRoute(system))}
+          />
+        );
+      })}
+      {counts.length === 0 && <Field focusable description={t("platform.none")} />}
+      {counts.length > 0 && without.length > 0 && (
+        <Field focusable description={t("platform.others", { systems: without })} />
+      )}
+    </DialogControlsSection>
+  );
+}
+
+interface State {
+  choice: SystemChoice;
+  emulators: Emulator[];
+}
+
+async function load(system: string): Promise<State | CliError> {
+  const systems = await cli.systemsList();
+  if (!systems.ok) return systems.error;
+  const list = await cli.emulatorsList();
+  if (!list.ok) return list.error;
+  const choice = systems.data.systems.find((s) => s.system === system) ?? { system, choice: "default" as const };
+  return { choice, emulators: list.data.emulators };
+}
+
+// One platform: which emulator runs its games (installing another from here), and its games. Settings and system
+// files are the emulator's, a step away.
+export function PlatformPage() {
+  const system = useParams<{ system: string }>().system;
+  const [state, setState] = useState<State | CliError | undefined>();
+  const refresh = async () => setState(await load(system));
+  useEffect(() => {
+    refresh();
+  }, [system]);
+  const actions = useActions(refresh);
+  const library = useLibrary();
+  const title = nameOf("system", system);
+
+  if (state === undefined) return <SubPage title={title}>{<SteamSpinner />}</SubPage>;
+  if ("code" in state) return <SubPage title={title}>{<Field focusable description={errorText(state)} />}</SubPage>;
+
+  const names = namesOf(state.emulators);
+  const choices = state.emulators.filter((e) => e.systems.includes(system));
+  const current = choices.find((e) => e.id === state.choice.emulator);
+  const program = programs(state.emulators).find((p) => p.adapter === current?.adapter);
+  const games = library && !("code" in library) ? library.games.filter((g) => g.game?.system === system) : [];
+
+  const removeGames = () =>
+    showModal(
+      <ConfirmModal
+        strTitle={t("platform.remove_title", { count: games.length, system: title })}
+        strDescription={t("review.remove_text")}
+        strOKButtonText={t("review.remove")}
+        bDestructiveWarning
+        onOK={() => {
+          for (const g of games) SteamClient.Apps.RemoveShortcut(g.shortcut.appid);
+          forgetLibrary();
+        }}
+      />,
+    );
+
+  return (
+    <SubPage title={title}>
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("platform.emulator", { system: title })}</DialogControlsSectionHeader>
+        <Field focusable description={t("platform.emulator_help")} />
+        {choices.length === 0 && (
+          <Field
+            focusable
+            description={errorText({ code: "emulator_unsupported", params: { system }, message: "" }, names)}
+          />
+        )}
+        {choices.map((e) => {
+          const state = [e.current ? t("system.version", { version: e.current.version }) : t("system.not_installed")];
+          if (e.id === current?.id) state.unshift(t("platform.default"));
+          return (
+            <Field key={e.id} label={e.name} description={state.join(" · ")}>
+              <Focusable style={{ display: "flex", gap: "8px" }}>
+                {!e.installed && (
+                  <DialogButton
+                    disabled={actions.busy}
+                    onClick={() =>
+                      actions.runJob(t("import.installing", { emulator: e.name }), (j) => cli.emulatorsInstall(j, e.id))
+                    }
+                  >
+                    {t("system.install")}
+                  </DialogButton>
+                )}
+                {e.id !== current?.id && (
+                  <DialogButton disabled={actions.busy} onClick={() => actions.act(() => cli.systemsUse(system, e.id))}>
+                    {t("platform.use")}
+                  </DialogButton>
+                )}
+              </Focusable>
+            </Field>
+          );
+        })}
+        <ActionStatus actions={actions} names={names} />
+      </DialogControlsSection>
+      {program && (
+        <DialogControlsSection>
+          <DialogControlsSectionHeader>{t("platform.settings")}</DialogControlsSectionHeader>
+          <Field label={program.name} description={t("platform.settings_help")}>
+            <DialogButton onClick={() => Navigation.Navigate(emulatorRoute(program.adapter))}>
+              {t("platform.open", { emulator: program.name })}
+            </DialogButton>
+          </Field>
+        </DialogControlsSection>
+      )}
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("nav.games")}</DialogControlsSectionHeader>
+        {library === undefined && <SteamSpinner />}
+        {library && (
+          <Field label={t("platform.games", { count: games.length })}>
+            <Focusable style={{ display: "flex", gap: "8px" }}>
+              <DialogButton disabled={games.length === 0} onClick={() => openGamesOf(system)}>
+                {t("platform.see_games")}
+              </DialogButton>
+              <DialogButton disabled={games.length === 0} onClick={removeGames}>
+                {t("game.remove")}
+              </DialogButton>
+            </Focusable>
+          </Field>
+        )}
+      </DialogControlsSection>
+    </SubPage>
+  );
+}

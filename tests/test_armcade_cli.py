@@ -131,5 +131,43 @@ class MountsTest(unittest.TestCase):
         self.assertEqual(absent, {"/run/media/armada/WD/b.iso": "/run/media/armada/WD"})
 
 
+class ShowManyTest(unittest.TestCase):
+    def run_with(self, paths, answer, at_once=500):
+        calls = []
+
+        async def cli(*args):
+            calls.append(args)
+            return answer(args[2:])
+
+        return asyncio.run(armcade_cli.show_many(cli, paths, at_once)), calls
+
+    def test_several_paths_in_chunks_keep_their_order(self):
+        result, calls = self.run_with(
+            ["a", "b", "c", "d", "e"],
+            lambda paths: {"ok": True, "data": {"games": [{"path": p} for p in paths]}},
+            at_once=2,
+        )
+        self.assertEqual([len(c) - 2 for c in calls], [2, 2, 1])
+        self.assertEqual([g["path"] for g in result["data"]["games"][:4]], ["a", "b", "c", "d"])
+
+    def test_a_lone_path_is_an_entry_like_the_others(self):
+        game = {"path": "a", "system": "gc"}
+        result, _ = self.run_with(["a"], lambda _: {"ok": True, "data": game})
+        self.assertEqual(result["data"]["games"], [game])
+        gone = {"code": "game_missing", "params": {"path": "a"}, "message": ""}
+        result, _ = self.run_with(["a"], lambda _: {"ok": False, "error": gone})
+        self.assertEqual(result["data"]["games"], [{"path": "a", "error": gone}])
+
+    def test_a_failing_cli_is_not_a_game_problem(self):
+        failed = {"ok": False, "error": {"code": "cli_missing", "params": {}, "message": ""}}
+        for paths in (["a"], ["a", "b"]):
+            result, _ = self.run_with(paths, lambda _: failed)
+            self.assertEqual(result, failed)
+
+    def test_no_paths_run_nothing(self):
+        result, calls = self.run_with([], lambda _: None)
+        self.assertEqual((result["data"]["games"], calls), ([], []))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -18,13 +18,13 @@ const LATER = new Set(["controller"]);
 
 interface Props {
   emulator: Emulator;
-  system: string;
+  system?: string; // a game's system; absent on the emulator's page, which shows every system's
   emulators: Emulator[];
   game?: string; // a game's path: its own values over the emulator's
 }
 
-// An emulator's settings as one system's page shows them (its shared ones and the ones this system holds on its
-// own), or as a game's page does (those a game can have, each saying whose value it is).
+// An emulator's settings as its page shows them (the shared ones, and each one a system holds on its own, named
+// after that system), or as a game's page does (those a game of that system can have, each saying whose value it is).
 export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
   const [specs, setSpecs] = useState<SettingSpec[] | CliError | undefined>();
   const [error, setError] = useState<CliError | undefined>();
@@ -42,13 +42,16 @@ export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
   if ("code" in specs) return <Field focusable description={errorText(specs, names)} />;
 
   const shown = specs.filter(
-    (s) => !LATER.has(s.key) && (!s.systems || s.systems.includes(system)) && (!game || s.scopes.includes("game")),
+    (s) =>
+      !LATER.has(s.key) &&
+      (!system || !s.systems || s.systems.includes(system)) &&
+      (!game || s.scopes.includes("game")),
   );
   if (shown.length === 0) return null;
 
   const change = async (spec: SettingSpec, value: string | null) => {
     setError(undefined);
-    const on = spec.systems && !game ? system : null;
+    const on = spec.systems && !game ? (system ?? spec.systems[0]) : null;
     const result =
       value === null
         ? await cli.configUnset(emulator.id, spec.key, on, game ?? null)
@@ -57,8 +60,9 @@ export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
     await refresh();
   };
 
-  // Where a change reaches beyond this page: the emulator's other systems, the builds sharing its config.
-  const otherSystems = game ? [] : emulator.systems.filter((s) => s !== system).map((s) => nameOf("system", s));
+  // Where a change reaches: every system of the emulator (unless one holds the setting on its own) and the builds
+  // sharing its config.
+  const reach = game || emulator.systems.length < 2 ? [] : emulator.systems.map((s) => nameOf("system", s));
   const sharing = game
     ? []
     : emulators.filter((e) => e.installed && e.adapter === emulator.adapter && e.id !== emulator.id).map((e) => e.name);
@@ -72,14 +76,15 @@ export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
       {error && <Field focusable description={errorText(error, names)} />}
       {shown.map((spec) => {
         const description = [settingHelp(spec.key, spec.help)];
-        if (!spec.systems && otherSystems.length > 0) description.push(t("settings.also", { systems: otherSystems }));
+        if (!spec.systems && reach.length > 0) description.push(t("settings.also", { systems: reach }));
+        const own = spec.systems && !game ? ` (${spec.systems.map((s) => nameOf("system", s)).join(", ")})` : "";
         if (game) description.unshift(t(spec.from === "game" ? "settings.from_game" : "settings.from_emulator"));
         const lines = description.map((text) => <div key={text}>{text}</div>);
         const key = `${spec.key}:${spec.systems?.join() ?? ""}`;
         return spec.kind === "enum" ? (
           <DropdownItem
             key={key}
-            label={settingLabel(spec.key)}
+            label={settingLabel(spec.key) + own}
             description={lines}
             rgOptions={[
               { data: null, label: unsetLabel(spec, !!game) },
@@ -91,7 +96,7 @@ export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
         ) : (
           <Field
             key={key}
-            label={settingLabel(spec.key)}
+            label={settingLabel(spec.key) + own}
             description={[...lines, <div key="v">{spec.value || t("settings.none")}</div>]}
           >
             <Focusable style={{ display: "flex", gap: "8px" }}>
