@@ -167,6 +167,10 @@ export interface GameDetail extends Game {
 }
 
 export const gamesShow = callable<[path: string], Envelope<GameDetail>>("games_show");
+
+// A game of a library, or its path and why the CLI cannot show it (file gone, disk unplugged, not a game).
+export type GameEntry = GameDetail | { path: string; error: CliError };
+export const gamesShowMany = callable<[paths: string[]], Envelope<{ games: GameEntry[] }>>("games_show_many");
 export const absentMounts = callable<[paths: string[]], Record<string, string>>("absent_mounts");
 
 export interface Device {

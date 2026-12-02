@@ -105,6 +105,10 @@ class Plugin:
     async def games_show(self, path: str) -> dict:
         return await self._cli("games", "show", path)
 
+    async def games_show_many(self, paths: list[str]) -> dict:
+        """One entry per path, in order: a game, or its path and why it cannot be shown."""
+        return await armcade_cli.show_many(self._cli, paths)
+
     async def absent_mounts(self, paths: list[str]) -> dict[str, str]:
         """Game paths on removable disks that are not connected, with each disk's mount point."""
         return armcade_cli.absent_mounts(paths)
