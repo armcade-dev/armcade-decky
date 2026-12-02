@@ -5,6 +5,8 @@ import base64
 import hashlib
 import json
 import os
+import re
+import shutil
 from collections.abc import Awaitable, Callable
 
 # Release asset suffix (Go's arch name) for each `platform.machine()`.
@@ -218,3 +220,41 @@ def absent_mounts(paths: list[str], is_mount=os.path.ismount) -> dict[str, str]:
         if not is_mount(root):
             absent[path] = root
     return absent
+
+
+def mount_points(mountinfo: str) -> list[str]:
+    """The mount points in the text of /proc/self/mountinfo, which writes a space in a path as `\\040`."""
+    points = []
+    for line in mountinfo.splitlines():
+        fields = line.split()
+        if len(fields) > 4:
+            points.append(re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), fields[4]))
+    return points
+
+
+def _usage(path: str) -> tuple[int, int]:
+    """Total and free bytes of the volume holding path."""
+    total, _, free = shutil.disk_usage(path)
+    return total, free
+
+
+def roots(
+    home: str,
+    media: str,
+    mounted: list[str],
+    usage: Callable[[str], tuple[int, int]] = _usage,
+    writable: Callable[[str], bool] = lambda path: os.access(path, os.W_OK),
+) -> list[dict]:
+    """Where games can be installed: the home folder, then the disks mounted in media (`/run/media/<user>`) that
+    the user can write to, by name. A disk that cannot be written or measured is a place to import from only."""
+    found = []
+    disks = sorted(p for p in mounted if os.path.dirname(p) == media)
+    for path, name in [(home, "")] + [(p, os.path.basename(p)) for p in disks]:
+        try:
+            if name and not writable(path):
+                continue
+            total, free = usage(path)
+        except OSError:
+            continue
+        found.append({"path": path, "name": name, "removable": bool(name), "total": total, "free": free})
+    return found

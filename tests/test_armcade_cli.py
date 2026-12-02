@@ -131,6 +131,49 @@ class MountsTest(unittest.TestCase):
         self.assertEqual(absent, {"/run/media/armada/WD/b.iso": "/run/media/armada/WD"})
 
 
+class RootsTest(unittest.TestCase):
+    MOUNTINFO = (
+        "30 1 8:20 / /var/home rw,relatime shared:1 - btrfs /dev/sda20 rw\n"
+        "90 30 179:1 / /run/media/armada/SANDISK rw,nosuid shared:2 - ext4 /dev/mmcblk0p1 rw\n"
+        "91 30 8:33 / /run/media/armada/My\\040Disk ro,nosuid shared:3 - exfat /dev/sdi1 ro\n"
+        "92 30 8:34 / /run/media/armada/SANDISK/nested rw - ext4 /dev/sdi2 rw\n"
+        "93 30 8:35 / /run/media/other/USB rw - ext4 /dev/sdi3 rw\n"
+    )
+
+    def test_mount_points_unescapes_spaces(self):
+        points = armcade_cli.mount_points(self.MOUNTINFO)
+        self.assertIn("/run/media/armada/My Disk", points)
+        self.assertIn("/var/home", points)
+
+    def test_home_then_the_users_writable_disks(self):
+        usage = {"/home/armada": (100, 40), "/run/media/armada/SANDISK": (1000, 800)}
+        roots = armcade_cli.roots(
+            "/home/armada",
+            "/run/media/armada",
+            armcade_cli.mount_points(self.MOUNTINFO),
+            usage=lambda p: usage[p],
+            writable=lambda p: p != "/run/media/armada/My Disk",
+        )
+        self.assertEqual(
+            roots,
+            [
+                {"path": "/home/armada", "name": "", "removable": False, "total": 100, "free": 40},
+                {"path": "/run/media/armada/SANDISK", "name": "SANDISK", "removable": True, "total": 1000, "free": 800},
+            ],
+        )
+
+    def test_a_disk_that_cannot_be_measured_is_left_out(self):
+        def usage(path):
+            if path != "/home/armada":
+                raise OSError("gone")
+            return (100, 40)
+
+        roots = armcade_cli.roots(
+            "/home/armada", "/run/media/armada", ["/run/media/armada/SANDISK"], usage=usage, writable=lambda p: True
+        )
+        self.assertEqual([r["path"] for r in roots], ["/home/armada"])
+
+
 class ShowManyTest(unittest.TestCase):
     def run_with(self, paths, answer, at_once=500):
         calls = []

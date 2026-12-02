@@ -1,6 +1,7 @@
 import asyncio
 import os
 import platform
+import pwd
 
 import decky
 
@@ -117,6 +118,20 @@ class Plugin:
     async def absent_mounts(self, paths: list[str]) -> dict[str, str]:
         """Game paths on removable disks that are not connected, with each disk's mount point."""
         return armcade_cli.absent_mounts(paths)
+
+    async def roots(self) -> list[dict]:
+        """Where games can be installed: the home folder and the user's writable disks, with their free space."""
+        # The real home (/home is a link on some systems): the CLI gives game paths with links resolved, and a
+        # game is told to be in a root by its path.
+        home = os.path.realpath(decky.DECKY_USER_HOME)
+        try:
+            media = os.path.join("/run/media", pwd.getpwuid(os.getuid()).pw_name)
+            with open("/proc/self/mountinfo") as f:
+                mounted = armcade_cli.mount_points(f.read())
+        except (OSError, KeyError) as e:
+            decky.logger.warning(f"reading the mounted disks: {e}")
+            media, mounted = "", []
+        return armcade_cli.roots(home, media, mounted)
 
     async def plugin_version(self) -> str:
         return decky.DECKY_PLUGIN_VERSION

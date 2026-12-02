@@ -178,6 +178,15 @@ export const gamesShow = callable<[path: string], Envelope<GameDetail>>("games_s
 // A game of a library, or its path and why the CLI cannot show it (file gone, disk unplugged, not a game).
 export type GameEntry = GameDetail | { path: string; error: CliError };
 export const gamesShowMany = callable<[paths: string[]], Envelope<{ games: GameEntry[] }>>("games_show_many");
+// A place games can be installed to: the home folder (no name) or a disk the user can write to.
+export interface Root {
+  path: string;
+  name: string;
+  removable: boolean;
+  total: number;
+  free: number;
+}
+export const roots = callable<[], Root[]>("roots");
 export const absentMounts = callable<[paths: string[]], Record<string, string>>("absent_mounts");
 
 export interface Device {
