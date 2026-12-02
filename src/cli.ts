@@ -117,6 +117,8 @@ export const gamesCopy = callable<
   [job: string, path: string, dir: string],
   Envelope<{ path: string; files: string[] }>
 >("games_copy");
+// Deletes a game's files, every one of them, and forgets the emulator chosen for it.
+export const gamesRemove = callable<[path: string], Envelope<{ path: string }>>("games_remove");
 // Stops a running job, which then answers `cancelled`.
 export const jobCancel = callable<[job: string], boolean>("job_cancel");
 export const emulatorsInstall = callable<[job: string, emulator: string], Envelope<Installed>>("emulators_install");

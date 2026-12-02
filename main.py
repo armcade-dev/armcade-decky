@@ -75,6 +75,10 @@ class Plugin:
         """Copies a game, whole, into directory: the copy's path and files."""
         return await self.jobs.in_turn(job, lambda: self._cli("games", "copy", path, directory, job=job))
 
+    async def games_remove(self, path: str) -> dict:
+        """Deletes a game's files and forgets its choice; the frontend removes its shortcut."""
+        return await self.jobs.in_turn(None, lambda: self._cli("games", "remove", path))
+
     async def job_cancel(self, job: str) -> bool:
         """Stops a job, running or waiting its turn: it answers `cancelled`. False when it is neither."""
         return self.jobs.cancel(job)

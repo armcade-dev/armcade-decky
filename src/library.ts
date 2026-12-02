@@ -3,6 +3,18 @@ import * as cli from "./cli";
 import type { CliError } from "./cli";
 import type { Library } from "./filter";
 import { armcadeShortcuts, isHidden } from "./steam";
+import type { Shortcut } from "./steam";
+
+// Deletes a game's files, then its Steam entry; the entry stays when the files could not be deleted. A game on a
+// disk that is not connected is not touched: the CLI would find no file and only its entry would go.
+export async function deleteGame(shortcut: Shortcut): Promise<CliError | "unplugged" | undefined> {
+  if (shortcut.path in (await cli.absentMounts([shortcut.path]))) return "unplugged";
+  const removed = await cli.gamesRemove(shortcut.path);
+  if (!removed.ok) return removed.error;
+  SteamClient.Apps.RemoveShortcut(shortcut.appid);
+  forgetLibrary();
+  return undefined;
+}
 
 // Steam's shortcuts are the library; the CLI is asked about all of them in one go. Kept until something changes it
 // (an import, a removal, a rename), as asking again reads every game file.

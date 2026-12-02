@@ -22,7 +22,8 @@ import * as cli from "./cli";
 import type { CliError, Emulator, GameDetail } from "./cli";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { errorText, language, nameOf, t } from "./i18n";
-import { forgetLibrary } from "./library";
+import { deleteGame, forgetLibrary } from "./library";
+import { sizeText } from "./size";
 import { platformRoute } from "./navigation";
 import { armcadeGame, canHide, isHidden, launch, setHidden, Shortcut } from "./steam";
 
@@ -83,7 +84,7 @@ interface DetailProps {
   refresh: () => Promise<void>;
 }
 
-function Overview({ state, error }: DetailProps) {
+function Overview({ state, error, setError }: DetailProps) {
   const { shortcut, game, emulators } = state;
   const names = Object.fromEntries(emulators.map((e) => [e.id, e.name]));
   const readable = !("code" in game);
@@ -109,6 +110,31 @@ function Overview({ state, error }: DetailProps) {
       />,
     );
 
+  const [unplugged, setUnplugged] = useState(false);
+  // While its files are being deleted the game is not played, removed or deleted again.
+  const [erasing, setErasing] = useState(false);
+  const busy = erasing;
+  const erase = () =>
+    showModal(
+      <ConfirmModal
+        strTitle={t("game.delete_title", { name: shortcut.name })}
+        strDescription={[
+          t("game.delete_text", { size: readable ? sizeText(game.size) : "?" }),
+          ...(readable && game.extras.length > 0 ? [t("game.extras_stay")] : []),
+        ].join(" ")}
+        strOKButtonText={t("game.delete")}
+        bDestructiveWarning
+        onOK={async () => {
+          setErasing(true);
+          const failed = await deleteGame(shortcut);
+          if (failed === undefined) return Navigation.NavigateBack();
+          setErasing(false);
+          setUnplugged(failed === "unplugged");
+          setError(failed === "unplugged" ? undefined : failed);
+        }}
+      />,
+    );
+
   return (
     <>
       <DialogControlsSection>
@@ -129,12 +155,22 @@ function Overview({ state, error }: DetailProps) {
           />
         ))}
         {error && <Field focusable description={errorText(error, names)} />}
+        {unplugged && <Field focusable description={t("game.delete_unplugged")} />}
         <Focusable style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <DialogButton onClick={() => launch(shortcut.appid)}>{t("game.play")}</DialogButton>
+          <DialogButton disabled={busy} onClick={() => launch(shortcut.appid)}>
+            {t("game.play")}
+          </DialogButton>
           <DialogButton onClick={() => showModal(<ArtworkModal shortcut={shortcut} />)}>
             {t("game.artwork")}
           </DialogButton>
-          <DialogButton onClick={remove}>{t("game.remove")}</DialogButton>
+          <DialogButton disabled={busy} onClick={remove}>
+            {t("game.remove")}
+          </DialogButton>
+          {readable && (
+            <DialogButton disabled={busy} onClick={erase}>
+              {t("game.delete")}
+            </DialogButton>
+          )}
         </Focusable>
         {canHide() && (
           <ToggleField label={t("games.hide")} description={t("games.hide_help")} checked={hidden} onChange={hide} />

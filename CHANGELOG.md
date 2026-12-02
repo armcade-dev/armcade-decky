@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows
   background, missing emulators installed. It follows the CLI's `games list --long`, then `games show`.
 - Import: copy the chosen games to internal storage or a disk (`<root>/ROMs/<system>`) before adding them, with
   progress and cancel; needs the CLI's `games copy`.
+- Game page: delete a game's files from disk along with its Steam entry; needs the CLI's `games remove`.
 - Emulators: installed and available; builds to install, update and remove, system files, settings, the PS2's
   BIOS menu.
 - Game page: problems, play, change artwork, hide in Steam, remove, emulator and settings of its own.
