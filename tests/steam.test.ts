@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { biosSystem, gameId, gamePath, launchOptions } from "../src/steam.ts";
+import { biosSystem, gameId, gamePath, launchOptions, repointed } from "../src/steam.ts";
 
 const armada = "/usr/libexec/armada/armada-game-launch %command% ";
 
@@ -34,4 +34,13 @@ test("a BIOS shortcut names its system", () => {
 
 test("a shortcut's game ID", () => {
   assert.equal(gameId(1), "4328521728");
+});
+
+test("a moved game keeps what its launch options had before the run", () => {
+  assert.equal(
+    repointed(armada + launchOptions("/a/old.iso"), "/b/it's new.iso"),
+    armada + launchOptions("/b/it's new.iso"),
+  );
+  assert.equal(repointed(launchOptions("/a/old.iso"), "/b/new.iso"), launchOptions("/b/new.iso"));
+  assert.equal(repointed("run --bios ps2", "/b/new.iso"), undefined);
 });

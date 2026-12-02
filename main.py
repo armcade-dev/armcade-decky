@@ -79,6 +79,10 @@ class Plugin:
         """The files in directory that may be games, by name alone: nothing is opened."""
         return await self._cli("games", "list", directory)
 
+    async def games_move(self, job: str, path: str, directory: str) -> dict:
+        """Moves a game, whole, into directory, with the emulator chosen for it: its new path and files."""
+        return await self.jobs.in_turn(job, lambda: self._cli("games", "move", path, directory, job=job))
+
     async def games_remove(self, path: str) -> dict:
         """Deletes a game's files and forgets its choice; the frontend removes its shortcut."""
         return await self.jobs.in_turn(None, lambda: self._cli("games", "remove", path))

@@ -21,6 +21,8 @@ All notable changes to this project are documented here. The format follows
 - Import: look for new games in the `ROMs` folder of internal storage and of every disk, without picking a
   folder; files are listed by name and only the new ones are read.
 - Game page: delete a game's files from disk along with its Steam entry; needs the CLI's `games remove`.
+- Game page: move a game to internal storage or another disk; its Steam entry follows, keeping playtime and
+  artwork. Needs the CLI's `games move`.
 - Emulators: installed and available; builds to install, update and remove, system files, settings, the PS2's
   BIOS menu.
 - Game page: problems, play, change artwork, hide in Steam, remove, emulator and settings of its own.

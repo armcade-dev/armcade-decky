@@ -117,6 +117,11 @@ export const gamesCopy = callable<
   [job: string, path: string, dir: string],
   Envelope<{ path: string; files: string[] }>
 >("games_copy");
+// Moves a game, whole, into a folder, with the emulator chosen for it: a job. Its shortcut must follow.
+export const gamesMove = callable<
+  [job: string, path: string, dir: string],
+  Envelope<{ path: string; files: string[] }>
+>("games_move");
 // A file that may be a game, by its name alone (`games list` without `--long`).
 export interface Candidate {
   path: string;

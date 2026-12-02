@@ -13,6 +13,13 @@ export function needed(games: { size: number }[]): number {
   return games.reduce((sum, g) => sum + g.size, 0);
 }
 
+// The root a path is in: the deepest one, as a disk is mounted inside another's folder tree.
+export function rootOf<R extends { path: string }>(path: string, roots: R[]): R | undefined {
+  return roots
+    .filter((r) => path.startsWith(`${r.path.replace(/\/+$/, "")}/`))
+    .sort((a, b) => b.path.length - a.path.length)[0];
+}
+
 // What the CLI answers for a file that is not a game (an update, a file of another kind). Any other error (a
 // disk that failed to read) may be gone next time: the file is asked about again.
 export function notAGame(code: string): boolean {

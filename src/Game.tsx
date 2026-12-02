@@ -7,6 +7,7 @@ import {
   Field,
   Focusable,
   ModalRoot,
+  ProgressBarWithInfo,
   SidebarNavigation,
   SidebarNavigationPage,
   Navigation,
@@ -19,13 +20,15 @@ import { useEffect, useState } from "react";
 import { FaGamepad, FaSlidersH } from "react-icons/fa";
 import { applyArtwork, Match, searchArtwork } from "./artwork";
 import * as cli from "./cli";
-import type { CliError, Emulator, GameDetail } from "./cli";
+import type { CliError, Emulator, GameDetail, Root } from "./cli";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { errorText, language, nameOf, t } from "./i18n";
+import { installDir, rootOf } from "./install";
+import { withProgress } from "./jobs";
 import { deleteGame, forgetLibrary } from "./library";
 import { sizeText } from "./size";
 import { platformRoute } from "./navigation";
-import { armcadeGame, canHide, isHidden, launch, setHidden, Shortcut } from "./steam";
+import { armcadeGame, canHide, isHidden, launch, repoint, setHidden, Shortcut } from "./steam";
 
 interface State {
   shortcut: Shortcut;
@@ -84,7 +87,7 @@ interface DetailProps {
   refresh: () => Promise<void>;
 }
 
-function Overview({ state, error, setError }: DetailProps) {
+function Overview({ state, error, setError, refresh }: DetailProps) {
   const { shortcut, game, emulators } = state;
   const names = Object.fromEntries(emulators.map((e) => [e.id, e.name]));
   const readable = !("code" in game);
@@ -111,9 +114,40 @@ function Overview({ state, error, setError }: DetailProps) {
     );
 
   const [unplugged, setUnplugged] = useState(false);
-  // While its files are being deleted the game is not played, removed or deleted again.
   const [erasing, setErasing] = useState(false);
-  const busy = erasing;
+  const [extrasStay, setExtrasStay] = useState(false);
+
+  // Moving: to another root's folder for the game's system, its shortcut following.
+  const [roots, setRoots] = useState<Root[]>([]);
+  const [moving, setMoving] = useState<{ root: string; progress: number; job: string } | undefined>();
+  useEffect(() => {
+    cli.roots().then(setRoots);
+  }, []);
+  // While its files are being moved or deleted the game is not played, removed or deleted again.
+  const busy = moving !== undefined || erasing;
+  const rootName = (r: Root) => r.name || t("import.internal");
+  const here = rootOf(shortcut.path, roots);
+  const elsewhere = roots.filter((r) => r !== here);
+  const move = async (dest: Root) => {
+    if ("code" in game) return;
+    let running = "";
+    const moved = await withProgress(
+      (job) => {
+        running = job;
+        setMoving({ root: rootName(dest), progress: 0, job });
+        return cli.gamesMove(job, shortcut.path, installDir(dest.path, game.system));
+      },
+      (progress) => setMoving({ root: rootName(dest), progress, job: running }),
+    );
+    setMoving(undefined);
+    if (!moved.ok) return setError(moved.error);
+    setError(undefined);
+    setExtrasStay(game.extras.length > 0);
+    await repoint(shortcut.appid, moved.data.path);
+    forgetLibrary();
+    await refresh();
+  };
+
   const erase = () =>
     showModal(
       <ConfirmModal
@@ -156,6 +190,30 @@ function Overview({ state, error, setError }: DetailProps) {
         ))}
         {error && <Field focusable description={errorText(error, names)} />}
         {unplugged && <Field focusable description={t("game.delete_unplugged")} />}
+        {extrasStay && <Field focusable description={t("game.extras_stay")} />}
+        {moving && (
+          <>
+            <ProgressBarWithInfo
+              focusable
+              nProgress={100 * moving.progress}
+              indeterminate={moving.progress === 0}
+              sOperationText={t("game.moving", { root: moving.root })}
+            />
+            <DialogButton onClick={() => cli.jobCancel(moving.job)}>{t("import.cancel")}</DialogButton>
+          </>
+        )}
+        {readable && !moving && !erasing && elsewhere.length > 0 && (
+          <DropdownItem
+            label={t("game.move")}
+            description={here && t("game.move_here", { root: rootName(here) })}
+            rgOptions={elsewhere.map((r) => ({
+              data: r.path,
+              label: `${rootName(r)} · ${t("import.free", { size: sizeText(r.free) })}`,
+            }))}
+            selectedOption={null}
+            onChange={(option) => move(elsewhere.find((r) => r.path === option.data)!)}
+          />
+        )}
         <Focusable style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
           <DialogButton disabled={busy} onClick={() => launch(shortcut.appid)}>
             {t("game.play")}
