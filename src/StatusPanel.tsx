@@ -2,22 +2,27 @@ import { ButtonItem, Field, PanelSection, PanelSectionRow, Router } from "@decky
 import { useEffect, useState } from "react";
 import { errorText, t } from "./i18n";
 import * as cli from "./cli";
-import { emulatorRoute, gameRoute, GAMES, open, openImport, openReview, PLATFORMS } from "./navigation";
-import { armcadeGame, Shortcut } from "./steam";
+import { emulatorRoute, gameRoute, open, openImport, openReview, PLATFORMS } from "./navigation";
+import { armcadeGame, armcadeShortcuts, Shortcut } from "./steam";
 import { emulatorUpdates, Update } from "./updates";
 import { loadStatus, Status } from "./status";
 
-// The quick access panel: a one-line status that opens Games (what to fix is on top), and the shortcuts into the
-// full page.
+// The quick access panel, in the order of the full page: a one-line status that opens Platforms (where what stops
+// games is), the two things done with games, emulator updates, and the way into the full page.
 export function StatusPanel() {
   const [status, setStatus] = useState<Status | undefined>();
   const [playing, setPlaying] = useState<Shortcut | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
+  const [games, setGames] = useState<number | undefined>();
   useEffect(() => {
     loadStatus().then((status) => {
       setStatus(status);
       if (status.ok) emulatorUpdates().then(setUpdates);
     });
+    cli
+      .cliPath()
+      .then(armcadeShortcuts)
+      .then((list) => setGames(list.length));
     // The game running now, when it is one of Armcade's: its settings apply from its next start.
     const running = Router.MainRunningApp;
     if (running)
@@ -46,22 +51,12 @@ export function StatusPanel() {
           </PanelSectionRow>
         )}
         <PanelSectionRow>
-          <Field focusable label={summary} onActivate={() => open(GAMES)} />
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <ButtonItem layout="below" disabled={!status?.ok} onClick={openImport}>
-            {t("import.title")}
-          </ButtonItem>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <ButtonItem layout="below" disabled={!status?.ok} onClick={openReview}>
-            {t("review.title")}
-          </ButtonItem>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <ButtonItem layout="below" onClick={() => open(PLATFORMS)}>
-            {t("nav.open")}
-          </ButtonItem>
+          <Field
+            focusable
+            label={summary}
+            description={games === undefined ? undefined : t("platform.games", { count: games })}
+            onActivate={() => open(PLATFORMS)}
+          />
         </PanelSectionRow>
       </PanelSection>
       {updates.length > 0 && (
@@ -75,6 +70,30 @@ export function StatusPanel() {
           ))}
         </PanelSection>
       )}
+      <PanelSection title={t("nav.games")}>
+        <PanelSectionRow>
+          <ButtonItem layout="below" disabled={!status?.ok} onClick={openImport}>
+            {t("import.title")}
+          </ButtonItem>
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <ButtonItem layout="below" disabled={!status?.ok} onClick={openReview}>
+            {t("review.title")}
+          </ButtonItem>
+        </PanelSectionRow>
+      </PanelSection>
+      <PanelSection>
+        <PanelSectionRow>
+          <ButtonItem layout="below" onClick={() => open(PLATFORMS)}>
+            {t("nav.open")}
+          </ButtonItem>
+        </PanelSectionRow>
+        {status?.ok && (
+          <PanelSectionRow>
+            <Field description={`Armcade ${status.version}`} />
+          </PanelSectionRow>
+        )}
+      </PanelSection>
     </>
   );
 }

@@ -28,16 +28,15 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 
 ```text
 Quick access panel
-├── Status: "Ready to play" or "3 things to fix" → opens the full page
-├── [Import games]     opens the file picker, then Import on the full page
-├── [Review library]   inline progress · one-line summary + "View"
-├── Notices: emulator updates
-└── [Open Armcade]
+├── Status: "Ready to play" or "3 things to fix", and how many games → opens Platforms, where what stops them is
+├── Notices: emulator updates → the emulator's page
+├── Games: [Import games] opens the file picker, then Import on the full page; [Review library] runs it there
+└── [Open Armcade] and the version
 
 Full page (SidebarNavigation)
 ├── Platforms          the platforms that have games → a platform: its emulator, its games
 ├── Emulators          installed and available → an emulator: builds, system files, settings
-├── Games              Import, Review library, what to fix, and the list of games to manage
+├── Games              Import, Review library, and the list of games to manage
 ├── RetroAchievements  one account for every emulator
 └── Settings           device, log, about, remove Armcade
 
@@ -69,7 +68,6 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 |---|---|
 | Import (see [Import](#import)) | plugin, CLI `games list` |
 | Review library and its summary (see [Review library](#review-library)) | Steam shortcuts, CLI `games show` |
-| To fix: problems by platform, each opening its page; hidden when there are none | CLI `doctor` |
 | The list: every Armcade game with its platform, file and state (hidden, own settings, problems) | Steam shortcuts, CLI `games show` with every path |
 | Filters: platform, show (all, with problems, hidden in Steam, with their own settings, unidentified), order, search | plugin |
 | Pages of 50 games, turned with L1/R1 or the buttons | plugin |
@@ -80,7 +78,7 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 
 | Feature | Source |
 |---|---|
-| The platforms with games: how many, the emulator that runs them, what stops them | Steam shortcuts, CLI `doctor` |
+| The platforms with games: how many, the emulator that runs them, what stops them; the device's problems | Steam shortcuts, CLI `doctor` |
 | A platform: every emulator that runs it; "Use by default" on any but the current one, "Install" on the ones not installed | CLI `systems list`, `systems use`, `emulators install` |
 | Its emulator's page, for settings and system files | plugin |
 | Its games: "See games" (the list, filtered) and "Remove from library" | plugin |

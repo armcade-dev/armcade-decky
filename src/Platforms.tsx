@@ -20,8 +20,8 @@ import { platformCounts } from "./filter";
 import { forgetLibrary, useLibrary } from "./library";
 import { emulatorRoute, openGamesOf, platformRoute } from "./navigation";
 
-// The platforms that have games: how many, what runs them and what stops them. A platform is not set up: it
-// appears when its games are imported.
+// The platforms that have games: how many, what runs them and what stops them (the quick access panel's status
+// opens here). A platform is not set up: it appears when its games are imported.
 export function PlatformsPage() {
   const library = useLibrary();
   const [doctor, setDoctor] = useState<Doctor | CliError | undefined>();
@@ -57,6 +57,13 @@ export function PlatformsPage() {
           />
         );
       })}
+      {doctor.device.length > 0 && (
+        <Field
+          focusable
+          label={t("status.device")}
+          description={lines(doctor.device.map((p) => errorText(p, names)))}
+        />
+      )}
       {counts.length === 0 && <Field focusable description={t("platform.none")} />}
       {counts.length > 0 && without.length > 0 && (
         <Field focusable description={t("platform.others", { systems: without })} />
