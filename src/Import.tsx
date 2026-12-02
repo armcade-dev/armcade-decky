@@ -11,18 +11,19 @@ import {
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
-import type { CliError, Game } from "./cli";
+import type { CliError, GameDetail } from "./cli";
 import { withProgress } from "./jobs";
 import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t } from "./i18n";
 import { forgetLibrary } from "./library";
 import { takeImportRequest } from "./navigation";
+import { sizeText } from "./size";
 import { addShortcut, armcadeShortcuts } from "./steam";
 
 type Step =
   | { kind: "pick" }
   | { kind: "scanning"; dir: string }
-  | { kind: "select"; dir: string; games: Game[]; inLibrary: Set<string>; selected: Set<string> }
+  | { kind: "select"; dir: string; games: GameDetail[]; inLibrary: Set<string>; selected: Set<string> }
   | { kind: "adding"; done: number; total: number }
   | { kind: "installing"; emulator: string; progress: number }
   | { kind: "done"; added: number; failed: number; pending: string[] }
@@ -45,7 +46,7 @@ function rememberDir(dir: string) {
   }
 }
 
-function emulatorsMissing(games: Game[]): string[] {
+function emulatorsMissing(games: GameDetail[]): string[] {
   const ids = games.flatMap((g) =>
     g.problems.filter((p) => p.code === "emulator_missing").map((p) => String(p.params?.emulator)),
   );
@@ -68,10 +69,13 @@ export function ImportSection() {
     setStep({ kind: "scanning", dir });
     const list = await cli.gamesList(dir);
     if (!list.ok) return setStep({ kind: "error", error: list.error });
+    // What runs each game, and what stops it, is games show's: the listing says what the files are.
+    const shown = list.data.games.length > 0 ? await cli.gamesShowMany(list.data.games.map((g) => g.path)) : null;
+    if (shown && !shown.ok) return setStep({ kind: "error", error: shown.error });
+    const games = (shown?.data.games ?? []).filter((g): g is GameDetail => !("error" in g));
     const known = await cli.emulatorsList();
     if (known.ok) setEmulators(Object.fromEntries(known.data.emulators.map((e) => [e.id, e.name])));
     const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
-    const games = list.data.games;
     const selected = new Set(games.map((g) => g.path).filter((p) => !inLibrary.has(p)));
     setStep({ kind: "select", dir, games, inLibrary, selected });
   };
@@ -80,7 +84,7 @@ export function ImportSection() {
     if (takeImportRequest()) pick();
   }, []);
 
-  const add = async (games: Game[]) => {
+  const add = async (games: GameDetail[]) => {
     const exe = await cli.cliPath();
     const added: { appid: number; title: string }[] = [];
     for (const game of games) {
@@ -117,7 +121,7 @@ export function ImportSection() {
 
 interface Actions {
   pick: () => void;
-  add: (games: Game[]) => void;
+  add: (games: GameDetail[]) => void;
   setStep: (step: Step) => void;
 }
 
@@ -217,11 +221,12 @@ function body(step: Step, emulators: Record<string, string>, { pick, add, setSte
   }
 }
 
-function description(game: Game, inLibrary: boolean, emulators: Record<string, string>) {
+function description(game: GameDetail, inLibrary: boolean, emulators: Record<string, string>) {
   const status = inLibrary
     ? [t("import.in_library")]
     : game.problems.length === 0
       ? [t("import.ready")]
       : game.problems.map((p) => errorText(p, emulators));
-  return [nameOf("system", game.system), ...status].map((text) => <div key={text}>{text}</div>);
+  const system = `${nameOf("system", game.system)} · ${sizeText(game.size)}`;
+  return [system, ...status].map((text) => <div key={text}>{text}</div>);
 }

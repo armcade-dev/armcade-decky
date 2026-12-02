@@ -82,13 +82,16 @@ export const version = callable<[], Envelope<Version>>("version");
 export const doctor = callable<[], Envelope<Doctor>>("doctor");
 export const emulatorsList = callable<[], Envelope<{ emulators: Emulator[] }>>("emulators_list");
 
+// A game as `games list --long` recognises it: what the file is, not what runs it.
 export interface Game {
   path: string;
   system: string;
+  systems: string[]; // the systems its name allows
   title: string;
   identity?: string;
-  emulator?: string;
-  problems: CliError[];
+  extras: string[]; // Switch updates and DLC found next to it
+  files: string[]; // every file of the game, path first
+  size: number; // bytes of files
 }
 
 // A job's progress line, relayed by the backend as a `progress` event with the job ID the frontend gave.
@@ -162,8 +165,10 @@ export const configUnset = callable<
 >("config_unset");
 export const gamesUse = callable<[path: string, emulator: string | null], Envelope<{ emulator: string }>>("games_use");
 
+// A game as `games show` gives it: also what runs it on this device, and what stops it.
 export interface GameDetail extends Game {
-  extras: string[]; // Switch updates and DLC found next to it
+  emulator?: string;
+  problems: CliError[];
   emulator_choice: "game" | "system" | "default";
   settings: { key: string; value: string; from: "game" | "emulator" }[];
 }
