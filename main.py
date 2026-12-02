@@ -61,7 +61,8 @@ class Plugin:
         return self.binary
 
     async def games_list(self, directory: str) -> dict:
-        return await self._cli("games", "list", directory)
+        """The games in directory, recognised: what runs them is games_show_many's."""
+        return await self._cli("games", "list", directory, "--long")
 
     async def emulators_install(self, job: str, emulator: str) -> dict:
         return await self._cli("emulators", "install", emulator, job=job)
