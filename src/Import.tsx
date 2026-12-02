@@ -10,7 +10,7 @@ import {
   SteamSpinner,
   ToggleField,
 } from "@decky/ui";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import * as cli from "./cli";
 import type { CliError, GameDetail, Root } from "./cli";
 import { withProgress } from "./jobs";
@@ -20,6 +20,8 @@ import { forgetLibrary } from "./library";
 import { takeImportRequest } from "./navigation";
 import { installDir, libraryDir, needed, notAGame, unknown } from "./install";
 import { sizeText } from "./size";
+import { createStore } from "./store";
+import { useStore } from "./useStore";
 import { addShortcut, armcadeShortcuts } from "./steam";
 
 type Step =
@@ -57,6 +59,11 @@ function rememberDir(dir: string) {
   }
 }
 
+// Where an import is and the emulators' names it shows: kept outside the page, so a copy that takes minutes is
+// found again, with its progress and its cancel, after leaving the page and coming back.
+const importStep = createStore<Step>({ kind: "pick" });
+const emulatorNames = createStore<Record<string, string>>({});
+
 // Files the CLI said are not games (an update, a file of another kind), so a search for new games does not read
 // them again; forgotten when the plugin reloads.
 const rejected = new Set<string>();
@@ -69,8 +76,10 @@ function emulatorsMissing(games: GameDetail[]): string[] {
 }
 
 export function ImportSection() {
-  const [step, setStep] = useState<Step>({ kind: "pick" });
-  const [emulators, setEmulators] = useState<Record<string, string>>({});
+  const step = useStore(importStep);
+  const setStep = importStep.set;
+  const emulators = useStore(emulatorNames);
+  const setEmulators = emulatorNames.set;
 
   const pick = async () => {
     let dir: string;
@@ -122,8 +131,13 @@ export function ImportSection() {
     await review(games, inLibrary, []);
   };
 
+  // Coming back: work under way and its result are shown as they are; a list read earlier is not, as the library
+  // and the disks may have changed since.
   useEffect(() => {
-    if (takeImportRequest()) pick();
+    const kind = importStep.get().kind;
+    if (kind === "select" || kind === "error") setStep({ kind: "pick" });
+    const idle = kind !== "scanning" && kind !== "copying" && kind !== "adding" && kind !== "installing";
+    if (takeImportRequest() && idle) pick();
   }, []);
 
   // Copies a game into its system's folder of the root, one at a time: the copy's path, or why there is none.

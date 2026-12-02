@@ -27,8 +27,20 @@ import { installDir, rootOf } from "./install";
 import { withProgress } from "./jobs";
 import { deleteGame, forgetLibrary } from "./library";
 import { sizeText } from "./size";
+import { createStore } from "./store";
+import { useStore } from "./useStore";
 import { platformRoute } from "./navigation";
 import { armcadeGame, canHide, isHidden, launch, repoint, setHidden, Shortcut } from "./steam";
+
+// The game being moved, kept outside the page so its progress and cancel are found again on coming back.
+const moveInProgress = createStore<{ appid: number; root: string; progress: number; job: string } | undefined>(
+  undefined,
+);
+// How the last move ended, kept until the game's page shows it: the page may have been left, or opened again, while
+// the files moved.
+const moveResult = createStore<{ appid: number; path?: string; error?: CliError; extrasStay: boolean } | undefined>(
+  undefined,
+);
 
 interface State {
   shortcut: Shortcut;
@@ -36,8 +48,10 @@ interface State {
   emulators: Emulator[];
 }
 
-async function load(appid: number): Promise<State | CliError> {
-  const shortcut = await armcadeGame(await cli.cliPath(), appid);
+// path: where the game is now, when Steam may not tell yet (its launch options were just set, and its details lag).
+async function load(appid: number, path?: string): Promise<State | CliError> {
+  const found = await armcadeGame(await cli.cliPath(), appid);
+  const shortcut = found && path ? { ...found, path } : found;
   if (!shortcut) return { code: "not_found", params: { id: String(appid) }, message: `no Armcade game ${appid}` };
   const game = await cli.gamesShow(shortcut.path);
   const list = await cli.emulatorsList();
@@ -55,7 +69,7 @@ export function GamePage() {
   const appid = Number(useParams<{ appid: string }>().appid);
   const [state, setState] = useState<State | CliError | undefined>();
   const [error, setError] = useState<CliError | undefined>();
-  const refresh = async () => setState(await load(appid));
+  const refresh = async (path?: string) => setState(await load(appid, path));
   useEffect(() => {
     refresh();
   }, [appid]);
@@ -84,7 +98,7 @@ interface DetailProps {
   state: State;
   error?: CliError;
   setError: (e?: CliError) => void;
-  refresh: () => Promise<void>;
+  refresh: (path?: string) => Promise<void>;
 }
 
 function Overview({ state, error, setError, refresh }: DetailProps) {
@@ -119,10 +133,21 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
 
   // Moving: to another root's folder for the game's system, its shortcut following.
   const [roots, setRoots] = useState<Root[]>([]);
-  const [moving, setMoving] = useState<{ root: string; progress: number; job: string } | undefined>();
+  const inProgress = useStore(moveInProgress);
+  const moving = inProgress?.appid === shortcut.appid ? inProgress : undefined;
+  const setMoving = (m?: { root: string; progress: number; job: string }) =>
+    moveInProgress.set(m && { appid: shortcut.appid, ...m });
   useEffect(() => {
     cli.roots().then(setRoots);
   }, []);
+  const result = useStore(moveResult);
+  useEffect(() => {
+    if (result?.appid !== shortcut.appid) return;
+    moveResult.set(undefined);
+    setError(result.error);
+    setExtrasStay(!result.error && result.extrasStay);
+    if (!result.error) refresh(result.path); // the game is at its new path, which Steam's details may not show yet
+  }, [result]);
   // While its files are being moved or deleted the game is not played, removed or deleted again.
   const busy = moving !== undefined || erasing;
   const rootName = (r: Root) => r.name || t("import.internal");
@@ -139,13 +164,18 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
       },
       (progress) => setMoving({ root: rootName(dest), progress, job: running }),
     );
+    // Whether this page is still shown or not: the shortcut follows the game, and the result waits for its page.
+    if (moved.ok) {
+      await repoint(shortcut.appid, moved.data.path);
+      forgetLibrary();
+    }
     setMoving(undefined);
-    if (!moved.ok) return setError(moved.error);
-    setError(undefined);
-    setExtrasStay(game.extras.length > 0);
-    await repoint(shortcut.appid, moved.data.path);
-    forgetLibrary();
-    await refresh();
+    moveResult.set({
+      appid: shortcut.appid,
+      path: moved.ok ? moved.data.path : undefined,
+      error: moved.ok ? undefined : moved.error,
+      extrasStay: game.extras.length > 0,
+    });
   };
 
   const erase = () =>
@@ -202,7 +232,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
             <DialogButton onClick={() => cli.jobCancel(moving.job)}>{t("import.cancel")}</DialogButton>
           </>
         )}
-        {readable && !moving && !erasing && elsewhere.length > 0 && (
+        {readable && !inProgress && !erasing && elsewhere.length > 0 && (
           <DropdownItem
             label={t("game.move")}
             description={here && t("game.move_here", { root: rootName(here) })}

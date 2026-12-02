@@ -17,7 +17,7 @@ All notable changes to this project are documented here. The format follows
 - Import: pick a folder, choose games (each with its size), one Steam shortcut each, artwork from PlayMatch in the
   background, missing emulators installed. It follows the CLI's `games list --long`, then `games show`.
 - Import: copy the chosen games to internal storage or a disk (`<root>/ROMs/<system>`) before adding them, with
-  progress and cancel; needs the CLI's `games copy`.
+  progress and cancel, found again after leaving the page; needs the CLI's `games copy`.
 - Import: look for new games in the `ROMs` folder of internal storage and of every disk, without picking a
   folder; files are listed by name and only the new ones are read.
 - Game page: delete a game's files from disk along with its Steam entry; needs the CLI's `games remove`.
