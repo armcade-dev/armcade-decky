@@ -20,6 +20,7 @@ import * as cli from "./cli";
 import type { Emulator } from "./cli";
 import { lines } from "./common";
 import { namesOf } from "./emulators";
+import { PlatformIcon, ToneIcon } from "./icons";
 import { errorText, nameOf, t } from "./i18n";
 import { ImportSection } from "./Import";
 import { filtered, hasOwn, matches, platformCounts, problemsOf } from "./filter";
@@ -224,6 +225,9 @@ function GameList() {
             <Field
               key={appid}
               focusable
+              icon={
+                problemsOf(g).length > 0 ? <ToneIcon tone="warn" /> : g.game && <PlatformIcon system={g.game.system} />
+              }
               label={name}
               description={description}
               onActivate={() => Navigation.Navigate(gameRoute(appid))}

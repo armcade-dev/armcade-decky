@@ -21,4 +21,6 @@ All notable changes to this project are documented here. The format follows
 - Game page: problems, play, change artwork, hide in Steam, remove, emulator and settings of its own.
 - RetroAchievements: one sign-in for every emulator.
 - Settings: device, about, log, remove Armcade.
+- Icons and states on rows: the console (RetroArch's XMB monochrome icons), the emulator, ready, to fix, update
+  available.
 - English and Spanish, following Steam's language.

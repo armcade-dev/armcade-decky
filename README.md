@@ -31,4 +31,5 @@ the bundled `bin/armcade-linux-<arch>` to `~/.local/share/armcade/bin/armcade`, 
 
 [GNU GPL v3 only](LICENSE) (SPDX: `GPL-3.0-only`), like [armcade](https://github.com/armcade-dev/armcade). Parts
 derived from decky-plugin-template keep their BSD 3-Clause notice in
-[LICENSE.decky-plugin-template](LICENSE.decky-plugin-template).
+[LICENSE.decky-plugin-template](LICENSE.decky-plugin-template). The console icons are RetroArch's, CC BY 4.0
+(see [assets/platforms](assets/platforms/README.md)).

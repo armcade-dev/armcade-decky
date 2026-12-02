@@ -12,7 +12,9 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 2. Every problem comes with its fix: "Firmware missing" carries "Add firmware", not just text.
 3. Controller first: footer legends (A, B, X, Y), visible focus, no text to type except the RetroAchievements login.
 4. Nothing destructive without a preview and a confirmation.
-5. Looks like Steam: `@decky/ui` components only, no custom styling.
+5. Looks like Steam: `@decky/ui` components only, no custom styling beyond a row's icon and state: a console's
+   icon (RetroArch's XMB monochrome set), an emulator's initial (their logos are their projects'), a green tick
+   when all is well, a warning when something is to fix, an arrow when there is an update.
 6. Two things, each on its own page: a **platform** (Switch, GameCube…) says which emulator runs its games; an
    **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set up: it
    appears when its games are imported, so someone with one platform never sees the other thirty.
@@ -92,7 +94,8 @@ so they are one entry.
 |---|---|
 | Installed: platforms, installed builds and versions, updates available, problems | CLI `emulators list`, `update --check` |
 | Available: "Install" (its main build) and "Details" | CLI `emulators install` |
-| An emulator: each build with install, update and remove, with a progress bar | CLI `emulators install`, `update`, `remove` |
+| An emulator: each build with install and remove, and "Update to X" only when there is one, with a progress bar | CLI `emulators install`, `update`, `remove` |
+| "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
 | The platforms it runs, each opening its page | CLI `systems list` |
 | System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |
 | Settings from `config specs`; one a platform holds on its own names it ("Language (GameCube)") | CLI `config` |
