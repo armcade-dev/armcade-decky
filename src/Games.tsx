@@ -232,7 +232,8 @@ export function GamesPage() {
     showModal(
       <BulkActions games={picked} emulators={library.emulators} hide={hide} done={() => setSelected(undefined)} />,
     );
-  // A game's own menu, as Steam gives every game one: on the Menu button, or a long press on a touch screen.
+  // A game's own menu, as Steam gives every game one: on the Menu button, or a long press on a touch screen. What
+  // can be done to a game is there, and not on a button each: the footer has room for few hints.
   const menu = (g: LibraryGame, target?: EventTarget | null) =>
     showContextMenu(
       <Menu label={g.shortcut.name}>
@@ -344,10 +345,6 @@ export function GamesPage() {
             onActivate={() => Navigation.Navigate(gameRoute(appid))}
             onMenuButton={(e) => menu(g, e.currentTarget)}
             onMenuActionDescription={t("games.menu")}
-            onSecondaryButton={canHide() ? () => hide([g], !g.hidden) : undefined}
-            onSecondaryActionDescription={canHide() ? t(g.hidden ? "games.show" : "games.hide") : undefined}
-            onOptionsButton={() => setSelected(new Set([appid]))}
-            onOptionsActionDescription={t("games.select")}
           />
         );
       })}
@@ -355,13 +352,7 @@ export function GamesPage() {
     </div>
   );
   return (
-    <Focusable
-      onButtonDown={bumpers}
-      actionDescriptionMap={{
-        [GamepadButton.BUMPER_LEFT]: t("games.previous"),
-        [GamepadButton.BUMPER_RIGHT]: t("games.next"),
-      }}
-    >
+    <Focusable onButtonDown={bumpers}>
       {bar}
       <PlatformTabs tabs={tabs} active={system} onChange={(s) => change({ system: s })} />
       {content}

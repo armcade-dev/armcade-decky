@@ -183,8 +183,6 @@ export const ui: Record<UiKey, string> = {
   "picker.empty": "Aquí no hay nada que elegir",
   "games.to_fix": "Por arreglar",
   "games.all": "Todos",
-  "games.previous": "Plataforma anterior",
-  "games.next": "Plataforma siguiente",
   "games.select": "Seleccionar varios",
   "games.open": "Abrir",
   "games.menu": "Opciones",
