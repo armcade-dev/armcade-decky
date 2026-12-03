@@ -1,7 +1,7 @@
 import { addEventListener, removeEventListener } from "@decky/api";
 import { DialogButton, DialogControlsSection, DialogControlsSectionHeader, DropdownItem, Field } from "@decky/ui";
 import qrcode from "qrcode-generator";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as cli from "./cli";
 import type { CliError, Root } from "./cli";
 import { queueArtwork } from "./artwork";
@@ -33,6 +33,7 @@ export function ReceiveSection() {
   const [pin, setPin] = useState("");
   const [error, setError] = useState<CliError | undefined>();
   const [added, setAdded] = useState<Received[]>([]);
+  const shown = useRef(true);
 
   useEffect(() => {
     cli.roots().then((found) => {
@@ -40,6 +41,7 @@ export function ReceiveSection() {
       setRoot((r) => r ?? found[0]?.path);
     });
     return () => {
+      shown.current = false;
       cli.receiveStop(); // leaving the page ends receiving: the server lives as long as the screen
     };
   }, []);
@@ -64,6 +66,7 @@ export function ReceiveSection() {
     if (!root) return;
     setError(undefined);
     const result = await cli.receiveStart(root);
+    if (!shown.current) return cli.receiveStop(); // left while it started: no server without its screen
     if (!result.ok) return setError(result.error);
     setAdded([]);
     setPin(result.data.pin);

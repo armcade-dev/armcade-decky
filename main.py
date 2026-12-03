@@ -195,6 +195,8 @@ class Plugin:
         """Starts receiving games into root (a path of `roots`): the URL a phone or a PC opens. One server at a time;
         it stops with receive_stop or when the plugin unloads."""
         await self.receive_stop()
+        if root not in [r["path"] for r in await self.roots()]:
+            return armcade_cli.error("not_found", {"kind": "root", "id": root}, f"not a place to install games: {root}")
         host = receive.lan_address()
         if host is None:
             return armcade_cli.error("no_network", {}, "no network address: is Wi-Fi on?")
@@ -222,6 +224,8 @@ class Plugin:
             port = await self.receiver.start("0.0.0.0", receive.PORT)
         except OSError:  # taken: any free port, the screen shows it
             port = await self.receiver.start("0.0.0.0", 0)
+        # Only its own address is answered: a web page cannot reach the server through a DNS name rebound to it.
+        self.receiver.hosts = {f"{host}:{port}"}
         return {"ok": True, "data": {"url": f"http://{host}:{port}/", "pin": self.receiver.pin}}
 
     async def receive_stop(self) -> None:

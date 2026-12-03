@@ -56,8 +56,9 @@ class ReceiverTest(unittest.TestCase):
             self.done.append(sorted(os.listdir(session_dir)))
             return {"games": 1}
 
+        self.clock = 1000.0
         self.receiver = receive.Receiver(self.incoming, lambda: self.free, b"<html>page</html>", on_done,
-                                         self.pins.append)
+                                         self.pins.append, now=lambda: self.clock, margin=0)
 
     def tearDown(self):
         self.dir.cleanup()
@@ -92,11 +93,93 @@ class ReceiverTest(unittest.TestCase):
             for left in [4, 3, 2, 1]:
                 status, body, _ = await request(port, "POST", "/pin", wrong.encode())
                 self.assertEqual((status, json.loads(body)), (403, {"left": left}))
+                self.clock += 60  # past the wait each wrong PIN adds
             self.assertEqual((await request(port, "POST", "/pin", wrong.encode()))[0], 403)
+            self.clock += 60
             self.assertNotEqual(self.receiver.pin, first)
             self.assertEqual(self.pins, [self.receiver.pin])  # the screen is told the new one
             self.assertEqual((await request(port, "POST", "/pin", first.encode()))[0], 403)
+            self.clock += 60
             await login(port, self.receiver.pin)
+
+        self.run_with_server(test)
+
+    def test_a_wrong_pin_makes_the_next_wait_longer_and_longer(self):
+        async def test(port):
+            wrong = "000000" if self.receiver.pin != "000000" else "111111"
+            self.assertEqual((await request(port, "POST", "/pin", wrong.encode()))[0], 403)
+            status, body, _ = await request(port, "POST", "/pin", self.receiver.pin.encode())
+            self.assertEqual((status, json.loads(body)), (429, {"wait": 1}))  # even the right PIN waits
+            self.clock += 1
+            self.assertEqual((await request(port, "POST", "/pin", wrong.encode()))[0], 403)
+            self.clock += 1
+            self.assertEqual((await request(port, "POST", "/pin", self.receiver.pin.encode()))[0], 429)
+            self.clock += 1  # 2 s after the second wrong PIN
+            await login(port, self.receiver.pin)
+
+        self.run_with_server(test)
+
+    def test_answers_only_its_own_address(self):
+        self.receiver.hosts = {"192.168.50.182:8765"}
+
+        async def test(port):
+            self.assertEqual((await request(port, "GET", "/"))[0], 421)  # Host: x, as a rebound DNS name would be
+
+        self.run_with_server(test)
+
+    def test_stop_cuts_connections_left_open(self):
+        async def test(port):
+            _, writer = await asyncio.open_connection("127.0.0.1", port)  # a phone gone to sleep mid-request
+            writer.write(b"PUT /upload/s1234567/a.iso HTTP/1.1\r\n")
+            await writer.drain()
+            await asyncio.wait_for(self.receiver.stop(), 5)
+
+        self.run_with_server(test)
+
+    def test_too_many_connections_are_turned_away(self):
+        async def test(port):
+            idle = [(await asyncio.open_connection("127.0.0.1", port))[1] for _ in range(receive.MAX_CONNECTIONS)]
+            while self.receiver.active < receive.MAX_CONNECTIONS:
+                await asyncio.sleep(0)  # until the server holds them all
+            self.assertEqual((await request(port, "GET", "/"))[0], 503)
+            for writer in idle:
+                writer.close()
+
+        self.run_with_server(test)
+
+    def test_an_upload_needs_its_length(self):
+        async def test(port):
+            cookie = await login(port, self.receiver.pin)
+            reader, writer = await asyncio.open_connection("127.0.0.1", port)
+            writer.write(f"PUT /upload/{SESSION}/a.iso HTTP/1.1\r\nCookie: {cookie}\r\n\r\n".encode())
+            await writer.drain()
+            self.assertIn(b" 411 ", await reader.readline())
+            writer.close()
+            self.assertFalse(os.path.exists(os.path.join(self.incoming, SESSION, "a.iso")))
+
+        self.run_with_server(test)
+
+    def test_uploads_at_once_share_the_free_space(self):
+        self.free = 10
+
+        async def test(port):
+            cookie = await login(port, self.receiver.pin)
+            _, writer = await asyncio.open_connection("127.0.0.1", port)
+            writer.write(f"PUT /upload/{SESSION}/a.iso HTTP/1.1\r\nCookie: {cookie}\r\nContent-Length: 8\r\n\r\nhalf"
+                         .encode())  # 8 bytes on their way
+            await writer.drain()
+            while self.receiver.reserved == 0:
+                await asyncio.sleep(0)
+            self.assertEqual((await request(port, "PUT", f"/upload/{SESSION}/b.iso", b"x" * 8, cookie))[0], 507)
+            writer.close()
+
+        self.run_with_server(test)
+
+    def test_a_disk_error_is_answered(self):
+        async def test(port):
+            cookie = await login(port, self.receiver.pin)
+            self.assertEqual((await request(port, "PUT", f"/upload/{SESSION}/a", b"x", cookie))[0], 201)
+            self.assertEqual((await request(port, "PUT", f"/upload/{SESSION}/a/b", b"x", cookie))[0], 500)
 
         self.run_with_server(test)
 

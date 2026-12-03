@@ -46,14 +46,16 @@ const T = lang.startsWith("es") ? {
   hint: "Suelta aquí los juegos: ficheros o carpetas (un juego de PS3 es su carpeta).",
   files: "Elegir ficheros", folder: "Elegir carpeta", send: "Enviar", retry: "Reintentar los fallidos",
   free: (n) => `Espacio libre en el dispositivo: ${size(n)}`, full: (a, b) => `No cabe: ${size(a)} para ${size(b)} libres.`,
-  sending: "Enviando…", adding: "Añadiendo los juegos…", added: "Añadidos:", skipped: "No añadidos:",
+  again: "El dispositivo volvió a empezar: escribe su PIN otra vez y envía.",
+  error: "Algo falló al enviar: inténtalo otra vez.", sending: "Enviando…", adding: "Añadiendo los juegos…", added: "Añadidos:", skipped: "No añadidos:",
   failed: "falló", ask: "Escribe el PIN que muestra el dispositivo.", enter: "Entrar",
   wrong: (n) => n ? `PIN incorrecto: ${n} intentos más.` : "PIN incorrecto: el dispositivo muestra uno nuevo.", plain: "Conexión sin cifrar (HTTP): úsala solo en tu red de casa. Mantén el dispositivo despierto mientras envías.",
 } : {
   hint: "Drop games here: files or folders (a PS3 game is its folder).",
   files: "Choose files", folder: "Choose a folder", send: "Send", retry: "Retry the failed ones",
   free: (n) => `Free space on the device: ${size(n)}`, full: (a, b) => `It does not fit: ${size(a)} for ${size(b)} free.`,
-  sending: "Sending…", adding: "Adding the games…", added: "Added:", skipped: "Not added:",
+  again: "The device started again: enter its PIN once more and send.",
+  error: "Sending failed: try again.", sending: "Sending…", adding: "Adding the games…", added: "Added:", skipped: "Not added:",
   failed: "failed", ask: "Enter the PIN the device shows.", enter: "Enter",
   wrong: (n) => n ? `Wrong PIN: ${n} more tries.` : "Wrong PIN: the device shows a new one.", plain: "Plain HTTP: use it on your home network only. Keep the device awake while sending.",
 };
@@ -78,7 +80,8 @@ $("pick-folder").onclick = () => $("folder").click();
 async function signIn(pin) {
   const r = await fetch("pin", { method: "POST", body: pin });
   if (r.status !== 200) { $("wrong").textContent = T.wrong((await r.json()).left); $("pin").value = ""; return; }
-  $("login").hidden = true; $("main").hidden = false;
+  $("login").hidden = true; $("main").hidden = false; $("wrong").textContent = "";
+  $("send").disabled = !queue.some((q) => q.state !== "sent");
   fetch("info").then((r) => r.json()).then((i) => { $("free").textContent = T.free(i.free); });
 }
 $("login").onsubmit = (e) => { e.preventDefault(); signIn($("pin").value.trim()); };
@@ -127,17 +130,21 @@ function upload(item) {
     xhr.open("PUT", "upload/" + session + "/" + path);
     const bar = item.row.querySelector("progress");
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) bar.value = e.loaded / e.total; };
-    xhr.onload = () => { item.state = xhr.status === 201 ? "sent" : "failed"; done(); };
+    // 401: the server was started again, its sessions forgotten; the file is sent once signed in again.
+    xhr.onload = () => { item.state = xhr.status === 201 ? "sent" : xhr.status === 401 ? "out" : "failed"; done(); };
     xhr.onerror = () => { item.state = "failed"; done(); };
     xhr.send(item.file);
   }).then(() => {
     const state = item.row.querySelector(".state");
-    state.textContent = item.state === "failed" ? T.failed : "✓";
+    state.textContent = item.state === "failed" ? T.failed : item.state === "out" ? "" : "✓";
     state.className = item.state === "failed" ? "state bad" : "state";
   });
 }
 
 async function send() {
+  try { await sendAll(); } catch (e) { $("result").textContent = T.error; $("send").disabled = false; }
+}
+async function sendAll() {
   const pending = queue.filter((q) => q.state !== "sent");
   const info = await (await fetch("info")).json();
   const total = pending.reduce((n, q) => n + q.file.size, 0);
@@ -147,6 +154,11 @@ async function send() {
   const work = [...pending];
   const worker = async () => { while (work.length) await upload(work.shift()); };
   await Promise.all([worker(), worker()]); // two at a time: steady on Wi-Fi without starving the device
+  if (queue.some((q) => q.state === "out")) {
+    queue.forEach((q) => { if (q.state === "out") q.state = "new"; });
+    $("main").hidden = true; $("login").hidden = false; $("wrong").textContent = T.again; $("result").textContent = "";
+    return;
+  }
   if (queue.some((q) => q.state === "failed")) { $("retry").hidden = false; $("result").textContent = ""; return; }
   $("result").textContent = T.adding;
   const result = await (await fetch("done/" + session, { method: "POST" })).json();
