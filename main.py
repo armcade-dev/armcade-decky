@@ -85,6 +85,10 @@ class Plugin:
         """The files in directory that may be games, by name alone: nothing is opened."""
         return await self._cli("games", "list", directory)
 
+    async def games_here(self, directory: str) -> dict:
+        """The same for directory alone, without its subfolders: what the picker shows of a folder."""
+        return await self._cli("games", "list", directory, "--recursive=false")
+
     async def games_move(self, job: str, path: str, directory: str) -> dict:
         """Moves a game, whole, into directory, with the emulator chosen for it: its new path and files."""
         return await self.jobs.in_turn(job, lambda: self._cli("games", "move", path, directory, job=job))
@@ -192,15 +196,13 @@ class Plugin:
                 return storage.failure(device, out)
         return {"ok": True, "data": await self._volume(device) or volume}
 
-    async def volume_eject(self, device: str) -> dict:
-        """Unmounts a volume and, for a USB disk, cuts its power: it can be unplugged."""
+    async def volume_unmount(self, device: str) -> dict:
+        """Unmounts a volume: it can be unplugged, or mounted again."""
         volume = await self._volume(device)
-        if volume is None:
-            return {"ok": True, "data": {}}  # gone already
-        for command in storage.eject_commands(volume):
-            code, out = await storage.run(command, self.env)
+        if volume is not None and volume["path"]:  # else gone, or not mounted, already
+            code, out = await storage.run(storage.unmount_command(volume), self.env)
             if code != 0:
-                decky.logger.info(f"ejecting {device}: {out.strip()}")
+                decky.logger.info(f"unmounting {device}: {out.strip()}")
                 return storage.failure(device, out)
         return {"ok": True, "data": {}}
 

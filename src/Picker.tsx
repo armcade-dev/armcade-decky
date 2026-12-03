@@ -2,6 +2,7 @@ import { DialogButton, Focusable, ModalRoot, showModal } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import {
+  FaCheckSquare,
   FaChevronRight,
   FaEject,
   FaFile,
@@ -9,6 +10,7 @@ import {
   FaHdd,
   FaLevelUpAlt,
   FaPlug,
+  FaRegSquare,
   FaSdCard,
   FaUsb,
 } from "react-icons/fa";
@@ -16,26 +18,37 @@ import * as cli from "./cli";
 import type { CliError, Folder } from "./cli";
 import { errorText, t } from "./i18n";
 import { forgetLibrary } from "./library";
-import { isPlace, Place, places, trail } from "./places";
+import type { Row as Entry } from "./places";
+import { gameRows, isPlace, Place, places, trail } from "./places";
 import { sizeText } from "./size";
 
-type Kind = "folder" | "file";
+type Kind = "folder" | "file" | "games";
 
-// Asks for a folder or a file, starting at `start` when it can be read, else at the places games come from:
-// internal storage, the cards and the USB disks, which are mounted and ejected there. Rejects when closed without
-// a choice. Decky's own picker is taller than a handheld's screen and knows nothing of disks left unmounted.
-export function pickPath(kind: Kind, start?: string): Promise<string> {
+// What was chosen: a folder or a file; for games, the folder and the games ticked in it (none: all of the folder).
+interface Picked {
+  path: string;
+  games: string[];
+}
+
+function pick(kind: Kind): Promise<Picked> {
   return new Promise((resolve, reject) => {
-    showModal(<Picker kind={kind} start={start} onPick={resolve} onClosed={() => reject(new Error("closed"))} />);
+    showModal(<Picker kind={kind} onPick={resolve} onClosed={() => reject(new Error("closed"))} />);
   });
 }
+
+// Asks for a folder or a file, starting at the places games come from: internal storage, the cards and the USB
+// disks, which are mounted and unmounted there. Rejects when closed without a choice. Decky's own picker is taller
+// than a handheld's screen and knows nothing of disks left unmounted.
+export const pickPath = async (kind: "folder" | "file") => (await pick(kind)).path;
+
+// Asks for games: a folder shows the ones in it, listed by name alone, to tick some or take the whole folder.
+export const pickGames = () => pick("games");
 
 export const placeIcon = { internal: <FaHdd />, card: <FaSdCard />, usb: <FaUsb /> };
 
 interface Props {
   kind: Kind;
-  start?: string;
-  onPick: (path: string) => void;
+  onPick: (picked: Picked) => void;
   onClosed: () => void;
   closeModal?: () => void;
 }
@@ -59,9 +72,11 @@ function Row(props: { icon: ReactNode; name: string; note?: string; end?: ReactN
   );
 }
 
-function Picker({ kind, start, onPick, onClosed, closeModal }: Props) {
-  // undefined while the first folder loads, null at the places.
-  const [folder, setFolder] = useState<Folder | null | undefined>();
+function Picker({ kind, onPick, onClosed, closeModal }: Props) {
+  // null at the places.
+  const [folder, setFolder] = useState<Folder | null>(null);
+  const [rows, setRows] = useState<Entry[]>([]);
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [all, setAll] = useState<Place[]>([]);
   const [error, setError] = useState<CliError | undefined>();
   const [busy, setBusy] = useState(false);
@@ -80,10 +95,25 @@ function Picker({ kind, start, onPick, onClosed, closeModal }: Props) {
     setFolder(null);
   };
   const enter = async (path: string) => {
-    const result = await cli.browse(path, kind === "file");
+    const [result, games] = await Promise.all([
+      cli.browse(path, kind === "file"),
+      kind === "games" ? cli.gamesHere(path) : undefined,
+    ]);
     if (!result.ok) return setError(result.error);
+    if (games && !games.ok) return setError(games.error);
     setError(undefined);
+    setTicked(new Set());
+    setRows(
+      games
+        ? gameRows(result.data.entries, games.data.games)
+        : result.data.entries.map((e) => ({ kind: e.dir ? "folder" : "file", name: e.name, path: e.path })),
+    );
     setFolder(result.data);
+  };
+  const tick = (path: string) => {
+    const next = new Set(ticked);
+    if (!next.delete(path)) next.add(path);
+    setTicked(next);
   };
   // Mounts or ejects a volume, staying at the places.
   const change = async (call: () => Promise<cli.Envelope<unknown>>) => {
@@ -95,19 +125,15 @@ function Picker({ kind, start, onPick, onClosed, closeModal }: Props) {
     setBusy(false);
   };
   useEffect(() => {
-    (async () => {
-      await loadPlaces();
-      const result = start ? await cli.browse(start, kind === "file") : undefined;
-      setFolder(result?.ok ? result.data : null);
-    })();
+    loadPlaces();
   }, []);
 
   const close = () => {
     onClosed();
     closeModal?.();
   };
-  const choose = (path: string) => {
-    onPick(path);
+  const choose = (path: string, games: string[] = []) => {
+    onPick({ path, games });
     closeModal?.();
   };
   const up = () => (folder?.parent && !isPlace(folder.path, all) ? enter(folder.parent) : toPlaces());
@@ -145,9 +171,12 @@ function Picker({ kind, start, onPick, onClosed, closeModal }: Props) {
           <div style={{ flex: 1, minWidth: 0, fontWeight: "bold", direction: "rtl", textAlign: "left", ...oneLine }}>
             <bdi>{folder ? trail(folder.path, all, t("import.internal")) : t("picker.places")}</bdi>
           </div>
-          {folder && kind === "folder" && (
-            <DialogButton style={{ width: "auto", minWidth: 0, flexShrink: 0 }} onClick={() => choose(folder.path)}>
-              {t("picker.use")}
+          {folder && kind !== "file" && (
+            <DialogButton
+              style={{ width: "auto", minWidth: 0, flexShrink: 0 }}
+              onClick={() => choose(folder.path, [...ticked])}
+            >
+              {ticked.size > 0 ? t("picker.add", { count: ticked.size }) : t("picker.use")}
             </DialogButton>
           )}
         </Focusable>
@@ -178,23 +207,34 @@ function Picker({ kind, start, onPick, onClosed, closeModal }: Props) {
                     <DialogButton
                       style={iconButton}
                       disabled={busy}
-                      onClick={() => change(() => cli.volumeEject(p.device!))}
+                      onClick={() => change(() => cli.volumeUnmount(p.device!))}
                     >
                       <FaEject />
                     </DialogButton>
                   )}
                 </Focusable>
               ))}
-            {folder?.entries.map((e) => (
-              <Row
-                key={e.path}
-                icon={e.dir ? <FaFolder /> : <FaFile />}
-                name={e.name}
-                end={e.dir && <FaChevronRight />}
-                onClick={() => (e.dir ? enter(e.path) : choose(e.path))}
-              />
-            ))}
-            {folder?.entries.length === 0 && <div style={{ padding: "12px", ...dim }}>{t("picker.empty")}</div>}
+            {folder &&
+              rows.map((r) =>
+                r.kind === "game" ? (
+                  <Row
+                    key={r.path}
+                    icon={ticked.has(r.path) ? <FaCheckSquare /> : <FaRegSquare />}
+                    name={r.name}
+                    note={r.file}
+                    onClick={() => tick(r.path)}
+                  />
+                ) : (
+                  <Row
+                    key={r.path}
+                    icon={r.kind === "folder" ? <FaFolder /> : <FaFile />}
+                    name={r.name}
+                    end={r.kind === "folder" && <FaChevronRight />}
+                    onClick={() => (r.kind === "folder" ? enter(r.path) : choose(r.path))}
+                  />
+                ),
+              )}
+            {folder && rows.length === 0 && <div style={{ padding: "12px", ...dim }}>{t("picker.empty")}</div>}
           </Focusable>
         </div>
         {error && <div style={{ flexShrink: 0, fontSize: "0.85em", ...oneLine }}>{errorText(error)}</div>}

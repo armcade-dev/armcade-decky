@@ -19,7 +19,7 @@ function volumeText(v: Volume): string {
 }
 
 // The disks games live on or come from. The system mounts a card by itself and no USB disk at all, so those are
-// mounted here; ejecting one makes it safe to unplug.
+// mounted here; unmounted, one is safe to unplug.
 export function StoragePage() {
   const [home, setHome] = useState<Root | undefined>();
   const [volumes, setVolumes] = useState<Volume[] | undefined>();
@@ -78,7 +78,7 @@ export function StoragePage() {
                 {t("storage.mount")}
               </DialogButton>
             ) : (
-              <DialogButton disabled={busy} onClick={() => act(() => cli.volumeEject(v.device), true)}>
+              <DialogButton disabled={busy} onClick={() => act(() => cli.volumeUnmount(v.device), true)}>
                 {t("storage.eject")}
               </DialogButton>
             )}

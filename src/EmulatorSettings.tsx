@@ -127,7 +127,7 @@ function unsetLabel(spec: SettingSpec, game: boolean): string {
 async function pickDir(spec: SettingSpec, change: (spec: SettingSpec, value: string) => Promise<void>) {
   let path: string;
   try {
-    path = await pickPath("folder", spec.value || undefined);
+    path = await pickPath("folder");
   } catch {
     return; // closed without a folder
   }

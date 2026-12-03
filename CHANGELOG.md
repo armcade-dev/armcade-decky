@@ -28,10 +28,10 @@ All notable changes to this project are documented here. The format follows
 - Game page: move a game to internal storage or another disk; its Steam entry follows, keeping playtime and
   artwork. Needs the CLI's `games move`.
 - Storage: internal storage, cards and USB disks with their free space. A USB disk, which the system does not mount
-  by itself, is mounted here, read-only; ejecting a disk makes it safe to unplug. No root: `udisksctl` runs in the
+  by itself, is mounted here, read-only; unmounted, a disk is safe to unplug. No root: `udisksctl` runs in the
   user's own systemd.
 - A folder and file picker of Armcade's own, which fits the screen and starts from the disks, mounting the one
-  chosen when it is not.
+  chosen when it is not. Importing, a folder shows its games, to tick some or take them all.
 - Emulators: installed and available; builds to install, update and remove, system files, settings, the PS2's
   BIOS menu.
 - Game page: problems, play, change artwork, hide in Steam, remove, emulator and settings of its own.
