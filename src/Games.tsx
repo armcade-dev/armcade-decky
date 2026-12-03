@@ -22,22 +22,25 @@ import { lines } from "./common";
 import { namesOf } from "./emulators";
 import { PlatformIcon, ToneIcon } from "./icons";
 import { errorText, nameOf, t } from "./i18n";
-import { ImportSection } from "./Import";
+import { useImportActivity } from "./Import";
 import { filtered, hasOwn, matches, platformCounts, problemsOf } from "./filter";
 import type { Filter, LibraryGame, Show } from "./filter";
 import { forgetLibrary, removeGames, useLibrary } from "./library";
-import { gameRoute, takeGamesOf } from "./navigation";
-import { ReceiveSection } from "./Receive";
-import { ReviewSection } from "./Review";
+import { ADD_ROUTE, gameRoute, REVIEW_ROUTE, takeGamesOf } from "./navigation";
 import { canHide, setHidden } from "./steam";
 
-// Games: bring them in and manage the ones in Steam. Not a library to play from: Steam's is.
+// Games: the ones in Steam, to manage. Not a library to play from: Steam's is. Bringing games in and reviewing
+// them have pages of their own.
 export function GamesPage() {
+  const activity = useImportActivity();
   return (
     <>
-      <ImportSection />
-      <ReceiveSection />
-      <ReviewSection />
+      <Focusable style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
+        <DialogButton onClick={() => Navigation.Navigate(ADD_ROUTE)}>{t("add.title")}</DialogButton>
+        <DialogButton onClick={() => Navigation.Navigate(REVIEW_ROUTE)}>{t("review.title")}</DialogButton>
+      </Focusable>
+      {/* An import goes on after its page is left: it is found again from here. */}
+      {activity && <Field focusable label={activity} onActivate={() => Navigation.Navigate(ADD_ROUTE)} />}
       <GameList />
     </>
   );

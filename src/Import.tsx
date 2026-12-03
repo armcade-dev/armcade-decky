@@ -1,23 +1,23 @@
 import {
   DialogButton,
-  DialogControlsSection,
-  DialogControlsSectionHeader,
   DropdownItem,
   Field,
   Focusable,
+  Navigation,
   ProgressBarWithInfo,
   SteamSpinner,
   ToggleField,
 } from "@decky/ui";
 import { useEffect } from "react";
+import { FaChevronRight, FaFolderOpen, FaSearch, FaWifi } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, GameDetail, Root } from "./cli";
 import { withProgress } from "./jobs";
 import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t } from "./i18n";
 import { forgetLibrary } from "./library";
-import { takeImportRequest } from "./navigation";
-import { pickGames } from "./Picker";
+import { GAMES } from "./navigation";
+import { pickGames, Row } from "./Picker";
 import { installDir, libraryDir, needed, notAGame, unknown } from "./install";
 import { sizeText } from "./size";
 import { createStore } from "./store";
@@ -58,7 +58,27 @@ function emulatorsMissing(games: GameDetail[]): string[] {
   return [...new Set(ids)];
 }
 
-export function ImportSection() {
+// What an import is doing right now, for the Games page to show while it goes on; undefined when it does nothing.
+export function useImportActivity(): string | undefined {
+  const step = useStore(importStep);
+  const emulators = useStore(emulatorNames);
+  switch (step.kind) {
+    case "scanning":
+      return step.dir ? t("import.scanning", { dir: step.dir }) : t("import.finding");
+    case "copying":
+      return t("import.copying", { title: step.title, done: step.done + 1, total: step.total });
+    case "adding":
+      return t("import.adding", { done: step.done, total: step.total });
+    case "installing":
+      return t("import.installing", { emulator: emulators[step.emulator] ?? step.emulator });
+    default:
+      return undefined;
+  }
+}
+
+// Bringing games in, from choosing where they come from to what was added. `onReceive` opens the third way,
+// receiving over the network, which is a screen of its own.
+export function ImportFlow({ onReceive }: { onReceive: () => void }) {
   const step = useStore(importStep);
   const setStep = importStep.set;
   const emulators = useStore(emulatorNames);
@@ -124,8 +144,6 @@ export function ImportSection() {
   useEffect(() => {
     const kind = importStep.get().kind;
     if (kind === "select" || kind === "error") setStep({ kind: "pick" });
-    const idle = kind !== "scanning" && kind !== "copying" && kind !== "adding" && kind !== "installing";
-    if (takeImportRequest() && idle) pick();
   }, []);
 
   // Copies a game into its system's folder of the root, one at a time: the copy's path, or why there is none.
@@ -185,12 +203,7 @@ export function ImportSection() {
     setStep({ kind: "done", added: added.length, failed: games.length - added.length, pending: texts });
   };
 
-  return (
-    <DialogControlsSection>
-      <DialogControlsSectionHeader>{t("import.title")}</DialogControlsSectionHeader>
-      {body(step, emulators, { pick, find, add, setStep })}
-    </DialogControlsSection>
-  );
+  return body(step, emulators, { pick, find, add, setStep, onReceive });
 }
 
 interface Actions {
@@ -198,15 +211,36 @@ interface Actions {
   find: () => void;
   add: (games: GameDetail[], dest: string | null) => void;
   setStep: (step: Step) => void;
+  onReceive: () => void;
 }
 
-function body(step: Step, emulators: Record<string, string>, { pick, find, add, setStep }: Actions) {
+function body(step: Step, emulators: Record<string, string>, { pick, find, add, setStep, onReceive }: Actions) {
+  const sources = () => setStep({ kind: "pick" });
   switch (step.kind) {
     case "pick":
       return (
-        <Focusable style={{ display: "flex", gap: "8px" }}>
-          <DialogButton onClick={find}>{t("import.find")}</DialogButton>
-          <DialogButton onClick={pick}>{t("import.pick")}</DialogButton>
+        <Focusable style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+          <Row
+            icon={<FaSearch />}
+            name={t("add.scan")}
+            note={t("add.scan_note")}
+            end={<FaChevronRight />}
+            onClick={find}
+          />
+          <Row
+            icon={<FaFolderOpen />}
+            name={t("add.folder")}
+            note={t("add.folder_note")}
+            end={<FaChevronRight />}
+            onClick={pick}
+          />
+          <Row
+            icon={<FaWifi />}
+            name={t("add.receive")}
+            note={t("add.receive_note")}
+            end={<FaChevronRight />}
+            onClick={onReceive}
+          />
         </Focusable>
       );
     case "scanning":
@@ -219,7 +253,7 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
       return (
         <>
           <Field focusable description={errorText(step.error, emulators)} />
-          <DialogButton onClick={pick}>{t("import.pick")}</DialogButton>
+          <DialogButton onClick={sources}>{t("add.back")}</DialogButton>
         </>
       );
     case "select": {
@@ -227,7 +261,7 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
         return (
           <>
             <Field focusable label={step.dir ? t("import.none", { dir: step.dir }) : t("import.none_new")} />
-            <DialogButton onClick={pick}>{t("import.pick")}</DialogButton>
+            <DialogButton onClick={sources}>{t("add.back")}</DialogButton>
           </>
         );
       }
@@ -320,8 +354,15 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
             />
           )}
           <Focusable style={{ display: "flex", gap: "8px" }}>
-            <DialogButton onClick={pick}>{t("import.another")}</DialogButton>
-            <DialogButton onClick={() => setStep({ kind: "pick" })}>{t("import.finish")}</DialogButton>
+            <DialogButton
+              onClick={() => {
+                sources();
+                Navigation.Navigate(GAMES);
+              }}
+            >
+              {t("add.see")}
+            </DialogButton>
+            <DialogButton onClick={sources}>{t("add.more")}</DialogButton>
           </Focusable>
         </>
       );

@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
 - Quick access panel: status, import games, review library, open Armcade, emulator updates and, while one runs,
   the current game.
 - Full page: Platforms, Emulators, Games, RetroAchievements, Settings.
+- Add games: one page for every way games come in (scan the ROMs folders, choose a folder or a disk, receive over
+  the network), opened from Games and from the quick access panel; Games is the library alone, and shows an import
+  under way. Review library has a page of its own.
 - Games: the list of every Armcade game with filters (platform, with problems, hidden, with their
   own settings, unidentified), search, and actions on one or several: hide in Steam, remove, choose emulator.
 - Platforms: the ones with games, the emulator that runs each and what stops them, installing another.
