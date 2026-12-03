@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format follows
 - Quick access panel: status, import games, review library, open Armcade, emulator updates and, while one runs,
   the current game.
 - Full page: Platforms, Emulators, Games, RetroAchievements, Settings.
+- RetroAchievements: the account with its picture and points, and for each emulator whether it is signed in and
+  in hardcore or softcore.
 - A game's, a platform's and an emulator's page, adding games and reviewing the library keep the full page's
   sidebar, with their section chosen, under a title with a way back.
 - Add games: one page for every way games come in (scan the ROMs folders, choose a folder or a disk, receive over
