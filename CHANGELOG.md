@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Receive games over the network: Games → "Receive games over the network" shows an address and its QR code; a phone
+  or a PC opens it and drops games (files, or a PS3 game's folder), which go to the chosen disk's ROMs folder with
+  a Steam shortcut each. Plain HTTP, alive only while the screen is open.
 - Quick access panel: status, import games, review library, open Armcade, emulator updates and, while one runs,
   the current game.
 - Full page: Platforms, Emulators, Games, RetroAchievements, Settings.

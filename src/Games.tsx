@@ -27,6 +27,7 @@ import { filtered, hasOwn, matches, platformCounts, problemsOf } from "./filter"
 import type { Filter, LibraryGame, Show } from "./filter";
 import { forgetLibrary, useLibrary } from "./library";
 import { gameRoute, takeGamesOf } from "./navigation";
+import { ReceiveSection } from "./Receive";
 import { ReviewSection } from "./Review";
 import { canHide, setHidden } from "./steam";
 
@@ -35,6 +36,7 @@ export function GamesPage() {
   return (
     <>
       <ImportSection />
+      <ReceiveSection />
       <ReviewSection />
       <GameList />
     </>

@@ -161,3 +161,30 @@ async def respond(writer: asyncio.StreamWriter, status: int, body: bytes, kind: 
 
 async def respond_json(writer: asyncio.StreamWriter, status: int, value: dict) -> None:
     await respond(writer, status, json.dumps(value).encode(), "application/json")
+
+
+async def receive_games(
+    session_dir: str,
+    root: str,
+    cli: Callable[..., Awaitable[dict]],
+    move: Callable[[str, str], Awaitable[dict]],
+) -> dict:
+    """Recognises what a session received and moves each game into <root>/ROMs/<system>, where the plugin installs
+    games. Returns {added: [{path, title, system}], skipped: [{path, reason}]}, paths of the skipped relative to the
+    session: files that are no game, updates and DLC (one updates.dir cannot follow several roots), and moves the
+    CLI refused (already_exists). What is not moved goes with the session folder."""
+    listing = await cli("games", "list", session_dir, "--long", "--all")
+    if not listing.get("ok"):
+        return {"added": [], "skipped": [{"path": "", "reason": listing["error"]["code"]}]}
+    rel = lambda path: os.path.relpath(path, session_dir)  # noqa: E731
+    data = listing["data"]
+    skipped = [{"path": rel(s["path"]), "reason": s["reason"]} for s in data.get("skipped", [])]
+    skipped += [{"path": rel(x), "reason": "update_or_dlc"} for g in data["games"] for x in g.get("extras", [])]
+    added = []
+    for game in data["games"]:
+        moved = await move(game["path"], os.path.join(root, "ROMs", game["system"]))
+        if moved.get("ok"):
+            added.append({"path": moved["data"]["path"], "title": game["title"], "system": game["system"]})
+        else:
+            skipped.append({"path": rel(game["path"]), "reason": moved["error"]["code"]})
+    return {"added": added, "skipped": skipped}

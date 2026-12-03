@@ -140,3 +140,49 @@ class PageTest(unittest.TestCase):
         for needed in ['"info"', '"upload/"', '"done/"', "webkitGetAsEntry", "webkitdirectory", 'lang.startsWith("es")',
                        "Drop games here", "Suelta aquí los juegos"]:
             self.assertIn(needed, page)
+
+
+class ReceiveGamesTest(unittest.TestCase):
+    def test_moves_each_game_into_its_systems_folder_and_reports_the_rest(self):
+        calls = []
+        session = "/sd/ROMs/.incoming/s1"
+        listing = {"ok": True, "data": {
+            "games": [
+                {"path": f"{session}/psx/Crash.chd", "system": "psx", "title": "Crash", "extras": []},
+                {"path": f"{session}/MK8.nsp", "system": "switch", "title": "MK8", "extras": [f"{session}/MK8 Update.nsp"]},
+                {"path": f"{session}/Blur", "system": "ps3", "title": "Blur", "extras": []},
+            ],
+            "skipped": [{"path": f"{session}/notes.txt", "reason": "unknown"}],
+        }}
+
+        async def cli(*args):
+            calls.append(args)
+            return listing
+
+        async def move(path, dest):
+            calls.append(("move", path, dest))
+            if path.endswith("Blur"):
+                return {"ok": False, "error": {"code": "already_exists", "params": {"path": dest}}}
+            return {"ok": True, "data": {"path": os.path.join(dest, os.path.basename(path))}}
+
+        result = asyncio.run(receive.receive_games(session, "/sd", cli, move))
+        self.assertEqual(calls[0], ("games", "list", session, "--long", "--all"))
+        self.assertEqual(calls[1:], [("move", f"{session}/psx/Crash.chd", "/sd/ROMs/psx"),
+                                     ("move", f"{session}/MK8.nsp", "/sd/ROMs/switch"),
+                                     ("move", f"{session}/Blur", "/sd/ROMs/ps3")])
+        self.assertEqual(result["added"], [
+            {"path": "/sd/ROMs/psx/Crash.chd", "title": "Crash", "system": "psx"},
+            {"path": "/sd/ROMs/switch/MK8.nsp", "title": "MK8", "system": "switch"},
+        ])
+        self.assertEqual(result["skipped"], [
+            {"path": "notes.txt", "reason": "unknown"},
+            {"path": "MK8 Update.nsp", "reason": "update_or_dlc"},
+            {"path": "Blur", "reason": "already_exists"},
+        ])
+
+    def test_a_listing_that_fails_adds_nothing(self):
+        async def cli(*args):
+            return {"ok": False, "error": {"code": "io_failed", "params": {}}}
+
+        result = asyncio.run(receive.receive_games("/sd/ROMs/.incoming/s1", "/sd", cli, None))
+        self.assertEqual(result, {"added": [], "skipped": [{"path": "", "reason": "io_failed"}]})
