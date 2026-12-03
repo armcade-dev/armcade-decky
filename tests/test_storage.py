@@ -36,13 +36,13 @@ class VolumesTest(unittest.TestCase):
 
     def test_a_volume_not_mounted(self):
         wd = storage.volumes(LSBLK)[0]
-        self.assertEqual(wd, {"device": "/dev/sdi2", "disk": "/dev/sdi", "name": "WD", "fstype": "exfat",
+        self.assertEqual(wd, {"device": "/dev/sdi2", "name": "WD", "fstype": "exfat",
                               "size": 999, "usb": True, "path": None, "free": None, "writable": False})
 
     def test_a_mounted_volume_has_its_free_space(self):
         sd = storage.volumes(LSBLK, usage=lambda path: (10, 4), writable=lambda path: True)[2]
-        self.assertEqual((sd["path"], sd["free"], sd["writable"], sd["usb"], sd["disk"]),
-                         ("/run/media/armada/SANDISK", 4, True, False, "/dev/mmcblk0"))
+        self.assertEqual((sd["path"], sd["free"], sd["writable"], sd["usb"]),
+                         ("/run/media/armada/SANDISK", 4, True, False))
 
     def test_a_volume_without_a_label_is_named_by_its_device(self):
         self.assertEqual(storage.volumes(LSBLK)[1]["name"], "sdj")
@@ -67,19 +67,9 @@ class CommandsTest(unittest.TestCase):
         # polkit lets the active session mount; a plugin backend is in no session, the user's systemd counts as it.
         self.assertEqual(storage.mount_command({"device": "/dev/sdi2", "usb": True})[:2], ["systemd-run", "--user"])
 
-    def test_eject_unmounts_then_powers_a_usb_disk_off(self):
-        wd = {"device": "/dev/sdi2", "disk": "/dev/sdi", "usb": True, "path": "/run/media/armada/WD"}
-        self.assertEqual([c[-4:] for c in storage.eject_commands(wd)],
-                         [["unmount", "--no-user-interaction", "-b", "/dev/sdi2"],
-                          ["power-off", "--no-user-interaction", "-b", "/dev/sdi"]])
-
-    def test_eject_of_a_card_only_unmounts(self):
-        sd = {"device": "/dev/mmcblk0p1", "disk": "/dev/mmcblk0", "usb": False, "path": "/run/media/armada/SD"}
-        self.assertEqual([c[-4] for c in storage.eject_commands(sd)], ["unmount"])
-
-    def test_eject_of_a_usb_disk_not_mounted_only_powers_off(self):
-        wd = {"device": "/dev/sdi2", "disk": "/dev/sdi", "usb": True, "path": None}
-        self.assertEqual([c[-4] for c in storage.eject_commands(wd)], ["power-off"])
+    def test_unmount(self):
+        self.assertEqual(storage.unmount_command({"device": "/dev/sdi2"})[-4:],
+                         ["unmount", "--no-user-interaction", "-b", "/dev/sdi2"])
 
     def test_failures(self):
         busy = storage.failure("/dev/sdi2", "Error unmounting /dev/sdi2: target is busy")

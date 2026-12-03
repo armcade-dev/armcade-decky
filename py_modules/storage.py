@@ -1,4 +1,4 @@
-"""The device's removable volumes (list, mount, eject) and the folders a picker walks. Free of Decky imports."""
+"""The device's removable volumes (list, mount, unmount) and the folders a picker walks. Free of Decky imports."""
 
 import asyncio
 import os
@@ -43,7 +43,6 @@ def volumes(
                 pass
         found.append({
             "device": d["path"],
-            "disk": disk,
             "name": d.get("label") or os.path.basename(d["path"]),
             "fstype": d["fstype"],
             "size": int(d.get("size") or 0),
@@ -56,7 +55,7 @@ def volumes(
 
 
 def _udisks(*args: str) -> list[str]:
-    # polkit lets the active session mount and eject without a password. The plugin's backend is in no session;
+    # polkit lets the active session mount and unmount without a password. The plugin's backend is in no session;
     # a process of the user's own systemd is taken as the user's session.
     return ["systemd-run", "--user", "--wait", "--pipe", "--collect", "--quiet", "udisksctl", *args]
 
@@ -68,14 +67,9 @@ def mount_command(volume: dict) -> list[str]:
     return _udisks("mount", "--no-user-interaction", "-b", volume["device"], *options)
 
 
-def eject_commands(volume: dict) -> list[list[str]]:
-    """Unmount, then cut a USB disk's power so it can be unplugged."""
-    commands = []
-    if volume["path"]:
-        commands.append(_udisks("unmount", "--no-user-interaction", "-b", volume["device"]))
-    if volume["usb"]:
-        commands.append(_udisks("power-off", "--no-user-interaction", "-b", volume["disk"]))
-    return commands
+def unmount_command(volume: dict) -> list[str]:
+    """Unmounted, a disk can be unplugged, and stays listed to be mounted again."""
+    return _udisks("unmount", "--no-user-interaction", "-b", volume["device"])
 
 
 def failure(device: str, output: str) -> dict:

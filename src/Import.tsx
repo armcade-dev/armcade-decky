@@ -17,7 +17,7 @@ import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t } from "./i18n";
 import { forgetLibrary } from "./library";
 import { takeImportRequest } from "./navigation";
-import { pickPath } from "./Picker";
+import { pickGames } from "./Picker";
 import { installDir, libraryDir, needed, notAGame, unknown } from "./install";
 import { sizeText } from "./size";
 import { createStore } from "./store";
@@ -41,23 +41,6 @@ type Step =
   | { kind: "installing"; emulator: string; progress: number }
   | { kind: "done"; added: number; failed: number; pending: string[] }
   | { kind: "error"; error: CliError };
-
-// The picker opens where the last import was: a convenience only, nothing depends on it.
-const LAST_DIR = "armcade.import.dir";
-function lastDir(): string | undefined {
-  try {
-    return localStorage.getItem(LAST_DIR) ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-function rememberDir(dir: string) {
-  try {
-    localStorage.setItem(LAST_DIR, dir);
-  } catch {
-    // Private storage unavailable: the picker opens at the default next time.
-  }
-}
 
 // Where an import is and the emulators' names it shows: kept outside the page, so a copy that takes minutes is
 // found again, with its progress and its cancel, after leaving the page and coming back.
@@ -83,19 +66,23 @@ export function ImportSection() {
 
   const pick = async () => {
     let dir: string;
+    let paths: string[];
     try {
       // The picker gives real paths: /run/media/SANDISK is a link to /run/media/armada/SANDISK, and a game is
       // its path.
-      dir = await pickPath("folder", lastDir());
+      ({ path: dir, games: paths } = await pickGames());
     } catch {
-      return; // closed without a folder
+      return; // closed without a choice
     }
-    rememberDir(dir);
     setStep({ kind: "scanning", dir });
-    const list = await cli.gamesList(dir);
-    if (!list.ok) return setStep({ kind: "error", error: list.error });
+    if (paths.length === 0) {
+      // The whole folder, subfolders too: recognised, which leaves out what is not a game.
+      const list = await cli.gamesList(dir);
+      if (!list.ok) return setStep({ kind: "error", error: list.error });
+      paths = list.data.games.map((g) => g.path);
+    }
     // What runs each game, and what stops it, is games show's: the listing says what the files are.
-    const shown = list.data.games.length > 0 ? await cli.gamesShowMany(list.data.games.map((g) => g.path)) : null;
+    const shown = paths.length > 0 ? await cli.gamesShowMany(paths) : null;
     if (shown && !shown.ok) return setStep({ kind: "error", error: shown.error });
     const games = (shown?.data.games ?? []).filter((g): g is GameDetail => !("error" in g));
     const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));

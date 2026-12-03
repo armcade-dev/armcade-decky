@@ -1,4 +1,4 @@
-import type { Root, Volume } from "./cli";
+import type { Candidate, Folder, Root, Volume } from "./cli";
 
 // Where the picker starts from: internal storage and the removable volumes. One that is not mounted has no path:
 // it is mounted before it can be opened.
@@ -35,4 +35,25 @@ export function trail(path: string, all: Place[], internal: string): string {
   if (!place) return path;
   const rest = path.slice(place.path!.length).split("/").filter(Boolean);
   return [place.name || internal, ...rest].join(" › ");
+}
+
+// What the picker lists of a folder: folders to walk into, then what can be chosen there.
+export type Row =
+  | { kind: "folder" | "file"; name: string; path: string }
+  | { kind: "game"; name: string; path: string; file: string };
+
+// A folder's rows when games are picked: its folders, then the files and folders that may be games, by title. A
+// folder that is a game (a PS3 dump) is a game: it is chosen, not walked into.
+export function gameRows(entries: Folder["entries"], candidates: Candidate[]): Row[] {
+  const games = new Set(candidates.map((c) => c.path));
+  const folders: Row[] = entries
+    .filter((e) => e.dir && !games.has(e.path))
+    .map((e) => ({ kind: "folder", name: e.name, path: e.path }));
+  const found: Row[] = candidates.map((c) => ({
+    kind: "game",
+    name: c.title,
+    path: c.path,
+    file: c.path.slice(c.path.lastIndexOf("/") + 1),
+  }));
+  return [...folders, ...found];
 }

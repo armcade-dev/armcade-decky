@@ -135,6 +135,8 @@ export interface Candidate {
   systems: string[];
 }
 export const gamesCandidates = callable<[dir: string], Envelope<{ games: Candidate[] }>>("games_candidates");
+// The same for dir alone, without its subfolders.
+export const gamesHere = callable<[dir: string], Envelope<{ games: Candidate[] }>>("games_here");
 // Deletes a game's files, every one of them, and forgets the emulator chosen for it.
 export const gamesRemove = callable<[path: string], Envelope<{ path: string }>>("games_remove");
 // Stops a running job, which then answers `cancelled`.
@@ -220,7 +222,6 @@ export const roots = callable<[], Root[]>("roots");
 // A file system on a removable disk (a card, a USB disk). Not mounted, it has no path nor free space.
 export interface Volume {
   device: string;
-  disk: string;
   name: string;
   fstype: string;
   size: number;
@@ -232,8 +233,8 @@ export interface Volume {
 export const volumes = callable<[], Volume[]>("volumes");
 // Mounts a volume, a USB disk read-only: the volume with its path.
 export const volumeMount = callable<[device: string], Envelope<Volume>>("volume_mount");
-// Unmounts a volume and powers a USB disk off, so it can be unplugged.
-export const volumeEject = callable<[device: string], Envelope<Record<string, never>>>("volume_eject");
+// Unmounts a volume: it can be unplugged, or mounted again.
+export const volumeUnmount = callable<[device: string], Envelope<Record<string, never>>>("volume_unmount");
 
 // A folder as the picker shows it: folders first, files only when asked for.
 export interface Folder {

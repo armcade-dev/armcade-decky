@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isPlace, places, trail } from "../src/places.ts";
+import { gameRows, isPlace, places, trail } from "../src/places.ts";
 
 const volume = (name: string, path: string | null, usb = true) => ({
   device: `/dev/${name}`,
-  disk: `/dev/${name}`,
   name,
   fstype: "exfat",
   size: 1,
@@ -36,4 +35,20 @@ test("a folder is shown from its place down", () => {
   assert.equal(trail("/home/armada/Games", all, "Internal"), "Internal › Games");
   assert.equal(trail("/home/armadas", all, "Internal"), "/home/armadas");
   assert.equal(trail("/usr/share", all, "Internal"), "/usr/share");
+});
+
+test("a folder of games lists its folders, then its games; a folder that is a game is a game", () => {
+  const entries = [
+    { name: "Dump BCES00611", path: "/r/Dump BCES00611", dir: true },
+    { name: "saves", path: "/r/saves", dir: true },
+  ];
+  const candidates = [
+    { path: "/r/Dump BCES00611", title: "Dump", systems: ["ps3"] },
+    { path: "/r/Patapon (Europe).chd", title: "Patapon", systems: ["psp"] },
+  ];
+  assert.deepEqual(gameRows(entries, candidates), [
+    { kind: "folder", name: "saves", path: "/r/saves" },
+    { kind: "game", name: "Dump", path: "/r/Dump BCES00611", file: "Dump BCES00611" },
+    { kind: "game", name: "Patapon", path: "/r/Patapon (Europe).chd", file: "Patapon (Europe).chd" },
+  ]);
 });
