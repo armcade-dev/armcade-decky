@@ -1,12 +1,12 @@
 """Receives games over the local network: a small HTTP server, alive while the "Receive games" screen is open and
-guarded by a 6-digit PIN shown there, that serves a drag-and-drop page and streams each uploaded file into a hidden session folder under the root's ROMs.
+paired with each browser (a code it shows, typed on the device, or the screen's QR code), that serves a
+drag-and-drop page and streams each uploaded file into a hidden session folder under the root's ROMs.
 Standard library only, so nothing depends on what Decky's Python bundles."""
 
 import asyncio
 import contextlib
 import errno
 import json
-import math
 import os
 import re
 import secrets
@@ -44,25 +44,27 @@ def lan_address() -> str | None:
             return None
 
 
-ATTEMPTS = 5  # wrong PINs before it changes
-MAX_WAIT = 60.0  # seconds, the longest wait between tries: guessing a 6-digit PIN takes years
+MAX_PENDING = 3  # browsers waiting to be let in at once: nobody can flood the screen with requests
+PAIR_TTL = 300.0  # seconds a pairing waits for its code to be typed on the device
 MAX_CONNECTIONS = 16  # a page sends two files at a time; a few devices at once fit
 READ_TIMEOUT = 60.0  # seconds a connection may stay silent: a phone gone to sleep is cut
 MARGIN = 256 << 20  # bytes left free for the system: uploads never fill the disk
 
 
-def new_pin() -> str:
-    return f"{secrets.randbelow(10**6):06d}"
+def new_token() -> str:
+    return secrets.token_urlsafe(24)
 
 
 class Receiver:
-    """Serves the page at /, takes a 6-digit PIN at /pin and answers it with a session cookie; with it, uploads go to
-    /upload/<session>/<path> and /done/<session> hands the session's folder to on_done, then removes it.
+    """Serves the page at /; a browser is let in with a session cookie, which uploads to /upload/<session>/<path>
+    and /done/<session> (handing the session's folder to on_done, then removing it) need.
 
-    Guessing the PIN is made slow, not only rare: each wrong one doubles the wait before the next try (1 s up to
-    MAX_WAIT, for everyone), and ATTEMPTS wrong ones change it (on_pin tells the screen). Only the addresses in hosts
-    are answered, so a web page on the network cannot reach the server through a rebound DNS name. Stop cuts every
-    connection; a connection idle for READ_TIMEOUT is cut too."""
+    A browser is let in in one of two ways. Pairing: POST /pair gives it a 4-digit code it shows and a ticket;
+    on_pair tells the screen, where the user types that code (approve); /pair/wait with the ticket then answers with
+    the cookie. Nothing can be guessed: the device lets in only the code the user reads on their own browser. Or the
+    QR code's token, which the device's screen shows: POST /token with it lets the phone in once, and on_token gives
+    the screen a new one. Only the addresses in hosts are answered, so a web page on the network cannot reach the
+    server through a rebound DNS name. Stop cuts every connection; one idle for READ_TIMEOUT is cut too."""
 
     def __init__(
         self,
@@ -70,7 +72,8 @@ class Receiver:
         free: Callable[[], int],
         page: bytes,
         on_done: Callable[[str], Awaitable[dict]],
-        on_pin: Callable[[str], None] = lambda pin: None,
+        on_pair: Callable[[str], None] = lambda code: None,
+        on_token: Callable[[str], None] = lambda token: None,
         now: Callable[[], float] = time.monotonic,
         margin: int = MARGIN,
     ):
@@ -78,14 +81,13 @@ class Receiver:
         self.free = free
         self.page = page
         self.on_done = on_done
-        self.on_pin = on_pin
+        self.on_pair = on_pair
+        self.on_token = on_token
         self.now = now
         self.margin = margin
         self.hosts: set[str] | None = None  # "<address>:<port>" the server answers to; None: any (tests)
-        self.pin = new_pin()
-        self.wrong = 0  # wrong PINs since it last changed
-        self.wait = 0.0  # seconds the next try waits, doubled by each wrong PIN, reset by a right one
-        self.until = 0.0  # when the next try is taken
+        self.qr_token = new_token()
+        self.pending: dict[str, dict] = {}  # ticket → {code, at, approved}
         self.cookies: set[str] = set()
         self.reserved = 0  # bytes of the uploads under way
         self.server: asyncio.Server | None = None
@@ -147,8 +149,12 @@ class Receiver:
         route = target.split("?", 1)[0].lstrip("/")
         if method == "GET" and route == "":
             return await respond(writer, 200, self.page, "text/html; charset=utf-8")
-        if method == "POST" and route == "pin":
-            return await self.enter_pin(reader, writer, length)
+        if method == "POST" and route == "pair":
+            return await self.pair(writer)
+        if method == "POST" and route in ("pair/wait", "token"):
+            body = await asyncio.wait_for(reader.readexactly(max(0, min(length, 64))), READ_TIMEOUT)
+            value = body.decode("latin-1").strip()
+            return await (self.wait_pairing(writer, value) if route == "pair/wait" else self.use_token(writer, value))
         if route.split("/", 1)[0] not in ("info", "upload", "done"):
             return await respond(writer, 404, b"")
         if not self.signed_in(headers.get("cookie", "")):
@@ -165,23 +171,51 @@ class Receiver:
         """Bytes a new upload may take: the free space, less the uploads under way and a margin for the system."""
         return max(0, self.free() - self.reserved - self.margin)
 
-    async def enter_pin(self, reader, writer, length: int) -> None:
-        if self.now() < self.until:
-            return await respond_json(writer, 429, {"wait": math.ceil(self.until - self.now())})
-        pin = (await asyncio.wait_for(reader.readexactly(max(0, min(length, 16))), READ_TIMEOUT)).decode("latin-1")
-        if secrets.compare_digest(pin.strip().encode(), self.pin.encode()):
-            self.wait = 0.0
-            cookie = secrets.token_urlsafe(24)
-            self.cookies.add(cookie)
-            return await respond(writer, 200, b"", headers={
-                "Set-Cookie": f"armcade={cookie}; Path=/; HttpOnly; SameSite=Strict"})
-        self.wait = min(MAX_WAIT, self.wait * 2 or 1.0)
-        self.until = self.now() + self.wait
-        self.wrong += 1
-        if self.wrong >= ATTEMPTS:
-            self.pin, self.wrong = new_pin(), 0
-            self.on_pin(self.pin)
-        await respond_json(writer, 403, {"left": ATTEMPTS - self.wrong if self.wrong else 0})
+    def expire(self) -> None:
+        self.pending = {t: p for t, p in self.pending.items() if self.now() - p["at"] < PAIR_TTL}
+
+    async def pair(self, writer) -> None:
+        self.expire()
+        waiting = [p for p in self.pending.values() if not p["approved"]]
+        if len(waiting) >= MAX_PENDING:
+            return await respond(writer, 429, b"")
+        taken = {p["code"] for p in self.pending.values()}
+        code = next(c for c in iter(lambda: f"{secrets.randbelow(10**4):04d}", None) if c not in taken)
+        ticket = new_token()
+        self.pending[ticket] = {"code": code, "at": self.now(), "approved": False}
+        self.on_pair(code)
+        await respond_json(writer, 200, {"code": code, "ticket": ticket})
+
+    def approve(self, code: str) -> bool:
+        """Lets in the browser showing code, typed on the device; False when no browser waits with it."""
+        self.expire()
+        for p in self.pending.values():
+            if not p["approved"] and secrets.compare_digest(p["code"].encode(), code.strip().encode()):
+                p["approved"] = True
+                return True
+        return False
+
+    async def wait_pairing(self, writer, ticket: str) -> None:
+        self.expire()
+        pairing = self.pending.get(ticket)
+        if pairing is None:
+            return await respond(writer, 404, b"")  # expired, or used: pair again
+        if not pairing["approved"]:
+            return await respond(writer, 202, b"")
+        del self.pending[ticket]
+        await self.let_in(writer)
+
+    async def use_token(self, writer, token: str) -> None:
+        if not secrets.compare_digest(token.encode(), self.qr_token.encode()):
+            return await respond(writer, 403, b"")
+        self.qr_token = new_token()  # once: a QR code seen later, or left in a history, lets nobody in
+        self.on_token(self.qr_token)
+        await self.let_in(writer)
+
+    async def let_in(self, writer) -> None:
+        cookie = new_token()
+        self.cookies.add(cookie)
+        await respond(writer, 200, b"", headers={"Set-Cookie": f"armcade={cookie}; Path=/; HttpOnly; SameSite=Strict"})
 
     def signed_in(self, cookie_header: str) -> bool:
         for part in cookie_header.split(";"):
@@ -243,7 +277,7 @@ class Receiver:
 async def respond(
     writer: asyncio.StreamWriter, status: int, body: bytes, kind: str = "text/plain", headers: dict | None = None
 ) -> None:
-    reason = {200: "OK", 201: "Created", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden",
+    reason = {200: "OK", 201: "Created", 202: "Accepted", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden",
               404: "Not Found", 411: "Length Required", 421: "Misdirected Request", 429: "Too Many Requests",
               431: "Too Large", 500: "Internal Server Error", 507: "Insufficient Storage"}
     extra = "".join(f"{k}: {v}\r\n" for k, v in (headers or {}).items())

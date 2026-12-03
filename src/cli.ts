@@ -40,7 +40,8 @@ export type ErrorCode =
   | "cli_missing"
   | "cli_failed"
   | "api_mismatch"
-  | "no_network";
+  | "no_network"
+  | "pairing_not_found";
 
 export type Params = Record<string, unknown>;
 
@@ -213,9 +214,11 @@ export interface Root {
   free: number;
 }
 export const roots = callable<[], Root[]>("roots");
-// Receiving games over the network into root: the URL a phone or a PC opens and the PIN it asks for; stopped with
-// receiveStop.
-export const receiveStart = callable<[root: string], Envelope<{ url: string; pin: string }>>("receive_start");
+// Receiving games over the network into root: the URL a phone or a PC opens, and the token its QR code carries;
+// stopped with receiveStop.
+export const receiveStart = callable<[root: string], Envelope<{ url: string; token: string }>>("receive_start");
+// Lets in the browser showing code, typed on the device.
+export const receiveApprove = callable<[code: string], Envelope<Record<string, never>>>("receive_approve");
 export const receiveStop = callable<[], void>("receive_stop");
 export const absentMounts = callable<[paths: string[]], Record<string, string>>("absent_mounts");
 

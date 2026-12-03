@@ -210,15 +210,21 @@ class Plugin:
                 await decky.emit("receive_added", game)  # the frontend adds its shortcut
             return result
 
-        def on_pin(pin: str):
-            asyncio.ensure_future(decky.emit("receive_pin", pin))  # too many wrong PINs: the screen shows the new one
+        def on_pair(code: str):
+            # A browser waits to be let in. Its code is not sent: the user reads it on that browser and types it
+            # here, which is what proves the browser is theirs.
+            asyncio.ensure_future(decky.emit("receive_waiting"))
+
+        def on_token(token: str):
+            asyncio.ensure_future(decky.emit("receive_token", token))  # the QR code's token was used: a new one
 
         self.receiver = receive.Receiver(
             os.path.join(root, "ROMs", ".incoming"),
             lambda: shutil.disk_usage(root).free,
             receive_page.PAGE,
             on_done,
-            on_pin,
+            on_pair,
+            on_token,
         )
         try:
             port = await self.receiver.start("0.0.0.0", receive.PORT)
@@ -226,7 +232,13 @@ class Plugin:
             port = await self.receiver.start("0.0.0.0", 0)
         # Only its own address is answered: a web page cannot reach the server through a DNS name rebound to it.
         self.receiver.hosts = {f"{host}:{port}"}
-        return {"ok": True, "data": {"url": f"http://{host}:{port}/", "pin": self.receiver.pin}}
+        return {"ok": True, "data": {"url": f"http://{host}:{port}/", "token": self.receiver.qr_token}}
+
+    async def receive_approve(self, code: str) -> dict:
+        """Lets in the browser that shows code, typed on the device."""
+        if self.receiver and self.receiver.approve(code):
+            return {"ok": True, "data": {}}
+        return armcade_cli.error("pairing_not_found", {"code": code}, f"no browser waits with code {code}")
 
     async def receive_stop(self) -> None:
         if self.receiver:
