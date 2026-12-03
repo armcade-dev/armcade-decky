@@ -42,6 +42,11 @@ export function nameOf(kind: "system" | "file", id: string): string {
   return lang().names[key] ?? en.names[key] ?? id;
 }
 
+// A system's name where room is short (a tab): its usual abbreviation, the same in every language.
+export function shortName(system: string): string {
+  return en.names[`short.${system}`] ?? nameOf("system", system);
+}
+
 // What to give a system file, in the user's language; the CLI's English help otherwise.
 export function fileHelp(key: string, help: string): string {
   return lang().names[`help.${key}`] ?? help;

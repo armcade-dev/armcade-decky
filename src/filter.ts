@@ -42,13 +42,11 @@ export interface Filter {
   system?: string;
   show: Show;
   query: string;
-  order: "name" | "platform";
 }
 
-// The games a filter leaves, in its order. `systems` gives the platforms' order.
-export function filtered(games: LibraryGame[], filter: Filter, systems: string[]): LibraryGame[] {
+// The games a filter leaves, by name.
+export function filtered(games: LibraryGame[], filter: Filter): LibraryGame[] {
   const query = filter.query.trim().toLocaleLowerCase();
-  const rank = (g: LibraryGame) => (g.game ? systems.indexOf(g.game.system) : systems.length);
   const byName = (a: LibraryGame, b: LibraryGame) => a.shortcut.name.localeCompare(b.shortcut.name);
   return games
     .filter(
@@ -57,7 +55,7 @@ export function filtered(games: LibraryGame[], filter: Filter, systems: string[]
         matches(g, filter.show) &&
         (!query || g.shortcut.name.toLocaleLowerCase().includes(query)),
     )
-    .sort(filter.order === "platform" ? (a, b) => rank(a) - rank(b) || byName(a, b) : byName);
+    .sort(byName);
 }
 
 // The platforms that have games, in the order of their first game by `systems`, with how many each has.
