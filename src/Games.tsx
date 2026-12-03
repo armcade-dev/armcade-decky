@@ -23,7 +23,7 @@ import { FaCheckSquare, FaEllipsisH, FaPlus, FaRegSquare } from "react-icons/fa"
 import * as cli from "./cli";
 import type { Emulator } from "./cli";
 import { namesOf } from "./emulators";
-import { PlatformIcon, ToneIcon } from "./icons";
+import { Cover, PlatformIcon, ToneIcon } from "./icons";
 import { errorText, nameOf, shortName, t } from "./i18n";
 import { useImportActivity } from "./Import";
 import { filtered, hasOwn, matches, platformCounts, problemsOf } from "./filter";
@@ -279,7 +279,22 @@ export function GamesPage() {
         ];
         // Inside a platform's tab its name on every row says nothing.
         const file = `${g.game && !system ? nameOf("system", g.game.system) + " · " : ""}${base(g.shortcut.path)}`;
-        const notes = [file, ...(state.length ? [state.join(" · ")] : [])];
+        const warn = problems.length > 0 && (
+          <span style={{ marginRight: "6px", verticalAlign: "middle" }}>
+            <ToneIcon tone="warn" />
+          </span>
+        );
+        const notes: ReactNode[] = [
+          file,
+          ...(state.length
+            ? [
+                <>
+                  {warn}
+                  {state.join(" · ")}
+                </>,
+              ]
+            : []),
+        ];
         if (selected) {
           const lead = selected.has(appid) ? <FaCheckSquare /> : <FaRegSquare />;
           return (
@@ -293,8 +308,8 @@ export function GamesPage() {
             />
           );
         }
-        const lead =
-          problems.length > 0 ? <ToneIcon tone="warn" /> : g.game ? <PlatformIcon system={g.game.system} /> : null;
+        const icon = g.game ? <PlatformIcon system={g.game.system} /> : null;
+        const lead = <Cover appid={appid} fallback={icon} />;
         return (
           <Field
             key={appid}

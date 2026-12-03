@@ -20,6 +20,7 @@ All notable changes to this project are documented here. The format follows
 - Games: every Armcade game, with a tab per platform (L1 and R1 move between them), search, a filter (with problems,
   hidden, with their own settings, unidentified) and actions on one or several: hide in Steam, remove, choose
   emulator. What is shown is kept when coming back from a game's page.
+- Games: each game shows the cover Steam has for it; its platform's icon when it has none.
 - Platforms: the ones with games, the emulator that runs each and what stops them, installing another.
 - Import: pick a folder, choose games (each with its size), one Steam shortcut each, artwork from PlayMatch in the
   background, missing emulators installed. It follows the CLI's `games list --long`, then `games show`.

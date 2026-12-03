@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { IconType } from "react-icons";
 import { FaArrowCircleUp, FaCheckCircle, FaExclamationTriangle, FaGamepad } from "react-icons/fa";
+import { artworkChanges } from "./artwork";
 import { emulatorIcon } from "./cli";
 import { platformIcons } from "./platformIcons";
+import { coverUrls } from "./steam";
+import { useStore } from "./useStore";
 
 // A console's icon from RetroArch's XMB monochrome set, in the text's colour; a pad for one the set lacks.
 export function PlatformIcon({ system }: { system: string }) {
@@ -98,5 +101,22 @@ export function ArmcadeIcon() {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+// A game's cover as Steam has it, small; `fallback` when it has none or it cannot be loaded.
+export function Cover({ appid, fallback }: { appid: number; fallback: ReactNode }) {
+  useStore(artworkChanges); // artwork arrives in the background, after the game is listed
+  const urls = coverUrls(appid);
+  const [failed, setFailed] = useState(0);
+  if (failed >= urls.length) return <>{fallback}</>;
+  return (
+    <img
+      src={urls[failed]}
+      loading="lazy"
+      alt=""
+      onError={() => setFailed(failed + 1)}
+      style={{ width: "44px", height: "66px", objectFit: "cover", borderRadius: "3px", display: "block" }}
+    />
   );
 }
