@@ -13,7 +13,8 @@ export const ui = {
   "receive.open": "Open this address on a phone or a PC on the same network",
   "receive.warning":
     "Plain HTTP: use it on your home network only. Keep the device awake while sending: it cannot hold sleep off by itself.",
-  "receive.pin": "PIN",
+  "receive.code": "Type a browser's code",
+  "receive.waiting": "A browser is waiting: type the code it shows",
   "receive.stop": "Stop receiving",
   "import.title": "Import games",
   "import.pick": "Choose a folder",
@@ -252,6 +253,7 @@ export const names: Record<string, string> = {
 export const errors: Record<ErrorCode, string> = {
   usage: "Invalid command: {detail}",
   not_found: "Not found: {id}",
+  pairing_not_found: "No browser waits with code {code}: check it on the browser.",
   no_network: "No network address: is Wi-Fi on?",
   game_missing: "Game file not found: {path}. Is its card or disk connected?",
   game_unknown: "Not a game of any supported platform: {path}",
