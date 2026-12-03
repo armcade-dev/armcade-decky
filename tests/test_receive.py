@@ -130,3 +130,13 @@ class ReceiverTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PageTest(unittest.TestCase):
+    def test_the_page_speaks_to_the_server_routes_in_both_languages(self):
+        import receive_page
+
+        page = receive_page.PAGE.decode()
+        for needed in ['"info"', '"upload/"', '"done/"', "webkitGetAsEntry", "webkitdirectory", 'lang.startsWith("es")',
+                       "Drop games here", "Suelta aquí los juegos"]:
+            self.assertIn(needed, page)
