@@ -231,6 +231,9 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
             <DialogButton onClick={() => cli.jobCancel(moving.job)}>{t("import.cancel")}</DialogButton>
           </>
         )}
+        {readable && inProgress && !moving && elsewhere.length > 0 && (
+          <Field focusable label={t("game.move")} description={t("game.move_busy")} />
+        )}
         {readable && !inProgress && !erasing && elsewhere.length > 0 && (
           <DropdownItem
             label={t("game.move")}
