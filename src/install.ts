@@ -30,3 +30,10 @@ export function notAGame(code: string): boolean {
 export function unknown(candidates: string[], inLibrary: Set<string>, rejected: Set<string>): string[] {
   return candidates.filter((path) => !inLibrary.has(path) && !rejected.has(path));
 }
+
+// Games by platform, platforms and games in the order they come: what a review of many games is read by.
+export function bySystem<T extends { system: string }>(games: T[]): [system: string, games: T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const game of games) groups.set(game.system, [...(groups.get(game.system) ?? []), game]);
+  return [...groups];
+}

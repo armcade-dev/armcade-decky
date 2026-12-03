@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { installDir, needed, notAGame, rootOf, unknown } from "../src/install.ts";
+import { bySystem, installDir, needed, notAGame, rootOf, unknown } from "../src/install.ts";
 
 test("a game is installed into its system's folder of the root", () => {
   assert.equal(installDir("/run/media/armada/SANDISK", "psx"), "/run/media/armada/SANDISK/ROMs/psx");
@@ -29,4 +29,17 @@ test("only what the CLI says is not a game is rejected for good", () => {
   assert.equal(notAGame("not_a_game"), true);
   assert.equal(notAGame("io_failed"), false);
   assert.equal(notAGame("game_missing"), false);
+});
+
+test("games are grouped by platform, in the order they come", () => {
+  const games = [
+    { system: "ps2", title: "Ico" },
+    { system: "gc", title: "Pikmin" },
+    { system: "ps2", title: "Okami" },
+  ];
+  assert.deepEqual(bySystem(games), [
+    ["ps2", [games[0], games[2]]],
+    ["gc", [games[1]]],
+  ]);
+  assert.deepEqual(bySystem([]), []);
 });

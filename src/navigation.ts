@@ -14,21 +14,12 @@ export function open(route: string) {
   Navigation.Navigate(route);
 }
 
-// The quick access panel's "Import games" and "Review library" open Games with that action already started.
-const requests = new Set<"import" | "review">();
+// Adding games and reviewing the library have a page each, outside the sidebar.
+export const ADD_ROUTE = "/armcade-add";
+export const REVIEW_ROUTE = "/armcade-review";
 
-export function openImport() {
-  requests.add("import");
-  open(GAMES);
-}
-
-export function openReview() {
-  requests.add("review");
-  open(GAMES);
-}
-
-export const takeImportRequest = () => requests.delete("import");
-export const takeReviewRequest = () => requests.delete("review");
+export const openImport = () => open(ADD_ROUTE);
+export const openReview = () => open(REVIEW_ROUTE);
 
 // A platform's "See games" opens Games filtered by it.
 let gamesOf: string | undefined;

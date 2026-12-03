@@ -59,7 +59,7 @@ const rowButton: CSSProperties = { display: "flex", alignItems: "center", gap: "
 const iconButton: CSSProperties = { minWidth: 0, width: "56px", padding: "10px 0", flexShrink: 0 };
 
 // A row of the list: an icon, a name on one line, something smaller under it and something at its right end.
-function Row(props: { icon: ReactNode; name: string; note?: string; end?: ReactNode; onClick?: () => void }) {
+export function Row(props: { icon: ReactNode; name: string; note?: string; end?: ReactNode; onClick?: () => void }) {
   return (
     <DialogButton style={rowButton} disabled={!props.onClick} onClick={props.onClick}>
       <span style={{ display: "flex", fontSize: "1.3em", ...dim }}>{props.icon}</span>

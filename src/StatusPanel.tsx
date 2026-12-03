@@ -77,7 +77,7 @@ export function StatusPanel() {
       <PanelSection title={t("nav.games")}>
         <PanelSectionRow>
           <ButtonItem layout="below" disabled={!status?.ok} onClick={openImport}>
-            {t("import.title")}
+            {t("add.title")}
           </ButtonItem>
         </PanelSectionRow>
         <PanelSectionRow>

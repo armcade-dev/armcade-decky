@@ -216,3 +216,11 @@ export async function removeArmcadeShortcuts(cli: string): Promise<number> {
   for (const s of shortcuts) SteamClient.Apps.RemoveShortcut(s.appid);
   return shortcuts.length;
 }
+
+// Where Steam serves the portrait cover set on a shortcut (a jpg and a png address: one of them exists); none when
+// the shortcut has no artwork of its own.
+export function coverUrls(appid: number): string[] {
+  const store = (window as any).appStore;
+  const app = store?.GetAppOverviewByAppID(appid);
+  return (app && store.GetCustomVerticalCapsuleURLs?.(app)) || [];
+}

@@ -1,6 +1,10 @@
 // Artwork for a game's shortcut from PlayMatch (RetroRealm): a keyless proxy of SteamGridDB's API.
 import { fetchNoCors, toaster } from "@decky/api";
 import { language, t } from "./i18n";
+import { createStore } from "./store";
+
+// Counts the games given artwork, for what shows a cover to read it again.
+export const artworkChanges = createStore(0);
 
 const BASE = "https://playmatch.retrorealm.dev/api/v2";
 
@@ -117,6 +121,7 @@ export async function applyArtwork(appid: number, title: string, lang: string, m
     }),
   );
   const set = results.filter((r) => r.status === "fulfilled" && r.value).length;
+  if (set > 0) artworkChanges.set(artworkChanges.get() + 1);
   return set;
 }
 

@@ -32,13 +32,11 @@ const library = [
   { shortcut: { appid: 99, name: "Melee", path: "/roms/gc/Melee.rvz" }, hidden: false, error: gone },
 ];
 const systems = ["switch", "gc", "ps2"];
-const all: Filter = { show: "all", query: "", order: "name" };
-const names = (filter: Partial<Filter>) =>
-  filtered(library, { ...all, ...filter }, systems).map((g) => g.shortcut.name);
+const all: Filter = { show: "all", query: "" };
+const names = (filter: Partial<Filter>) => filtered(library, { ...all, ...filter }).map((g) => g.shortcut.name);
 
-test("games come by name, or by platform then name", () => {
+test("games come by name", () => {
   assert.deepEqual(names({}), ["dump.xci", "Gradius", "mario kart", "Melee", "Zelda"]);
-  assert.deepEqual(names({ order: "platform" }), ["dump.xci", "mario kart", "Zelda", "Gradius", "Melee"]);
 });
 
 test("each filter narrows the list, and they combine", () => {

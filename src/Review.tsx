@@ -13,7 +13,7 @@ import * as cli from "./cli";
 import type { CliError } from "./cli";
 import { errorText, t } from "./i18n";
 import { forgetLibrary, removeGames } from "./library";
-import { gameRoute, takeReviewRequest } from "./navigation";
+import { gameRoute } from "./navigation";
 import { armcadeShortcuts, Shortcut } from "./steam";
 
 interface Result {
@@ -74,8 +74,9 @@ export function ReviewSection() {
     const result = await review((done, total) => setState({ kind: "running", done, total }));
     setState({ kind: "result", result });
   };
+  // Opening the page is asking for the review: it changes nothing by itself.
   useEffect(() => {
-    if (takeReviewRequest()) start();
+    start();
   }, []);
 
   // Applies an action and drops what it settled from the result.

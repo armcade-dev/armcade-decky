@@ -1,24 +1,15 @@
-import {
-  DialogButton,
-  DialogControlsSection,
-  DialogControlsSectionHeader,
-  DropdownItem,
-  Field,
-  Focusable,
-  ProgressBarWithInfo,
-  SteamSpinner,
-  ToggleField,
-} from "@decky/ui";
+import { DialogButton, DropdownItem, Field, Focusable, Navigation, ProgressBarWithInfo, SteamSpinner } from "@decky/ui";
 import { useEffect } from "react";
+import { FaCheckSquare, FaChevronRight, FaFolderOpen, FaRegSquare, FaSearch, FaWifi } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, GameDetail, Root } from "./cli";
 import { withProgress } from "./jobs";
 import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t } from "./i18n";
 import { forgetLibrary } from "./library";
-import { takeImportRequest } from "./navigation";
-import { pickGames } from "./Picker";
-import { installDir, libraryDir, needed, notAGame, unknown } from "./install";
+import { GAMES } from "./navigation";
+import { pickGames, Row } from "./Picker";
+import { bySystem, installDir, libraryDir, needed, notAGame, unknown } from "./install";
 import { sizeText } from "./size";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -58,7 +49,27 @@ function emulatorsMissing(games: GameDetail[]): string[] {
   return [...new Set(ids)];
 }
 
-export function ImportSection() {
+// What an import is doing right now, for the Games page to show while it goes on; undefined when it does nothing.
+export function useImportActivity(): string | undefined {
+  const step = useStore(importStep);
+  const emulators = useStore(emulatorNames);
+  switch (step.kind) {
+    case "scanning":
+      return step.dir ? t("import.scanning", { dir: step.dir }) : t("import.finding");
+    case "copying":
+      return t("import.copying", { title: step.title, done: step.done + 1, total: step.total });
+    case "adding":
+      return t("import.adding", { done: step.done, total: step.total });
+    case "installing":
+      return t("import.installing", { emulator: emulators[step.emulator] ?? step.emulator });
+    default:
+      return undefined;
+  }
+}
+
+// Bringing games in, from choosing where they come from to what was added. `onReceive` opens the third way,
+// receiving over the network, which is a screen of its own.
+export function ImportFlow({ onReceive }: { onReceive: () => void }) {
   const step = useStore(importStep);
   const setStep = importStep.set;
   const emulators = useStore(emulatorNames);
@@ -124,8 +135,6 @@ export function ImportSection() {
   useEffect(() => {
     const kind = importStep.get().kind;
     if (kind === "select" || kind === "error") setStep({ kind: "pick" });
-    const idle = kind !== "scanning" && kind !== "copying" && kind !== "adding" && kind !== "installing";
-    if (takeImportRequest() && idle) pick();
   }, []);
 
   // Copies a game into its system's folder of the root, one at a time: the copy's path, or why there is none.
@@ -185,12 +194,7 @@ export function ImportSection() {
     setStep({ kind: "done", added: added.length, failed: games.length - added.length, pending: texts });
   };
 
-  return (
-    <DialogControlsSection>
-      <DialogControlsSectionHeader>{t("import.title")}</DialogControlsSectionHeader>
-      {body(step, emulators, { pick, find, add, setStep })}
-    </DialogControlsSection>
-  );
+  return body(step, emulators, { pick, find, add, setStep, onReceive });
 }
 
 interface Actions {
@@ -198,15 +202,36 @@ interface Actions {
   find: () => void;
   add: (games: GameDetail[], dest: string | null) => void;
   setStep: (step: Step) => void;
+  onReceive: () => void;
 }
 
-function body(step: Step, emulators: Record<string, string>, { pick, find, add, setStep }: Actions) {
+function body(step: Step, emulators: Record<string, string>, { pick, find, add, setStep, onReceive }: Actions) {
+  const sources = () => setStep({ kind: "pick" });
   switch (step.kind) {
     case "pick":
       return (
-        <Focusable style={{ display: "flex", gap: "8px" }}>
-          <DialogButton onClick={find}>{t("import.find")}</DialogButton>
-          <DialogButton onClick={pick}>{t("import.pick")}</DialogButton>
+        <Focusable style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+          <Row
+            icon={<FaSearch />}
+            name={t("add.scan")}
+            note={t("add.scan_note")}
+            end={<FaChevronRight />}
+            onClick={find}
+          />
+          <Row
+            icon={<FaFolderOpen />}
+            name={t("add.folder")}
+            note={t("add.folder_note")}
+            end={<FaChevronRight />}
+            onClick={pick}
+          />
+          <Row
+            icon={<FaWifi />}
+            name={t("add.receive")}
+            note={t("add.receive_note")}
+            end={<FaChevronRight />}
+            onClick={onReceive}
+          />
         </Focusable>
       );
     case "scanning":
@@ -219,7 +244,7 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
       return (
         <>
           <Field focusable description={errorText(step.error, emulators)} />
-          <DialogButton onClick={pick}>{t("import.pick")}</DialogButton>
+          <DialogButton onClick={sources}>{t("add.back")}</DialogButton>
         </>
       );
     case "select": {
@@ -227,23 +252,38 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
         return (
           <>
             <Field focusable label={step.dir ? t("import.none", { dir: step.dir }) : t("import.none_new")} />
-            <DialogButton onClick={pick}>{t("import.pick")}</DialogButton>
+            <DialogButton onClick={sources}>{t("add.back")}</DialogButton>
           </>
         );
       }
-      const chosen = step.games.filter((g) => step.selected.has(g.path));
-      const toggle = (path: string, on: boolean) => {
+      // The ones the library has are counted, not listed: there is nothing to choose about them.
+      const fresh = step.games.filter((g) => !step.inLibrary.has(g.path));
+      const known = step.games.length - fresh.length;
+      if (fresh.length === 0) {
+        return (
+          <>
+            <Field focusable label={t("import.known", { count: known })} />
+            <DialogButton onClick={sources}>{t("add.back")}</DialogButton>
+          </>
+        );
+      }
+      const chosen = fresh.filter((g) => step.selected.has(g.path));
+      const toggle = (path: string) => {
         const selected = new Set(step.selected);
-        if (on) selected.add(path);
-        else selected.delete(path);
+        if (!selected.delete(path)) selected.add(path);
         setStep({ ...step, selected });
       };
+      const toggleAll = () =>
+        setStep({ ...step, selected: new Set(chosen.length === fresh.length ? [] : fresh.map((g) => g.path)) });
       const root = step.roots.find((r) => r.path === step.dest);
       const size = sizeText(needed(chosen));
       const tooBig = root !== undefined && needed(chosen) > root.free;
       return (
-        <>
-          <Field label={step.dir ?? t("import.new")}>
+        <Focusable onOptionsButton={toggleAll} onOptionsActionDescription={t("import.toggle_all")}>
+          <Field
+            label={t("import.selected", { count: chosen.length, total: fresh.length })}
+            description={step.dir ?? t("import.new")}
+          >
             <DialogButton disabled={chosen.length === 0 || tooBig} onClick={() => add(chosen, step.dest)}>
               {t(root ? "import.copy" : "import.add", { count: chosen.length })}
             </DialogButton>
@@ -260,16 +300,24 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
               onChange={(option) => setStep({ ...step, dest: option.data })}
             />
           )}
-          {step.games.map((game) => (
-            <ToggleField
-              key={game.path}
-              label={game.title}
-              description={description(game, step.inLibrary.has(game.path), emulators)}
-              checked={step.selected.has(game.path)}
-              onChange={(on) => toggle(game.path, on)}
-            />
+          {bySystem(fresh).map(([system, games]) => (
+            <Focusable key={system} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+              <div style={{ margin: "14px 0 4px", fontSize: "0.8em", fontWeight: "bold", opacity: 0.7 }}>
+                {nameOf("system", system)} ({games.length})
+              </div>
+              {games.map((game) => (
+                <Row
+                  key={game.path}
+                  icon={step.selected.has(game.path) ? <FaCheckSquare /> : <FaRegSquare />}
+                  name={game.title}
+                  note={`${sizeText(game.size)} · ${status(game, emulators)}`}
+                  onClick={() => toggle(game.path)}
+                />
+              ))}
+            </Focusable>
           ))}
-        </>
+          {known > 0 && <Field focusable description={t("import.known", { count: known })} />}
+        </Focusable>
       );
     }
     case "copying":
@@ -320,8 +368,15 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
             />
           )}
           <Focusable style={{ display: "flex", gap: "8px" }}>
-            <DialogButton onClick={pick}>{t("import.another")}</DialogButton>
-            <DialogButton onClick={() => setStep({ kind: "pick" })}>{t("import.finish")}</DialogButton>
+            <DialogButton
+              onClick={() => {
+                sources();
+                Navigation.Navigate(GAMES);
+              }}
+            >
+              {t("add.see")}
+            </DialogButton>
+            <DialogButton onClick={sources}>{t("add.more")}</DialogButton>
           </Focusable>
         </>
       );
@@ -332,12 +387,7 @@ export function rootLabel(root: Root): string {
   return `${root.name || t("import.internal")} · ${t("import.free", { size: sizeText(root.free) })}`;
 }
 
-function description(game: GameDetail, inLibrary: boolean, emulators: Record<string, string>) {
-  const status = inLibrary
-    ? [t("import.in_library")]
-    : game.problems.length === 0
-      ? [t("import.ready")]
-      : game.problems.map((p) => errorText(p, emulators));
-  const system = `${nameOf("system", game.system)} · ${sizeText(game.size)}`;
-  return [system, ...status].map((text) => <div key={text}>{text}</div>);
+// What a game still needs, or that it needs nothing.
+function status(game: GameDetail, emulators: Record<string, string>): string {
+  return game.problems.length === 0 ? t("import.ready") : game.problems.map((p) => errorText(p, emulators)).join(" · ");
 }
