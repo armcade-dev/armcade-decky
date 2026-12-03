@@ -5,10 +5,10 @@ import {
   DropdownItem,
   Field,
   Focusable,
-  SteamSpinner,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
+import { Loading } from "./common";
 import type { CliError, Emulator, SettingSpec } from "./cli";
 import { pickPath } from "./Picker";
 import { errorText, nameOf, optionLabel, settingHelp, settingLabel, t } from "./i18n";
@@ -38,7 +38,7 @@ export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
     refresh();
   }, [emulator.id, game]);
 
-  if (specs === undefined) return <SteamSpinner />;
+  if (specs === undefined) return <Loading />;
   if ("code" in specs) return <Field focusable description={errorText(specs, names)} />;
 
   const shown = specs.filter(

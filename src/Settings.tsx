@@ -5,12 +5,11 @@ import {
   DialogControlsSectionHeader,
   Field,
   showModal,
-  SteamSpinner,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { Device } from "./cli";
-import { lines, useCli } from "./common";
+import { lines, Loading, useCli } from "./common";
 import { errorText, t } from "./i18n";
 import { removeArmcadeShortcuts } from "./steam";
 
@@ -30,7 +29,7 @@ function DeviceSection() {
   return (
     <DialogControlsSection>
       <DialogControlsSectionHeader>{t("device.title")}</DialogControlsSectionHeader>
-      {device === undefined && <SteamSpinner />}
+      {device === undefined && <Loading />}
       {device && !device.ok && <Field focusable description={errorText(device.error)} />}
       {device?.ok && <DeviceFields device={device.data} />}
     </DialogControlsSection>
@@ -81,7 +80,7 @@ function Log() {
   return (
     <DialogControlsSection>
       <DialogControlsSectionHeader>{t("log.title")}</DialogControlsSectionHeader>
-      {log === undefined && <SteamSpinner />}
+      {log === undefined && <Loading />}
       {log && !log.ok && <Field focusable description={errorText(log.error)} />}
       {log?.ok && (
         <Field

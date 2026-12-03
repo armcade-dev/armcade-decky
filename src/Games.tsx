@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FaCheckSquare, FaPlus, FaRegSquare } from "react-icons/fa";
 import * as cli from "./cli";
+import { Loading } from "./common";
 import type { Emulator } from "./cli";
 import { namesOf } from "./emulators";
 import { Cover, PlatformIcon, ToneIcon } from "./icons";
@@ -182,7 +183,7 @@ export function GamesPage() {
       <>
         <Focusable style={{ display: "flex", marginBottom: "8px" }}>{addButton}</Focusable>
         {banner}
-        {library === undefined && <SteamSpinner />}
+        {library === undefined && <Loading />}
         {library && <Field focusable description={"code" in library ? errorText(library) : t("games.none")} />}
       </>
     );

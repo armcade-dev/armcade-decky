@@ -1,15 +1,8 @@
-import {
-  DialogButton,
-  DialogControlsSection,
-  DialogControlsSectionHeader,
-  Field,
-  SteamSpinner,
-  TextField,
-} from "@decky/ui";
+import { DialogButton, DialogControlsSection, DialogControlsSectionHeader, Field, TextField } from "@decky/ui";
 import { useState } from "react";
 import * as cli from "./cli";
 import type { CliError, Envelope, RaStatus } from "./cli";
-import { useCli } from "./common";
+import { Loading, useCli } from "./common";
 import { namesOf } from "./emulators";
 import { State } from "./icons";
 import { errorText, t } from "./i18n";
@@ -35,7 +28,7 @@ export function RetroAchievementsPage() {
   return (
     <DialogControlsSection>
       <DialogControlsSectionHeader>RetroAchievements</DialogControlsSectionHeader>
-      {status === undefined && <SteamSpinner />}
+      {status === undefined && <Loading />}
       {status && !status.ok && <Field focusable description={errorText(status.error)} />}
       {status?.ok && status.data.signed_in && <SignedIn status={status.data} />}
       {status?.ok && !status.data.signed_in && (

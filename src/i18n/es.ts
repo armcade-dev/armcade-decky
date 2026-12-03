@@ -2,6 +2,7 @@ import type { ErrorCode } from "../cli";
 import type { UiKey } from "./en";
 
 export const ui: Record<UiKey, string> = {
+  loading: "Cargando…",
   "status.title": "Estado",
   "status.ready": "Listo para jugar",
   "status.to_fix": "Cosas que resolver: {count}",
