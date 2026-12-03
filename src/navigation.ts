@@ -6,6 +6,7 @@ export const GAMES = `${ROUTE}/games`;
 export const PLATFORMS = `${ROUTE}/platforms`;
 export const EMULATORS = `${ROUTE}/emulators`;
 export const RETROACHIEVEMENTS = `${ROUTE}/retroachievements`;
+export const STORAGE = `${ROUTE}/storage`;
 export const SETTINGS = `${ROUTE}/settings`;
 
 export function open(route: string) {

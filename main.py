@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import platform
 import pwd
@@ -9,6 +10,7 @@ import decky
 import armcade_cli
 import receive
 import receive_page
+import storage
 
 
 def _flag(name: str, value: str | None) -> list[str]:
@@ -164,6 +166,47 @@ class Plugin:
             decky.logger.warning(f"reading the mounted disks: {e}")
             media, mounted = "", []
         return armcade_cli.roots(home, media, mounted)
+
+    async def volumes(self) -> list[dict]:
+        """The removable volumes, mounted or not: a card, a USB disk. Empty when they cannot be read."""
+        code, out = await storage.run(storage.LSBLK, self.env)
+        try:
+            return storage.volumes(json.loads(out)) if code == 0 else []
+        except (json.JSONDecodeError, KeyError, TypeError) as e:
+            decky.logger.warning(f"reading the volumes: {e}")
+            return []
+
+    async def _volume(self, device: str) -> dict | None:
+        """Only a device `volumes` lists is ever mounted or ejected."""
+        return next((v for v in await self.volumes() if v["device"] == device), None)
+
+    async def volume_mount(self, device: str) -> dict:
+        """Mounts a volume, a USB disk read-only: the volume as it is now, with its path."""
+        volume = await self._volume(device)
+        if volume is None:
+            return armcade_cli.error("not_found", {"kind": "volume", "id": device}, f"no such volume: {device}")
+        if not volume["path"]:
+            code, out = await storage.run(storage.mount_command(volume), self.env)
+            if code != 0:
+                decky.logger.info(f"mounting {device}: {out.strip()}")
+                return storage.failure(device, out)
+        return {"ok": True, "data": await self._volume(device) or volume}
+
+    async def volume_eject(self, device: str) -> dict:
+        """Unmounts a volume and, for a USB disk, cuts its power: it can be unplugged."""
+        volume = await self._volume(device)
+        if volume is None:
+            return {"ok": True, "data": {}}  # gone already
+        for command in storage.eject_commands(volume):
+            code, out = await storage.run(command, self.env)
+            if code != 0:
+                decky.logger.info(f"ejecting {device}: {out.strip()}")
+                return storage.failure(device, out)
+        return {"ok": True, "data": {}}
+
+    async def browse(self, path: str, files: bool) -> dict:
+        """A folder's content for the picker: folders, and files when asked."""
+        return storage.browse(path, files)
 
     async def plugin_version(self) -> str:
         return decky.DECKY_PLUGIN_VERSION

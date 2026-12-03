@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { isPlace, places, trail } from "../src/places.ts";
+
+const volume = (name: string, path: string | null, usb = true) => ({
+  device: `/dev/${name}`,
+  disk: `/dev/${name}`,
+  name,
+  fstype: "exfat",
+  size: 1,
+  usb,
+  path,
+  free: path === null ? null : 5,
+  writable: false,
+});
+const internal = { path: "/home/armada", name: "", removable: false, total: 9, free: 3 };
+
+test("the picker starts from internal storage and every volume, mounted or not", () => {
+  assert.deepEqual(places(internal, [volume("WD", null), volume("SD", "/run/media/armada/SD", false)]), [
+    { kind: "internal", name: "", path: "/home/armada", free: 3 },
+    { kind: "usb", name: "WD", device: "/dev/WD" },
+    { kind: "card", name: "SD", device: "/dev/SD", path: "/run/media/armada/SD", free: 5 },
+  ]);
+});
+
+test("going up from a place leads back to the places", () => {
+  const all = places(internal, [volume("SD", "/run/media/armada/SD")]);
+  assert.equal(isPlace("/run/media/armada/SD", all), true);
+  assert.equal(isPlace("/run/media/armada/SD/ROMs", all), false);
+});
+
+test("a folder is shown from its place down", () => {
+  const all = places(internal, [volume("SD", "/run/media/armada/SD")]);
+  assert.equal(trail("/run/media/armada/SD/ROMs/psx", all, "Internal"), "SD › ROMs › psx");
+  assert.equal(trail("/home/armada", all, "Internal"), "Internal");
+  assert.equal(trail("/home/armada/Games", all, "Internal"), "Internal › Games");
+  assert.equal(trail("/home/armadas", all, "Internal"), "/home/armadas");
+  assert.equal(trail("/usr/share", all, "Internal"), "/usr/share");
+});

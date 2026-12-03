@@ -1,4 +1,3 @@
-import { openFilePicker } from "@decky/api";
 import {
   DialogButton,
   DialogControlsSection,
@@ -18,6 +17,7 @@ import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t } from "./i18n";
 import { forgetLibrary } from "./library";
 import { takeImportRequest } from "./navigation";
+import { pickPath } from "./Picker";
 import { installDir, libraryDir, needed, notAGame, unknown } from "./install";
 import { sizeText } from "./size";
 import { createStore } from "./store";
@@ -44,11 +44,11 @@ type Step =
 
 // The picker opens where the last import was: a convenience only, nothing depends on it.
 const LAST_DIR = "armcade.import.dir";
-function lastDir(): string {
+function lastDir(): string | undefined {
   try {
-    return localStorage.getItem(LAST_DIR) ?? "/run/media";
+    return localStorage.getItem(LAST_DIR) ?? undefined;
   } catch {
-    return "/run/media";
+    return undefined;
   }
 }
 function rememberDir(dir: string) {
@@ -84,8 +84,9 @@ export function ImportSection() {
   const pick = async () => {
     let dir: string;
     try {
-      // The real path: /run/media/SANDISK is a link to /run/media/armada/SANDISK, and a game is its path.
-      dir = (await openFilePicker(1 /* FileSelectionType.FOLDER */, lastDir(), false, true)).realpath;
+      // The picker gives real paths: /run/media/SANDISK is a link to /run/media/armada/SANDISK, and a game is
+      // its path.
+      dir = await pickPath("folder", lastDir());
     } catch {
       return; // closed without a folder
     }
