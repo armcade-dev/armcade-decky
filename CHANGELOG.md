@@ -17,6 +17,8 @@ All notable changes to this project are documented here. The format follows
 - Add games: one page for every way games come in (scan the ROMs folders, choose a folder or a disk, receive over
   the network), opened from Games and from the quick access panel; Games is the library alone, and shows an import
   under way. Review library has a page of its own.
+- Add games: the games found are reviewed by platform, ticked as in the picker (Y ticks all or none); the ones the
+  library already has are counted, not listed.
 - Games: every Armcade game, with a tab per platform (L1 and R1 move between them), search, a filter (with problems,
   hidden, with their own settings, unidentified) and actions on one or several: hide in Steam, remove, choose
   emulator. What is shown is kept when coming back from a game's page.
