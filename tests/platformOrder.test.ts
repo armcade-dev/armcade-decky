@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { byMaker, inPlatformOrder } from "../src/platformOrder.ts";
+
+test("platforms go by maker, the makers by name; a maker's by kind, then oldest first", () => {
+  // Sony's home consoles before its handheld, though the PSP came out before the PlayStation 3.
+  assert.deepEqual(byMaker(["switch", "gc", "wii", "ps2", "ps3", "psp", "psx"]), [
+    ["Nintendo", ["gc", "wii", "switch"]],
+    ["Sony", ["psx", "ps2", "ps3", "psp"]],
+  ]);
+});
+
+test("a platform the table does not know goes last, by name, under no maker", () => {
+  assert.deepEqual(byMaker(["zx", "wii", "amiga", "psx"]), [
+    ["Nintendo", ["wii"]],
+    ["Sony", ["psx"]],
+    [undefined, ["amiga", "zx"]],
+  ]);
+  assert.deepEqual(byMaker([]), []);
+});
+
+test("the same order in one list", () => {
+  assert.deepEqual(inPlatformOrder(["psp", "zx", "switch", "gc", "psx"]), ["gc", "switch", "psx", "psp", "zx"]);
+});
