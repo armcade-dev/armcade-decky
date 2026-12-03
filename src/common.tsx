@@ -1,7 +1,8 @@
 import { createStore } from "./store";
 import { useStore } from "./useStore";
-import { Field, ProgressBarWithInfo, SidebarNavigation } from "@decky/ui";
+import { DialogButton, Field, Focusable, Navigation, ProgressBarWithInfo } from "@decky/ui";
 import { ReactNode, useEffect, useState } from "react";
+import { FaChevronLeft } from "react-icons/fa";
 import type { CliError, Envelope } from "./cli";
 import { errorText } from "./i18n";
 import { withProgress } from "./jobs";
@@ -20,13 +21,22 @@ export function lines(texts: string[]) {
   return texts.map((text, i) => <div key={i}>{text}</div>);
 }
 
-// A page outside the sidebar (a game, a platform, an emulator), laid out as the main page so margins and scrolling
-// are Steam's own.
+// A page under one of the sidebar's sections (a game, a platform, an emulator, adding games), as Steam's settings
+// show theirs: it takes the section's place in the full page, under a title with a way back.
 export function SubPage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
-      <SidebarNavigation title={title} showTitle pages={[{ title, content: <>{children}</> }]} />
-    </div>
+    <>
+      <Focusable style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "16px" }}>
+        <DialogButton
+          style={{ width: "40px", minWidth: 0, padding: "8px 0", flexShrink: 0 }}
+          onClick={() => Navigation.NavigateBack()}
+        >
+          <FaChevronLeft />
+        </DialogButton>
+        <div style={{ fontSize: "1.4em", fontWeight: "bold" }}>{title}</div>
+      </Focusable>
+      {children}
+    </>
   );
 }
 

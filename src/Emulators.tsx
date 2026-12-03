@@ -8,7 +8,6 @@ import {
   Navigation,
   showModal,
   SteamSpinner,
-  useParams,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
@@ -152,8 +151,7 @@ const SHOWN = new Set(["emulator_missing", "system_files_missing"]);
 
 // One emulator: its builds (install, update, remove), the platforms it runs, its system files and its settings,
 // which every build of it shares.
-export function EmulatorPage() {
-  const adapter = useParams<{ adapter: string }>().adapter;
+export function EmulatorPage({ adapter }: { adapter: string }) {
   const [state, setState] = useState<PageState | CliError | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
   // Updates too: taking one makes the list stale.

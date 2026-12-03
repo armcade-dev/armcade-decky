@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bySystem, installDir, needed, notAGame, rootOf, unknown } from "../src/install.ts";
+import { bySystem, installDir, kept, needed, notAGame, rootOf, unknown } from "../src/install.ts";
 
 test("a game is installed into its system's folder of the root", () => {
   assert.equal(installDir("/run/media/armada/SANDISK", "psx"), "/run/media/armada/SANDISK/ROMs/psx");
@@ -42,4 +42,13 @@ test("games are grouped by platform, in the order they come", () => {
     ["gc", [games[1]]],
   ]);
   assert.deepEqual(bySystem([]), []);
+});
+
+test("a game is kept by the plugin when it is in a root's ROMs folder", () => {
+  const roots = [{ path: "/home/armada" }, { path: "/run/media/armada/SD" }];
+  assert.equal(kept("/run/media/armada/SD/ROMs/psx/a.chd", roots), true);
+  assert.equal(kept("/home/armada/ROMs/gc/a.rvz", roots), true);
+  assert.equal(kept("/home/armada/Downloads/a.rvz", roots), false);
+  assert.equal(kept("/run/media/armada/WD/ROMs/psx/a.chd", roots), false); // not a root: it cannot be written
+  assert.equal(kept("/home/armada/ROMsOld/a.rvz", roots), false);
 });

@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format follows
 - Quick access panel: status, import games, review library, open Armcade, emulator updates and, while one runs,
   the current game.
 - Full page: Platforms, Emulators, Games, RetroAchievements, Settings.
+- A game's, a platform's and an emulator's page, adding games and reviewing the library keep the full page's
+  sidebar, with their section chosen, under a title with a way back.
 - Add games: one page for every way games come in (scan the ROMs folders, choose a folder or a disk, receive over
   the network), opened from Games and from the quick access panel; Games is the library alone, and shows an import
   under way. Review library has a page of its own, opened from the quick access panel.
@@ -41,7 +43,9 @@ All notable changes to this project are documented here. The format follows
   chosen when it is not. Importing, a folder shows its games, to tick some or take them all.
 - Emulators: installed and available; builds to install, update and remove, system files, settings, the PS2's
   BIOS menu.
-- Game page: problems, play, change artwork, hide in Steam, remove, emulator and settings of its own.
+- Game page: the game's cover with its platform, size, emulator, where it is and whether it is ready to play; play,
+  change artwork, move, delete, hide in Steam, emulator and settings of its own. Removing it from the library
+  without deleting it is offered for the games that cannot be deleted or are outside the ROMs folders.
 - RetroAchievements: one sign-in for every emulator.
 - Settings: device, about, log, remove Armcade.
 - Icons and states on rows: the console (RetroArch's XMB monochrome icons), the emulator (its own icon, read from

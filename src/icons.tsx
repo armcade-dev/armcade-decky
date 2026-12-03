@@ -104,8 +104,8 @@ export function ArmcadeIcon() {
   );
 }
 
-// A game's cover as Steam has it, small; `fallback` when it has none or it cannot be loaded.
-export function Cover({ appid, fallback }: { appid: number; fallback: ReactNode }) {
+// A game's cover as Steam has it, `width` wide; `fallback` when it has none or it cannot be loaded.
+export function Cover({ appid, fallback, width = 44 }: { appid: number; fallback: ReactNode; width?: number }) {
   useStore(artworkChanges); // artwork arrives in the background, after the game is listed
   const urls = coverUrls(appid);
   const [failed, setFailed] = useState(0);
@@ -116,7 +116,13 @@ export function Cover({ appid, fallback }: { appid: number; fallback: ReactNode 
       loading="lazy"
       alt=""
       onError={() => setFailed(failed + 1)}
-      style={{ width: "44px", height: "66px", objectFit: "cover", borderRadius: "3px", display: "block" }}
+      style={{
+        width: `${width}px`,
+        height: `${1.5 * width}px`, // Steam's portrait covers are 600x900
+        objectFit: "cover",
+        borderRadius: "3px",
+        display: "block",
+      }}
     />
   );
 }

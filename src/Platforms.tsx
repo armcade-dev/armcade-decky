@@ -8,7 +8,6 @@ import {
   Navigation,
   showModal,
   SteamSpinner,
-  useParams,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
@@ -96,8 +95,7 @@ async function load(system: string): Promise<State | CliError> {
 
 // One platform: which emulator runs its games (installing another from here), and its games. Settings and system
 // files are the emulator's, a step away.
-export function PlatformPage() {
-  const system = useParams<{ system: string }>().system;
+export function PlatformPage({ system }: { system: string }) {
   const [state, setState] = useState<State | CliError | undefined>();
   const refresh = async () => setState(await load(system));
   useEffect(() => {
