@@ -91,10 +91,23 @@ export function removeShortcuts(appids: number[]) {
   }
 }
 
+// Where the games moved since the plugin loaded are now, by app ID: Steam's details go on giving a shortcut's old
+// launch options for a moment after SetAppLaunchOptions.
+const moved = new Map<number, string>();
+
+// The game path a shortcut runs: the one it was just pointed at, until Steam's own options say the same.
+export function currentPath(appid: number, options: string, pointed: Map<number, string>): string | undefined {
+  const path = gamePath(options);
+  const now = pointed.get(appid);
+  if (path === undefined || now === undefined) return path;
+  if (path === now) pointed.delete(appid);
+  return now;
+}
+
 // The shortcuts whose exe is Armcade's CLI, with the game path each runs.
 export async function armcadeShortcuts(cli: string): Promise<Shortcut[]> {
   const found = (await shortcutsOf(cli)).map((s) => {
-    const path = gamePath(s.details.strShortcutLaunchOptions);
+    const path = currentPath(s.appid, s.details.strShortcutLaunchOptions, moved);
     const name = window.appStore?.GetAppOverviewByAppID(s.appid)?.display_name ?? "";
     return path ? { appid: s.appid, name, path } : undefined;
   });
@@ -109,7 +122,7 @@ export async function armcadeGame(cli: string, appid: number): Promise<Shortcut 
   const app = window.appStore?.GetAppOverviewByAppID(appid);
   if (!app || app.app_type !== SHORTCUT) return undefined;
   const d = await details(appid);
-  const path = unquoted(d.strShortcutExe) === cli ? gamePath(d.strShortcutLaunchOptions) : undefined;
+  const path = unquoted(d.strShortcutExe) === cli ? currentPath(appid, d.strShortcutLaunchOptions, moved) : undefined;
   return path ? { appid, name: app.display_name, path } : undefined;
 }
 
@@ -133,6 +146,7 @@ export function addShortcut(cli: string, name: string, path: string): Promise<nu
 export async function repoint(appid: number, path: string): Promise<void> {
   const options = (await details(appid)).strShortcutLaunchOptions;
   SteamClient.Apps.SetAppLaunchOptions(appid, repointed(options, path) ?? launchOptions(path));
+  moved.set(appid, path);
 }
 
 // The system a shortcut boots the BIOS of (`run --bios <system>`), or undefined.

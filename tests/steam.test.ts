@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { biosSystem, gameId, gamePath, launchOptions, present, repointed } from "../src/steam.ts";
+import { biosSystem, currentPath, gameId, gamePath, launchOptions, present, repointed } from "../src/steam.ts";
 
 const armada = "/usr/libexec/armada/armada-game-launch %command% ";
 
@@ -55,4 +55,13 @@ test("a shortcut just removed is not given, even while Steam still lists it", ()
     [2],
   );
   assert.equal(present(shortcuts, new Set()).length, 2);
+});
+
+test("a moved game is at its new path at once, and Steam's own answer takes over when it agrees", () => {
+  const moved = new Map([[7, "/b/new.iso"]]);
+  assert.equal(currentPath(7, armada + launchOptions("/a/old.iso"), moved), "/b/new.iso");
+  assert.equal(currentPath(8, launchOptions("/a/other.iso"), moved), "/a/other.iso");
+  assert.equal(currentPath(7, launchOptions("/b/new.iso"), moved), "/b/new.iso");
+  assert.equal(moved.has(7), false);
+  assert.equal(currentPath(7, "run --bios ps2", new Map([[7, "/b/new.iso"]])), undefined);
 });
