@@ -17,13 +17,16 @@ import {
   useParams,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { FaGamepad, FaSlidersH } from "react-icons/fa";
 import { applyArtwork, Match, searchArtwork } from "./artwork";
 import * as cli from "./cli";
 import type { CliError, Emulator, GameDetail, Root } from "./cli";
 import { EmulatorSettings } from "./EmulatorSettings";
+import { Cover, PlatformIcon, State } from "./icons";
 import { errorText, language, nameOf, t } from "./i18n";
 import { installDir, rootOf } from "./install";
+import { trail } from "./places";
 import { withProgress } from "./jobs";
 import { deleteGame, forgetLibrary, removeGames } from "./library";
 import { sizeText } from "./size";
@@ -31,6 +34,9 @@ import { createStore } from "./store";
 import { useStore } from "./useStore";
 import { platformRoute } from "./navigation";
 import { armcadeGame, canHide, isHidden, launch, repoint, setHidden, Shortcut } from "./steam";
+
+// The cover's width on the game's page.
+const COVER = 150;
 
 // The game being moved, kept outside the page so its progress and cancel are found again on coming back.
 const moveInProgress = createStore<{ appid: number; root: string; progress: number; job: string } | undefined>(
@@ -198,28 +204,92 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
       />,
     );
 
+  const problems = readable ? game.problems : [game];
+  const emulator = readable ? emulators.find((e) => e.id === game.emulator) : undefined;
+  const facts = readable
+    ? [nameOf("system", game.system), sizeText(game.size), ...(emulator ? [emulator.name] : [])].join(" · ")
+    : undefined;
+  // Where the game is, from its disk down: its whole path says little more, and does not fit.
+  const where = trail(
+    shortcut.path,
+    roots.map((r) => ({ kind: "internal" as const, name: r.name, path: r.path })),
+    t("import.internal"),
+  );
+  const small: CSSProperties = { fontSize: "0.85em", opacity: 0.7 };
+  const oneLine: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+  // A game without a cover gets a tile of the same size, with its platform's icon.
+  const tile = (
+    <div
+      style={{
+        width: `${COVER}px`,
+        height: `${1.5 * COVER}px`,
+        borderRadius: "3px",
+        background: "rgba(255, 255, 255, 0.06)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: "3em",
+        opacity: 0.6,
+      }}
+    >
+      {readable ? <PlatformIcon system={game.system} /> : <FaGamepad />}
+    </div>
+  );
+
   return (
     <>
-      <DialogControlsSection>
+      <div style={{ display: "flex", gap: "24px", alignItems: "flex-start", marginBottom: "16px" }}>
+        <div style={{ flexShrink: 0, boxShadow: "0 4px 16px rgba(0, 0, 0, 0.5)" }}>
+          <Cover appid={shortcut.appid} width={COVER} fallback={tile} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
+          <div style={{ fontSize: "1.5em", fontWeight: "bold", lineHeight: 1.2 }}>{shortcut.name}</div>
+          {facts && <div>{facts}</div>}
+          {readable && game.identity && <div style={small}>{game.identity}</div>}
+          <div style={{ ...small, ...oneLine }}>{where}</div>
+          <div style={{ margin: "6px 0" }}>
+            {problems.length === 0 ? (
+              <State tone="ok">{t("import.ready")}</State>
+            ) : (
+              problems.map((p) => (
+                <State key={p.code} tone="warn">
+                  <span style={{ whiteSpace: "normal" }}>{errorText(p, names)}</span>
+                </State>
+              ))
+            )}
+          </div>
+          <Focusable flow-children="horizontal" style={{ display: "flex", gap: "8px", marginTop: "auto" }}>
+            <DialogButton disabled={busy} onClick={() => launch(shortcut.appid)}>
+              {t("game.play")}
+            </DialogButton>
+            <DialogButton onClick={() => showModal(<ArtworkModal shortcut={shortcut} />)}>
+              {t("game.artwork")}
+            </DialogButton>
+          </Focusable>
+        </div>
+      </div>
+      {readable && problems.length > 0 && (
         <Field
           focusable
-          label={readable ? nameOf("system", game.system) : undefined}
-          description={[
-            <div key="path">{shortcut.path}</div>,
-            ...(readable ? game.extras.map((x) => <div key={x}>{t("game.extra", { file: base(x) })}</div>) : []),
-          ]}
+          label={t("game.fix")}
+          description={nameOf("system", game.system)}
+          onActivate={() => Navigation.Navigate(platformRoute(game.system))}
         />
-        {(readable ? game.problems : [game]).map((p) => (
-          <Field
-            key={p.code}
-            focusable
-            description={errorText(p, names)}
-            onActivate={readable ? () => Navigation.Navigate(platformRoute(game.system)) : undefined}
-          />
-        ))}
-        {error && <Field focusable description={errorText(error, names)} />}
-        {unplugged && <Field focusable description={t("game.delete_unplugged")} />}
-        {extrasStay && <Field focusable description={t("game.extras_stay")} />}
+      )}
+      {error && <Field focusable description={errorText(error, names)} />}
+      {unplugged && <Field focusable description={t("game.delete_unplugged")} />}
+      {extrasStay && <Field focusable description={t("game.extras_stay")} />}
+      {readable && game.extras.length > 0 && (
+        <Field
+          focusable
+          label={t("game.extras")}
+          description={game.extras.map((x) => (
+            <div key={x}>{base(x)}</div>
+          ))}
+        />
+      )}
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("game.files")}</DialogControlsSectionHeader>
         {moving && (
           <>
             <ProgressBarWithInfo
@@ -243,25 +313,24 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
             onChange={(option) => move(elsewhere.find((r) => r.path === option.data)!)}
           />
         )}
-        <Focusable style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <DialogButton disabled={busy} onClick={() => launch(shortcut.appid)}>
-            {t("game.play")}
-          </DialogButton>
-          <DialogButton onClick={() => showModal(<ArtworkModal shortcut={shortcut} />)}>
-            {t("game.artwork")}
-          </DialogButton>
-          <DialogButton disabled={busy} onClick={remove}>
-            {t("game.remove")}
-          </DialogButton>
-          {readable && (
+        {readable && (
+          <Field label={t("game.delete")} description={t("game.delete_help", { size: sizeText(game.size) })}>
             <DialogButton disabled={busy} onClick={erase}>
               {t("game.delete")}
             </DialogButton>
-          )}
-        </Focusable>
+          </Field>
+        )}
+      </DialogControlsSection>
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("game.library")}</DialogControlsSectionHeader>
         {canHide() && (
           <ToggleField label={t("games.hide")} description={t("games.hide_help")} checked={hidden} onChange={hide} />
         )}
+        <Field label={t("game.remove")} description={t("game.remove_help")}>
+          <DialogButton disabled={busy} onClick={remove}>
+            {t("game.remove")}
+          </DialogButton>
+        </Field>
       </DialogControlsSection>
     </>
   );

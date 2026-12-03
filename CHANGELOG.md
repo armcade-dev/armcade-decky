@@ -41,7 +41,8 @@ All notable changes to this project are documented here. The format follows
   chosen when it is not. Importing, a folder shows its games, to tick some or take them all.
 - Emulators: installed and available; builds to install, update and remove, system files, settings, the PS2's
   BIOS menu.
-- Game page: problems, play, change artwork, hide in Steam, remove, emulator and settings of its own.
+- Game page: the game's cover with its platform, size, emulator, where it is and whether it is ready to play; play,
+  change artwork, move, delete, hide in Steam, remove, emulator and settings of its own.
 - RetroAchievements: one sign-in for every emulator.
 - Settings: device, about, log, remove Armcade.
 - Icons and states on rows: the console (RetroArch's XMB monochrome icons), the emulator (its own icon, read from
