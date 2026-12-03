@@ -9,6 +9,13 @@ export const ui: Record<UiKey, string> = {
   "nav.games": "Juegos",
   "status.device": "Dispositivo",
   "status.refresh": "Comprobar de nuevo",
+  "receive.title": "Recibir juegos por la red",
+  "receive.start": "Empezar a recibir",
+  "receive.open": "Abre esta dirección en un móvil o un PC de la misma red",
+  "receive.warning":
+    "HTTP sin cifrar: úsalo solo en tu red de casa. Mantén el dispositivo despierto mientras envías: no puede evitar dormirse por sí solo.",
+  "receive.pin": "PIN",
+  "receive.stop": "Dejar de recibir",
   "import.title": "Importar juegos",
   "import.pick": "Elegir carpeta",
   "import.scanning": "Buscando juegos en {dir}",
@@ -252,6 +259,7 @@ export const names: Record<string, string> = {
 export const errors: Record<ErrorCode, string> = {
   usage: "Orden no válida: {detail}",
   not_found: "No se encuentra: {id}",
+  no_network: "Sin dirección de red: ¿está activado el Wi-Fi?",
   game_missing: "No se encuentra el juego: {path}. ¿Está conectada su tarjeta o disco?",
   game_unknown: "No es un juego de ninguna plataforma compatible: {path}",
   disc_key_missing: "Este disco está cifrado: pon su clave (.dkey o .key, con el mismo nombre) junto a él",

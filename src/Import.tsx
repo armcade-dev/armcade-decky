@@ -340,7 +340,7 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
   }
 }
 
-function rootLabel(root: Root): string {
+export function rootLabel(root: Root): string {
   return `${root.name || t("import.internal")} · ${t("import.free", { size: sizeText(root.free) })}`;
 }
 

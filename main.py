@@ -2,10 +2,13 @@ import asyncio
 import os
 import platform
 import pwd
+import shutil
 
 import decky
 
 import armcade_cli
+import receive
+import receive_page
 
 
 def _flag(name: str, value: str | None) -> list[str]:
@@ -19,6 +22,7 @@ class Plugin:
     async def _main(self):
         self.ready = asyncio.Event()
         self.jobs = armcade_cli.Jobs()
+        self.receiver: receive.Receiver | None = None
         self.binary = armcade_cli.stable_path(decky.DECKY_USER_HOME)
         self.env = armcade_cli.environment(dict(os.environ), decky.DECKY_USER_HOME, os.getuid())
         try:
@@ -187,6 +191,45 @@ class Plugin:
         """Deletes armcade's data; the frontend removes its shortcuts first."""
         return await self._cli("self", "uninstall", "--yes")
 
+    async def receive_start(self, root: str) -> dict:
+        """Starts receiving games into root (a path of `roots`): the URL a phone or a PC opens. One server at a time;
+        it stops with receive_stop or when the plugin unloads."""
+        await self.receive_stop()
+        host = receive.lan_address()
+        if host is None:
+            return armcade_cli.error("no_network", {}, "no network address: is Wi-Fi on?")
+
+        async def move(path: str, dest: str) -> dict:
+            return await self.jobs.in_turn(None, lambda: self._cli("games", "move", path, dest))
+
+        async def on_done(session_dir: str) -> dict:
+            result = await receive.receive_games(session_dir, root, self._cli, move)
+            for game in result["added"]:
+                await decky.emit("receive_added", game)  # the frontend adds its shortcut
+            return result
+
+        def on_pin(pin: str):
+            asyncio.ensure_future(decky.emit("receive_pin", pin))  # too many wrong PINs: the screen shows the new one
+
+        self.receiver = receive.Receiver(
+            os.path.join(root, "ROMs", ".incoming"),
+            lambda: shutil.disk_usage(root).free,
+            receive_page.PAGE,
+            on_done,
+            on_pin,
+        )
+        try:
+            port = await self.receiver.start("0.0.0.0", receive.PORT)
+        except OSError:  # taken: any free port, the screen shows it
+            port = await self.receiver.start("0.0.0.0", 0)
+        return {"ok": True, "data": {"url": f"http://{host}:{port}/", "pin": self.receiver.pin}}
+
+    async def receive_stop(self) -> None:
+        if self.receiver:
+            await self.receiver.stop()
+            self.receiver = None
+
     async def _unload(self):
         # A copy or a move left running would end with no frontend to add or repoint its shortcut.
         self.jobs.cancel_all()
+        await self.receive_stop()
