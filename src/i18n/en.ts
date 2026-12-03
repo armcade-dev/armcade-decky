@@ -129,7 +129,6 @@ export const ui = {
   "game.system_emulator": "The platform's",
   "game.this": "This game: {name}",
   "game.title": "Game",
-  "game.settings": "Settings",
   "games.title": "Games",
   "games.none": 'No games yet: add some with "Add games"',
   "ra.help": "Sign in once: Armcade signs in every emulator that supports it (ARMSX2, PPSSPP).",

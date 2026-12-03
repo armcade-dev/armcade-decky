@@ -8,20 +8,18 @@ import {
   Focusable,
   ModalRoot,
   ProgressBarWithInfo,
-  SidebarNavigation,
-  SidebarNavigationPage,
   Navigation,
   showModal,
   SteamSpinner,
   ToggleField,
-  useParams,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
-import { FaGamepad, FaSlidersH } from "react-icons/fa";
+import { FaGamepad } from "react-icons/fa";
 import { applyArtwork, Match, searchArtwork } from "./artwork";
 import * as cli from "./cli";
 import type { CliError, Emulator, GameDetail, Root } from "./cli";
+import { SubPage } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { Cover, PlatformIcon, State } from "./icons";
 import { errorText, language, nameOf, t } from "./i18n";
@@ -71,8 +69,7 @@ function base(path: string): string {
 
 // One game: what it runs with, what stops it, its own settings. Opened from the Games list and the quick access
 // panel while it runs.
-export function GamePage() {
-  const appid = Number(useParams<{ appid: string }>().appid);
+export function GamePage({ appid }: { appid: number }) {
   const [state, setState] = useState<State | CliError | undefined>();
   const [error, setError] = useState<CliError | undefined>();
   const refresh = async (path?: string) => setState(await load(appid, path));
@@ -80,23 +77,19 @@ export function GamePage() {
     refresh();
   }, [appid]);
 
-  // Laid out as the main page, so margins and scrolling are Steam's own.
-  let pages: SidebarNavigationPage[];
-  if (state === undefined || "code" in state) {
-    const content = state === undefined ? <SteamSpinner /> : <Field focusable description={errorText(state)} />;
-    pages = [{ title: t("game.title"), content }];
-  } else {
-    const props = { state, error, setError, refresh };
-    pages = [
-      { title: t("game.title"), icon: <FaGamepad />, content: <Overview {...props} /> },
-      { title: t("game.settings"), icon: <FaSlidersH />, content: <GameSettings {...props} /> },
-    ];
-  }
-  const title = state && !("code" in state) ? state.shortcut.name : "Armcade";
+  const title = state && !("code" in state) ? state.shortcut.name : t("game.title");
+  const props = { error, setError, refresh };
   return (
-    <div style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
-      <SidebarNavigation title={title} showTitle pages={pages} />
-    </div>
+    <SubPage title={title}>
+      {state === undefined && <SteamSpinner />}
+      {state && "code" in state && <Field focusable description={errorText(state)} />}
+      {state && !("code" in state) && (
+        <>
+          <Overview state={state} {...props} />
+          <GameSettings state={state} {...props} />
+        </>
+      )}
+    </SubPage>
   );
 }
 
@@ -251,8 +244,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
           <Cover appid={shortcut.appid} width={COVER} fallback={tile} />
         </div>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
-          <div style={{ fontSize: "1.5em", fontWeight: "bold", lineHeight: 1.2 }}>{shortcut.name}</div>
-          {facts && <div>{facts}</div>}
+          {facts && <div style={{ fontSize: "1.15em" }}>{facts}</div>}
           {readable && game.identity && <div style={small}>{game.identity}</div>}
           <div style={{ ...small, ...oneLine }}>{where}</div>
           <div style={{ margin: "6px 0" }}>
@@ -348,13 +340,11 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
   );
 }
 
-function GameSettings({ state, error, setError, refresh }: DetailProps) {
+function GameSettings({ state, setError, refresh }: DetailProps) {
   const { game, emulators } = state;
-  if ("code" in game) return <Field focusable description={errorText(game)} />;
-  const names = Object.fromEntries(emulators.map((e) => [e.id, e.name]));
+  if ("code" in game) return null; // the page says above why it cannot be read
   return (
     <>
-      {error && <Field focusable description={errorText(error, names)} />}
       <EmulatorChoice game={game} emulators={emulators} setError={setError} refresh={refresh} />
       {emulatorOf(game, emulators)?.installed && (
         <EmulatorSettings

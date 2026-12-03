@@ -130,7 +130,6 @@ export const ui: Record<UiKey, string> = {
   "game.system_emulator": "El de la plataforma",
   "game.this": "Este juego: {name}",
   "game.title": "Juego",
-  "game.settings": "Ajustes",
   "games.title": "Juegos",
   "games.none": "Aún no hay juegos: añádelos con «Añadir juegos»",
   "ra.help": "Inicia sesión una vez: Armcade la abre en cada emulador compatible (ARMSX2, PPSSPP).",
