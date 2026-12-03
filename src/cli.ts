@@ -41,7 +41,9 @@ export type ErrorCode =
   | "cli_failed"
   | "api_mismatch"
   | "no_network"
-  | "pairing_not_found";
+  | "pairing_not_found"
+  | "volume_busy"
+  | "volume_failed";
 
 export type Params = Record<string, unknown>;
 
@@ -214,6 +216,32 @@ export interface Root {
   free: number;
 }
 export const roots = callable<[], Root[]>("roots");
+
+// A file system on a removable disk (a card, a USB disk). Not mounted, it has no path nor free space.
+export interface Volume {
+  device: string;
+  disk: string;
+  name: string;
+  fstype: string;
+  size: number;
+  usb: boolean;
+  path: string | null;
+  free: number | null;
+  writable: boolean;
+}
+export const volumes = callable<[], Volume[]>("volumes");
+// Mounts a volume, a USB disk read-only: the volume with its path.
+export const volumeMount = callable<[device: string], Envelope<Volume>>("volume_mount");
+// Unmounts a volume and powers a USB disk off, so it can be unplugged.
+export const volumeEject = callable<[device: string], Envelope<Record<string, never>>>("volume_eject");
+
+// A folder as the picker shows it: folders first, files only when asked for.
+export interface Folder {
+  path: string;
+  parent: string | null;
+  entries: { name: string; path: string; dir: boolean }[];
+}
+export const browse = callable<[path: string, files: boolean], Envelope<Folder>>("browse");
 // Receiving games over the network into root: the URL a phone or a PC opens, and the token its QR code carries;
 // stopped with receiveStop.
 export const receiveStart = callable<[root: string], Envelope<{ url: string; token: string }>>("receive_start");

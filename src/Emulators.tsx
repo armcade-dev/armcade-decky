@@ -1,4 +1,3 @@
-import { openFilePicker } from "@decky/api";
 import {
   ConfirmModal,
   DialogButton,
@@ -20,6 +19,7 @@ import { iconOf, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, fileHelp, nameOf, t } from "./i18n";
 import { emulatorRoute, platformRoute } from "./navigation";
+import { pickPath } from "./Picker";
 import { openBios } from "./steam";
 import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
 
@@ -187,7 +187,7 @@ export function EmulatorPage() {
   const addFile = async (file: SystemFile, folder: boolean) => {
     let path: string;
     try {
-      path = (await openFilePicker(folder ? 1 : 0, "/run/media", !folder, true)).realpath;
+      path = await pickPath(folder ? "folder" : "file");
     } catch {
       return; // closed without a choice
     }

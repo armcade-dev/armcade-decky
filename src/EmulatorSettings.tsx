@@ -1,4 +1,3 @@
-import { openFilePicker } from "@decky/api";
 import {
   DialogButton,
   DialogControlsSection,
@@ -11,6 +10,7 @@ import {
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { CliError, Emulator, SettingSpec } from "./cli";
+import { pickPath } from "./Picker";
 import { errorText, nameOf, optionLabel, settingHelp, settingLabel, t } from "./i18n";
 
 // `controller` is set by the CLI on install; showing it comes in a later phase (ux.md, "Out for now").
@@ -127,7 +127,7 @@ function unsetLabel(spec: SettingSpec, game: boolean): string {
 async function pickDir(spec: SettingSpec, change: (spec: SettingSpec, value: string) => Promise<void>) {
   let path: string;
   try {
-    path = (await openFilePicker(1 /* FileSelectionType.FOLDER */, spec.value || "/run/media", false, true)).realpath;
+    path = await pickPath("folder", spec.value || undefined);
   } catch {
     return; // closed without a folder
   }
