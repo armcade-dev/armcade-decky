@@ -77,3 +77,26 @@ export function State({ tone, children }: { tone: Tone; children?: ReactNode }) 
     </span>
   );
 }
+
+// Armcade's mark in the text's colour and size: the brand's small variant (site/brand), made for icon sizes.
+export function ArmcadeIcon() {
+  return (
+    <svg viewBox="0 0 64 64" width="1em" height="1em" role="img" aria-label="Armcade">
+      <path
+        d="M8 56 L32 10 L56 56"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="11"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <polygon
+        points="26,38 26,56 42,47"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
