@@ -25,7 +25,7 @@ import { EmulatorSettings } from "./EmulatorSettings";
 import { errorText, language, nameOf, t } from "./i18n";
 import { installDir, rootOf } from "./install";
 import { withProgress } from "./jobs";
-import { deleteGame, forgetLibrary } from "./library";
+import { deleteGame, forgetLibrary, removeGames } from "./library";
 import { sizeText } from "./size";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -120,8 +120,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
         strOKButtonText={t("review.remove")}
         bDestructiveWarning
         onOK={() => {
-          SteamClient.Apps.RemoveShortcut(shortcut.appid);
-          forgetLibrary();
+          removeGames([shortcut.appid]);
           Navigation.NavigateBack();
         }}
       />,

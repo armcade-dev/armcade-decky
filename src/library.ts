@@ -2,8 +2,14 @@ import { useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { CliError } from "./cli";
 import type { Library } from "./filter";
-import { armcadeShortcuts, isHidden } from "./steam";
+import { armcadeShortcuts, isHidden, removeShortcuts } from "./steam";
 import type { Shortcut } from "./steam";
+
+// Takes games out of the library: their Steam entries go, and the library is read again.
+export function removeGames(appids: number[]) {
+  removeShortcuts(appids);
+  forgetLibrary();
+}
 
 // Deletes a game's files, then its Steam entry; the entry stays when the files could not be deleted. A game on a
 // disk that is not connected is not touched: the CLI would find no file and only its entry would go.
@@ -11,8 +17,7 @@ export async function deleteGame(shortcut: Shortcut): Promise<CliError | "unplug
   if (shortcut.path in (await cli.absentMounts([shortcut.path]))) return "unplugged";
   const removed = await cli.gamesRemove(shortcut.path);
   if (!removed.ok) return removed.error;
-  SteamClient.Apps.RemoveShortcut(shortcut.appid);
-  forgetLibrary();
+  removeGames([shortcut.appid]);
   return undefined;
 }
 

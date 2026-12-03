@@ -74,6 +74,23 @@ export interface Shortcut {
   path: string;
 }
 
+// App IDs of the game shortcuts removed since the plugin loaded: an app ID is not given to another shortcut.
+const removed = new Set<number>();
+
+// The shortcuts that are still there: Steam goes on listing one for a moment after it is asked to remove it, so
+// the ones removed here are left out by their app ID rather than by waiting for Steam.
+export function present(shortcuts: Shortcut[], gone: Set<number>): Shortcut[] {
+  return shortcuts.filter((s) => !gone.has(s.appid));
+}
+
+// Removes games' shortcuts: from then on armcadeShortcuts does not give them.
+export function removeShortcuts(appids: number[]) {
+  for (const appid of appids) {
+    removed.add(appid);
+    SteamClient.Apps.RemoveShortcut(appid);
+  }
+}
+
 // The shortcuts whose exe is Armcade's CLI, with the game path each runs.
 export async function armcadeShortcuts(cli: string): Promise<Shortcut[]> {
   const found = (await shortcutsOf(cli)).map((s) => {
@@ -81,7 +98,10 @@ export async function armcadeShortcuts(cli: string): Promise<Shortcut[]> {
     const name = window.appStore?.GetAppOverviewByAppID(s.appid)?.display_name ?? "";
     return path ? { appid: s.appid, name, path } : undefined;
   });
-  return found.filter((s): s is Shortcut => s !== undefined);
+  return present(
+    found.filter((s): s is Shortcut => s !== undefined),
+    removed,
+  );
 }
 
 // The Armcade game a shortcut runs, or undefined when the app is not one of Armcade's game shortcuts.
