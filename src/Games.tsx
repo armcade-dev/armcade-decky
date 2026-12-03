@@ -157,6 +157,16 @@ export function GamesPage() {
     return () => seen.disconnect();
   });
 
+  // The row in focus goes away with its tab, and Steam would send the focus off to the sidebar: after a move with
+  // the bumpers the new tab's first game takes it.
+  const list = useRef<HTMLDivElement>(null);
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    list.current?.querySelector<HTMLElement>("[tabindex]")?.focus();
+  }, [filter.system]);
+
   const add = () => Navigation.Navigate(ADD_ROUTE);
   const addButton = (
     <DialogButton style={{ ...auto, display: "flex", alignItems: "center", gap: "8px" }} onClick={add}>
@@ -198,7 +208,11 @@ export function GamesPage() {
     const by = { [GamepadButton.BUMPER_LEFT]: -1, [GamepadButton.BUMPER_RIGHT]: 1 }[e.detail.button as number];
     if (!by) return;
     const at = tabs.findIndex((tab) => tab.system === system) + by;
-    if (at >= 0 && at < tabs.length) change({ system: tabs[at].system });
+    if (at < 0 || at >= tabs.length) return;
+    // From the search or a button the focus has no reason to move: they stay where they are.
+    // (The page is drawn in Steam's window, whose document is not this code's.)
+    refocus.current = !!list.current?.contains(list.current.ownerDocument.activeElement);
+    change({ system: tabs[at].system });
   };
 
   const hide = (list: LibraryGame[], hidden: boolean) => {
@@ -279,7 +293,7 @@ export function GamesPage() {
     </Focusable>
   );
   const content = (
-    <Focusable>
+    <div ref={list}>
       {games.length === 0 && <Field focusable description={t("games.no_match")} />}
       {shown.map((g) => {
         const { appid, name } = g.shortcut;
@@ -338,7 +352,7 @@ export function GamesPage() {
         );
       })}
       <div ref={end} style={{ height: "1px" }} />
-    </Focusable>
+    </div>
   );
   return (
     <Focusable
