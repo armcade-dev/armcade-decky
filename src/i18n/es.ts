@@ -214,6 +214,7 @@ export const ui: Record<UiKey, string> = {
   "filter.search": "Buscar",
   "platform.games": "Juegos: {count}",
   "platform.none": "Aún no hay plataformas: aparecen al importar sus juegos",
+  "platform.other_makers": "Otras",
   "platform.others": "Armcade también reconoce {systems}: aparecen aquí al importar sus juegos",
   "platform.emulator": "Emulador de {system}",
   "platform.emulator_help": "El predeterminado abre sus juegos; cada juego puede elegir otro en su página",

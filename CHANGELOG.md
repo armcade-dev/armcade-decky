@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows
   emulator. A game has its own menu on the Menu button or a long press. What is shown is kept when coming back from a game's page.
 - Games: each game shows the cover Steam has for it; its platform's icon when it has none.
 - Platforms: the ones with games, the emulator that runs each and what stops them, installing another.
+- Platforms are listed by maker, kind and year everywhere (Platforms, the Games tabs): the makers by name, each
+  with its home consoles, then its handhelds, oldest first. The Platforms page has a section per maker.
 - Import: pick a folder, choose games (each with its size), one Steam shortcut each, artwork from PlayMatch in the
   background, missing emulators installed. It follows the CLI's `games list --long`, then `games show`.
 - Import: copy the chosen games to internal storage or a disk (`<root>/ROMs/<system>`) before adding them, with

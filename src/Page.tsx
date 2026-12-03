@@ -1,5 +1,6 @@
 import { ReactRouter, SidebarNavigation, SidebarNavigationPage } from "@decky/ui";
-import { FaCog, FaGamepad, FaHdd, FaMicrochip, FaTrophy, FaTv } from "react-icons/fa";
+import { FaCog, FaGamepad, FaHdd, FaMicrochip, FaTrophy } from "react-icons/fa";
+import { BsJoystick } from "react-icons/bs";
 import { AddGamesPage, ReviewPage } from "./AddGames";
 import { EmulatorPage, EmulatorsPage } from "./Emulators";
 import { GamePage } from "./Game";
@@ -14,7 +15,7 @@ import { SettingsPage } from "./Settings";
 import { StoragePage } from "./Storage";
 
 const sections = (): SidebarNavigationPage[] => [
-  { title: t("nav.platforms"), icon: <FaTv />, route: PLATFORMS, content: <PlatformsPage /> },
+  { title: t("nav.platforms"), icon: <BsJoystick />, route: PLATFORMS, content: <PlatformsPage /> },
   { title: t("nav.emulators"), icon: <FaMicrochip />, route: EMULATORS, content: <EmulatorsPage /> },
   { title: t("nav.games"), icon: <FaGamepad />, route: GAMES, content: <GamesPage /> },
   { title: t("nav.storage"), icon: <FaHdd />, route: STORAGE, content: <StoragePage /> },

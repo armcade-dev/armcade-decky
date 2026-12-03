@@ -212,6 +212,7 @@ export const ui = {
   "filter.search": "Search",
   "platform.games": "Games: {count}",
   "platform.none": "No platforms yet: they appear when you import their games",
+  "platform.other_makers": "Others",
   "platform.others": "Armcade also knows {systems}: they appear here when you import their games",
   "platform.emulator": "Emulator for {system}",
   "platform.emulator_help": "The default one runs its games; a game can choose another on its page",

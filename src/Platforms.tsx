@@ -16,6 +16,7 @@ import { namesOf, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t } from "./i18n";
 import { platformCounts } from "./filter";
+import { byMaker, inPlatformOrder } from "./platformOrder";
 import { forgetLibrary, useLibrary } from "./library";
 import { emulatorRoute, openGamesOf, platformRoute } from "./navigation";
 
@@ -33,36 +34,44 @@ export function PlatformsPage() {
   if (failed || "code" in library || "code" in doctor) return <Field focusable description={errorText(failed!)} />;
 
   const names = namesOf(library.emulators);
-  const order = doctor.systems.map((s) => s.system);
+  const order = inPlatformOrder(doctor.systems.map((s) => s.system));
   const counts = platformCounts(library.games, order);
   const without = order.filter((s) => !counts.some(([system]) => system === s)).map((s) => nameOf("system", s));
+  const row = (system: string) => {
+    const count = counts.find(([s]) => s === system)![1];
+    const status = doctor.systems.find((s) => s.system === system);
+    const emulator = status?.emulator ? (names[status.emulator] ?? status.emulator) : t("system.no_emulator");
+    const problems = status?.problems ?? [];
+    return (
+      <Field
+        key={system}
+        focusable
+        icon={<PlatformIcon system={system} />}
+        label={nameOf("system", system)}
+        description={lines([
+          `${t("platform.games", { count })} · ${emulator}`,
+          ...problems.map((p) => errorText(p, names)),
+        ])}
+        onActivate={() => Navigation.Navigate(platformRoute(system))}
+      >
+        {problems.length === 0 ? (
+          <State tone="ok">{t("status.ready")}</State>
+        ) : (
+          <State tone="warn">{t("status.to_fix", { count: problems.length })}</State>
+        )}
+      </Field>
+    );
+  };
+  // One section per maker; the platforms of no known maker in a last one.
+  const makers = byMaker(counts.map(([system]) => system));
   return (
-    <DialogControlsSection>
-      <DialogControlsSectionHeader>{t("nav.platforms")}</DialogControlsSectionHeader>
-      {counts.map(([system, count]) => {
-        const status = doctor.systems.find((s) => s.system === system);
-        const emulator = status?.emulator ? (names[status.emulator] ?? status.emulator) : t("system.no_emulator");
-        const problems = status?.problems ?? [];
-        return (
-          <Field
-            key={system}
-            focusable
-            icon={<PlatformIcon system={system} />}
-            label={nameOf("system", system)}
-            description={lines([
-              `${t("platform.games", { count })} · ${emulator}`,
-              ...problems.map((p) => errorText(p, names)),
-            ])}
-            onActivate={() => Navigation.Navigate(platformRoute(system))}
-          >
-            {problems.length === 0 ? (
-              <State tone="ok">{t("status.ready")}</State>
-            ) : (
-              <State tone="warn">{t("status.to_fix", { count: problems.length })}</State>
-            )}
-          </Field>
-        );
-      })}
+    <>
+      {makers.map(([maker, systems]) => (
+        <DialogControlsSection key={maker ?? ""}>
+          <DialogControlsSectionHeader>{maker ?? t("platform.other_makers")}</DialogControlsSectionHeader>
+          {systems.map(row)}
+        </DialogControlsSection>
+      ))}
       {doctor.device.length > 0 && (
         <Field
           focusable
@@ -74,7 +83,7 @@ export function PlatformsPage() {
       {counts.length > 0 && without.length > 0 && (
         <Field focusable description={t("platform.others", { systems: without })} />
       )}
-    </DialogControlsSection>
+    </>
   );
 }
 

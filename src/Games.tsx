@@ -31,6 +31,7 @@ import { filtered, hasOwn, matches, platformCounts, problemsOf } from "./filter"
 import type { Filter, LibraryGame, Show } from "./filter";
 import { forgetLibrary, removeGames, useLibrary } from "./library";
 import { ADD_ROUTE, gameRoute, takeGamesOf } from "./navigation";
+import { inPlatformOrder } from "./platformOrder";
 import { canHide, setHidden } from "./steam";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -190,7 +191,7 @@ export function GamesPage() {
   }
 
   const names = namesOf(library.emulators);
-  const systems = [...new Set(library.emulators.flatMap((e) => e.systems))];
+  const systems = inPlatformOrder([...new Set(library.emulators.flatMap((e) => e.systems))]);
   const platforms = platformCounts(library.games, systems);
   // A tab whose last game went away is no tab: back to every game.
   const system = platforms.some(([s]) => s === filter.system) ? filter.system : undefined;
