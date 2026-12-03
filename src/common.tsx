@@ -1,3 +1,5 @@
+import { createStore } from "./store";
+import { useStore } from "./useStore";
 import { Field, ProgressBarWithInfo, SidebarNavigation } from "@decky/ui";
 import { ReactNode, useEffect, useState } from "react";
 import type { CliError, Envelope } from "./cli";
@@ -38,22 +40,29 @@ export interface Actions {
   runJob: (text: string, call: (job: string) => Promise<Envelope<unknown>>) => Promise<void>;
 }
 
-export function useActions(refresh: () => Promise<void>): Actions {
-  const [job, setJob] = useState<{ text: string; progress: number } | undefined>();
-  const [error, setError] = useState<CliError | undefined>();
+// The job and the last error of each page's actions, by the page's key: a job of minutes (an emulator's download, a
+// firmware install) goes on when its page is left, and the page finds it again, not offering to start another.
+const pageActions = createStore<Record<string, { job?: { text: string; progress: number }; error?: CliError }>>({});
+
+function setPageActions(key: string, change: { job?: { text: string; progress: number }; error?: CliError }) {
+  pageActions.set({ ...pageActions.get(), [key]: { ...pageActions.get()[key], ...change } });
+}
+
+export function useActions(key: string, refresh: () => Promise<void>): Actions {
+  const { job, error } = useStore(pageActions)[key] ?? {};
   const act = async (call: () => Promise<Envelope<unknown>>) => {
-    setError(undefined);
+    setPageActions(key, { error: undefined });
     const result = await call();
-    if (!result.ok) setError(result.error);
+    if (!result.ok) setPageActions(key, { error: result.error });
     await refresh();
   };
   const runJob = (text: string, call: (job: string) => Promise<Envelope<unknown>>) =>
     act(async () => {
-      setJob({ text, progress: 0 });
+      setPageActions(key, { job: { text, progress: 0 } });
       try {
-        return await withProgress(call, (progress) => setJob({ text, progress }));
+        return await withProgress(call, (progress) => setPageActions(key, { job: { text, progress } }));
       } finally {
-        setJob(undefined);
+        setPageActions(key, { job: undefined });
       }
     });
   return { job, error, busy: job !== undefined, act, runJob };
