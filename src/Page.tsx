@@ -44,15 +44,13 @@ function page(sub: Sub) {
 
 // Playing and browsing art stay in Steam's library: these pages manage what is behind it.
 export function ArmcadePage() {
-  // A page under a section takes the section's place and its route, so the sidebar keeps that section chosen;
-  // the sidebar shows the page whose route is the one open.
+  // A page under a section is drawn in the section's place. The section keeps its own route, which the page's
+  // starts with: for the sidebar it is still the same page, so it neither moves to another nor animates.
   // Without the hook (a Steam that changed it) the sections still work; the pages under them would not open.
   const path = useLocation?.().pathname ?? "";
   const under = subPage(path);
   const pages = sections().map((section) =>
-    under && section.route === under.section
-      ? { ...section, route: path, hideTitle: true, content: page(under.sub) }
-      : section,
+    under && section.route === under.section ? { ...section, hideTitle: true, content: page(under.sub) } : section,
   );
   return (
     <div style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
