@@ -181,8 +181,6 @@ export const ui = {
   "picker.empty": "Nothing to choose here",
   "games.to_fix": "To fix",
   "games.all": "All",
-  "games.previous": "Previous platform",
-  "games.next": "Next platform",
   "games.select": "Select several",
   "games.open": "Open",
   "games.menu": "Options",
