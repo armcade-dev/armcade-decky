@@ -213,8 +213,9 @@ export interface Root {
   free: number;
 }
 export const roots = callable<[], Root[]>("roots");
-// Receiving games over the network into root: the URL a phone or a PC opens; stopped with receiveStop.
-export const receiveStart = callable<[root: string], Envelope<{ url: string }>>("receive_start");
+// Receiving games over the network into root: the URL a phone or a PC opens and the PIN it asks for; stopped with
+// receiveStop.
+export const receiveStart = callable<[root: string], Envelope<{ url: string; pin: string }>>("receive_start");
 export const receiveStop = callable<[], void>("receive_stop");
 export const absentMounts = callable<[paths: string[]], Record<string, string>>("absent_mounts");
 

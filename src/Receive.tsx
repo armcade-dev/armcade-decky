@@ -30,6 +30,7 @@ export function ReceiveSection() {
   const [roots, setRoots] = useState<Root[]>([]);
   const [root, setRoot] = useState<string | undefined>();
   const [url, setUrl] = useState<string | undefined>();
+  const [pin, setPin] = useState("");
   const [error, setError] = useState<CliError | undefined>();
   const [added, setAdded] = useState<Received[]>([]);
 
@@ -51,7 +52,12 @@ export function ReceiveSection() {
       forgetLibrary();
       setAdded((list) => [...list, game]);
     });
-    return () => removeEventListener("receive_added", listener);
+    // Too many wrong PINs: the server changed it.
+    const pinListener = addEventListener<[string]>("receive_pin", setPin);
+    return () => {
+      removeEventListener("receive_added", listener);
+      removeEventListener("receive_pin", pinListener);
+    };
   }, [url]);
 
   const start = async () => {
@@ -60,6 +66,7 @@ export function ReceiveSection() {
     const result = await cli.receiveStart(root);
     if (!result.ok) return setError(result.error);
     setAdded([]);
+    setPin(result.data.pin);
     setUrl(result.data.url);
   };
   const stop = async () => {
@@ -87,8 +94,12 @@ export function ReceiveSection() {
       {url && (
         <>
           <Field focusable label={t("receive.open")} description={url} />
+          <Field focusable label={t("receive.pin")}>
+            <span style={{ fontSize: "2em", letterSpacing: "0.2em", fontFamily: "monospace" }}>{pin}</span>
+          </Field>
           <div style={{ display: "flex", justifyContent: "center", padding: "8px" }}>
-            <img src={qrImage(url)} alt={url} />
+            {/* The QR code carries the PIN in the fragment: a phone signs in without typing it. */}
+            <img src={qrImage(`${url}#pin=${pin}`)} alt={url} />
           </div>
           <Field focusable description={t("receive.warning")} />
           {added.map((game) => (

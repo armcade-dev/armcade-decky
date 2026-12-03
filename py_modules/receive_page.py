@@ -25,6 +25,10 @@ PAGE = r"""<!doctype html>
 </head>
 <body>
 <h1>Armcade</h1>
+<form id="login"><p id="ask"></p>
+  <p><input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" size="8">
+     <button id="enter" type="submit"></button></p><p id="wrong" class="bad"></p></form>
+<div id="main" hidden>
 <p id="free" class="muted"></p>
 <div id="drop">
   <p id="hint"></p>
@@ -34,6 +38,7 @@ PAGE = r"""<!doctype html>
 <p><button id="send" type="button" disabled></button> <button id="retry" type="button" hidden></button></p>
 <div id="list"></div>
 <div id="result"></div>
+</div>
 <p class="muted" id="plain"></p>
 <script>
 const lang = navigator.language || "en";
@@ -42,13 +47,15 @@ const T = lang.startsWith("es") ? {
   files: "Elegir ficheros", folder: "Elegir carpeta", send: "Enviar", retry: "Reintentar los fallidos",
   free: (n) => `Espacio libre en el dispositivo: ${size(n)}`, full: (a, b) => `No cabe: ${size(a)} para ${size(b)} libres.`,
   sending: "Enviando…", adding: "Añadiendo los juegos…", added: "Añadidos:", skipped: "No añadidos:",
-  failed: "falló", plain: "Conexión sin cifrar (HTTP): úsala solo en tu red de casa. Mantén el dispositivo despierto mientras envías.",
+  failed: "falló", ask: "Escribe el PIN que muestra el dispositivo.", enter: "Entrar",
+  wrong: (n) => n ? `PIN incorrecto: ${n} intentos más.` : "PIN incorrecto: el dispositivo muestra uno nuevo.", plain: "Conexión sin cifrar (HTTP): úsala solo en tu red de casa. Mantén el dispositivo despierto mientras envías.",
 } : {
   hint: "Drop games here: files or folders (a PS3 game is its folder).",
   files: "Choose files", folder: "Choose a folder", send: "Send", retry: "Retry the failed ones",
   free: (n) => `Free space on the device: ${size(n)}`, full: (a, b) => `It does not fit: ${size(a)} for ${size(b)} free.`,
   sending: "Sending…", adding: "Adding the games…", added: "Added:", skipped: "Not added:",
-  failed: "failed", plain: "Plain HTTP: use it on your home network only. Keep the device awake while sending.",
+  failed: "failed", ask: "Enter the PIN the device shows.", enter: "Enter",
+  wrong: (n) => n ? `Wrong PIN: ${n} more tries.` : "Wrong PIN: the device shows a new one.", plain: "Plain HTTP: use it on your home network only. Keep the device awake while sending.",
 };
 const $ = (id) => document.getElementById(id);
 function size(n) {
@@ -63,9 +70,21 @@ let queue = []; // {file, path, row, state}
 
 $("hint").textContent = T.hint; $("pick-files").textContent = T.files; $("pick-folder").textContent = T.folder;
 $("send").textContent = T.send; $("retry").textContent = T.retry; $("plain").textContent = T.plain;
+$("ask").textContent = T.ask; $("enter").textContent = T.enter;
 $("pick-files").onclick = () => $("files").click();
 $("pick-folder").onclick = () => $("folder").click();
-fetch("info").then((r) => r.json()).then((i) => { $("free").textContent = T.free(i.free); });
+
+// The PIN, typed, or from the QR code's #pin= (a fragment: never sent to the server, nor kept in history).
+async function signIn(pin) {
+  const r = await fetch("pin", { method: "POST", body: pin });
+  if (r.status !== 200) { $("wrong").textContent = T.wrong((await r.json()).left); $("pin").value = ""; return; }
+  $("login").hidden = true; $("main").hidden = false;
+  fetch("info").then((r) => r.json()).then((i) => { $("free").textContent = T.free(i.free); });
+}
+$("login").onsubmit = (e) => { e.preventDefault(); signIn($("pin").value.trim()); };
+const fromQR = new URLSearchParams(location.hash.slice(1)).get("pin");
+history.replaceState(null, "", location.pathname);
+if (fromQR) signIn(fromQR);
 
 function hidden(path) { return path.split("/").some((part) => part.startsWith(".")); }
 function add(file, path) {

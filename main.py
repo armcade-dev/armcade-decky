@@ -208,11 +208,21 @@ class Plugin:
                 await decky.emit("receive_added", game)  # the frontend adds its shortcut
             return result
 
+        def on_pin(pin: str):
+            asyncio.ensure_future(decky.emit("receive_pin", pin))  # too many wrong PINs: the screen shows the new one
+
         self.receiver = receive.Receiver(
-            os.path.join(root, "ROMs", ".incoming"), lambda: shutil.disk_usage(root).free, receive_page.PAGE, on_done
+            os.path.join(root, "ROMs", ".incoming"),
+            lambda: shutil.disk_usage(root).free,
+            receive_page.PAGE,
+            on_done,
+            on_pin,
         )
-        port = await self.receiver.start("0.0.0.0", 0)
-        return {"ok": True, "data": {"url": f"http://{host}:{port}/{self.receiver.token}/"}}
+        try:
+            port = await self.receiver.start("0.0.0.0", receive.PORT)
+        except OSError:  # taken: any free port, the screen shows it
+            port = await self.receiver.start("0.0.0.0", 0)
+        return {"ok": True, "data": {"url": f"http://{host}:{port}/", "pin": self.receiver.pin}}
 
     async def receive_stop(self) -> None:
         if self.receiver:

@@ -13,6 +13,7 @@ export const ui = {
   "receive.open": "Open this address on a phone or a PC on the same network",
   "receive.warning":
     "Plain HTTP: use it on your home network only. Keep the device awake while sending: it cannot hold sleep off by itself.",
+  "receive.pin": "PIN",
   "receive.stop": "Stop receiving",
   "import.title": "Import games",
   "import.pick": "Choose a folder",

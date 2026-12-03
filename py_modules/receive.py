@@ -1,5 +1,5 @@
-"""Receives games over the local network: a small HTTP server, alive while the "Receive games" screen is open, that
-serves a drag-and-drop page and streams each uploaded file into a hidden session folder under the root's ROMs.
+"""Receives games over the local network: a small HTTP server, alive while the "Receive games" screen is open and
+guarded by a 6-digit PIN shown there, that serves a drag-and-drop page and streams each uploaded file into a hidden session folder under the root's ROMs.
 Standard library only, so nothing depends on what Decky's Python bundles."""
 
 import asyncio
@@ -12,6 +12,7 @@ import socket
 from typing import Awaitable, Callable
 from urllib.parse import unquote
 
+PORT = 8765  # fixed, so the address is the same every time and easy to type; any free one when taken
 CHUNK = 1 << 20
 MAX_HEAD = 16 << 10  # request line and headers; a browser's are a few hundred bytes
 SESSION = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
@@ -39,9 +40,17 @@ def lan_address() -> str | None:
             return None
 
 
+ATTEMPTS = 5  # wrong PINs before it changes: a 6-digit PIN cannot be guessed by trying
+
+
+def new_pin() -> str:
+    return f"{secrets.randbelow(10**6):06d}"
+
+
 class Receiver:
-    """Serves the page at /<token>/ and takes uploads at /<token>/upload/<session>/<path>; /<token>/done/<session>
-    hands the session's folder to on_done, then removes it. Anything without the token is 404."""
+    """Serves the page at /, takes a 6-digit PIN at /pin and answers it with a session cookie; with it, uploads go to
+    /upload/<session>/<path> and /done/<session> hands the session's folder to on_done, then removes it. After
+    ATTEMPTS wrong PINs the PIN changes, and on_pin is told the new one (the screen shows it)."""
 
     def __init__(
         self,
@@ -49,12 +58,16 @@ class Receiver:
         free: Callable[[], int],
         page: bytes,
         on_done: Callable[[str], Awaitable[dict]],
+        on_pin: Callable[[str], None] = lambda pin: None,
     ):
         self.incoming = incoming
         self.free = free
         self.page = page
         self.on_done = on_done
-        self.token = secrets.token_urlsafe(16)
+        self.on_pin = on_pin
+        self.pin = new_pin()
+        self.wrong = 0
+        self.cookies: set[str] = set()
         self.server: asyncio.Server | None = None
         self.active = 0
         self.idle = asyncio.Event()
@@ -98,12 +111,15 @@ class Receiver:
         method, target, _ = lines[0].split(" ", 2)
         headers = {k.lower(): v for k, v in (line.split(": ", 1) for line in lines[1:] if ": " in line)}
         length = int(headers.get("content-length", "0"))
-        prefix = f"/{self.token}/"
-        if not secrets.compare_digest(target[: len(prefix)].encode(), prefix.encode()):
-            return await respond(writer, 404, b"")
-        route = target[len(prefix):].split("?", 1)[0]
+        route = target.split("?", 1)[0].lstrip("/")
         if method == "GET" and route == "":
             return await respond(writer, 200, self.page, "text/html; charset=utf-8")
+        if method == "POST" and route == "pin":
+            return await self.enter_pin(reader, writer, length)
+        if route.split("/", 1)[0] not in ("info", "upload", "done"):
+            return await respond(writer, 404, b"")
+        if not self.signed_in(headers.get("cookie", "")):
+            return await respond(writer, 401, b"")
         if method == "GET" and route == "info":
             return await respond_json(writer, 200, {"free": self.free()})
         if method == "PUT" and route.startswith("upload/"):
@@ -111,6 +127,26 @@ class Receiver:
         if method == "POST" and route.startswith("done/"):
             return await self.done(writer, route[len("done/"):])
         return await respond(writer, 404, b"")
+
+    async def enter_pin(self, reader, writer, length: int) -> None:
+        pin = (await reader.readexactly(min(length, 16))).decode("latin-1").strip()
+        if secrets.compare_digest(pin.encode(), self.pin.encode()):
+            cookie = secrets.token_urlsafe(24)
+            self.cookies.add(cookie)
+            return await respond(writer, 200, b"", headers={
+                "Set-Cookie": f"armcade={cookie}; Path=/; HttpOnly; SameSite=Strict"})
+        self.wrong += 1
+        if self.wrong >= ATTEMPTS:
+            self.pin, self.wrong = new_pin(), 0
+            self.on_pin(self.pin)
+        await respond_json(writer, 403, {"left": ATTEMPTS - self.wrong if self.wrong else 0})
+
+    def signed_in(self, cookie_header: str) -> bool:
+        for part in cookie_header.split(";"):
+            name, _, value = part.strip().partition("=")
+            if name == "armcade" and value in self.cookies:
+                return True
+        return False
 
     def session_dir(self, session: str) -> str | None:
         return os.path.join(self.incoming, session) if SESSION.match(session) else None
@@ -150,11 +186,15 @@ class Receiver:
         await respond_json(writer, 200, result)
 
 
-async def respond(writer: asyncio.StreamWriter, status: int, body: bytes, kind: str = "text/plain") -> None:
-    reason = {200: "OK", 201: "Created", 400: "Bad Request", 404: "Not Found", 431: "Too Large", 507: "Insufficient Storage"}
+async def respond(
+    writer: asyncio.StreamWriter, status: int, body: bytes, kind: str = "text/plain", headers: dict | None = None
+) -> None:
+    reason = {200: "OK", 201: "Created", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden",
+              404: "Not Found", 431: "Too Large", 507: "Insufficient Storage"}
+    extra = "".join(f"{k}: {v}\r\n" for k, v in (headers or {}).items())
     writer.write(
         f"HTTP/1.1 {status} {reason.get(status, '')}\r\nContent-Type: {kind}\r\nContent-Length: {len(body)}\r\n"
-        "Cache-Control: no-store\r\nConnection: close\r\n\r\n".encode() + body
+        f"{extra}Cache-Control: no-store\r\nConnection: close\r\n\r\n".encode() + body
     )
     await writer.drain()
 

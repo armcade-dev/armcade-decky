@@ -14,6 +14,7 @@ export const ui: Record<UiKey, string> = {
   "receive.open": "Abre esta dirección en un móvil o un PC de la misma red",
   "receive.warning":
     "HTTP sin cifrar: úsalo solo en tu red de casa. Mantén el dispositivo despierto mientras envías: no puede evitar dormirse por sí solo.",
+  "receive.pin": "PIN",
   "receive.stop": "Dejar de recibir",
   "import.title": "Importar juegos",
   "import.pick": "Elegir carpeta",
