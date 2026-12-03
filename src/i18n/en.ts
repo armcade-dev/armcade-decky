@@ -1,6 +1,7 @@
 import type { ErrorCode } from "../cli";
 
 export const ui = {
+  loading: "Loading…",
   "status.title": "Status",
   "status.ready": "Ready to play",
   "status.to_fix": "Things to fix: {count}",

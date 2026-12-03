@@ -1,6 +1,7 @@
-import { DialogButton, DialogControlsSection, DialogControlsSectionHeader, Field, SteamSpinner } from "@decky/ui";
+import { DialogButton, DialogControlsSection, DialogControlsSectionHeader, Field } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
+import { Loading } from "./common";
 import type { CliError, Root, Volume } from "./cli";
 import { errorText, t } from "./i18n";
 import { forgetLibrary } from "./library";
@@ -59,12 +60,12 @@ export function StoragePage() {
             description={t("storage.free_of", { free: sizeText(home.free), total: sizeText(home.total) })}
           />
         ) : (
-          <SteamSpinner />
+          <Loading />
         )}
       </DialogControlsSection>
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("storage.removable")}</DialogControlsSectionHeader>
-        {volumes === undefined && <SteamSpinner />}
+        {volumes === undefined && <Loading />}
         {volumes?.length === 0 && <Field focusable description={t("storage.none")} />}
         {volumes?.map((v) => (
           <Field

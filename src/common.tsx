@@ -4,7 +4,7 @@ import { DialogButton, Field, Focusable, Navigation, ProgressBarWithInfo } from 
 import { ReactNode, useEffect, useState } from "react";
 import { FaChevronLeft } from "react-icons/fa";
 import type { CliError, Envelope } from "./cli";
-import { errorText } from "./i18n";
+import { errorText, t } from "./i18n";
 import { withProgress } from "./jobs";
 
 // Loads one CLI result for a section: undefined while loading.
@@ -19,6 +19,18 @@ export function useCli<T>(call: () => Promise<Envelope<T>>): [Envelope<T> | unde
 
 export function lines(texts: string[]) {
   return texts.map((text, i) => <div key={i}>{text}</div>);
+}
+
+// What a page shows while it reads what it needs: nothing at first, as most reads take a blink, then a word. Not
+// Steam's spinner: while one is on screen Steam takes its footer away, so every page that opened on one made the
+// footer blink.
+export function Loading() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 400);
+    return () => clearTimeout(timer);
+  }, []);
+  return <div style={{ minHeight: "2em", opacity: 0.6 }}>{slow && t("loading")}</div>;
 }
 
 // A page under one of the sidebar's sections (a game, a platform, an emulator, adding games), as Steam's settings

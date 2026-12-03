@@ -7,12 +7,11 @@ import {
   Focusable,
   Navigation,
   showModal,
-  SteamSpinner,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { CliError, Emulator, SystemChoice, SystemFile } from "./cli";
-import { ActionStatus, lines, SubPage, useActions } from "./common";
+import { ActionStatus, lines, Loading, SubPage, useActions } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { iconOf, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
@@ -39,7 +38,7 @@ export function EmulatorsPage() {
   }, []);
   const actions = useActions("emulators", refresh);
 
-  if (list === undefined) return <SteamSpinner />;
+  if (list === undefined) return <Loading />;
   if ("code" in list) return <Field focusable description={errorText(list)} />;
 
   const names = namesOf(list);
@@ -164,7 +163,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   }, [adapter]);
   const actions = useActions(`emulator:${adapter}`, refresh);
 
-  if (state === undefined) return <SubPage title="Armcade">{<SteamSpinner />}</SubPage>;
+  if (state === undefined) return <SubPage title="Armcade">{<Loading />}</SubPage>;
   if ("code" in state) return <SubPage title="Armcade">{<Field focusable description={errorText(state)} />}</SubPage>;
 
   const names = namesOf(state.emulators);

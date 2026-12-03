@@ -19,7 +19,7 @@ import { FaGamepad } from "react-icons/fa";
 import { applyArtwork, Match, searchArtwork } from "./artwork";
 import * as cli from "./cli";
 import type { CliError, Emulator, GameDetail, Root } from "./cli";
-import { SubPage } from "./common";
+import { Loading, SubPage } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { Cover, PlatformIcon, State } from "./icons";
 import { errorText, language, nameOf, t } from "./i18n";
@@ -81,7 +81,7 @@ export function GamePage({ appid }: { appid: number }) {
   const props = { error, setError, refresh };
   return (
     <SubPage title={title}>
-      {state === undefined && <SteamSpinner />}
+      {state === undefined && <Loading />}
       {state && "code" in state && <Field focusable description={errorText(state)} />}
       {state && !("code" in state) && (
         <>

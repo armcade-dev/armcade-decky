@@ -7,12 +7,11 @@ import {
   Focusable,
   Navigation,
   showModal,
-  SteamSpinner,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { CliError, Doctor, Emulator, SystemChoice } from "./cli";
-import { ActionStatus, lines, SubPage, useActions } from "./common";
+import { ActionStatus, lines, Loading, SubPage, useActions } from "./common";
 import { namesOf, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t } from "./i18n";
@@ -29,7 +28,7 @@ export function PlatformsPage() {
     cli.doctor().then((r) => setDoctor(r.ok ? r.data : r.error));
   }, []);
 
-  if (library === undefined || doctor === undefined) return <SteamSpinner />;
+  if (library === undefined || doctor === undefined) return <Loading />;
   const failed = "code" in library ? library : "code" in doctor ? doctor : undefined;
   if (failed || "code" in library || "code" in doctor) return <Field focusable description={errorText(failed!)} />;
 
@@ -105,7 +104,7 @@ export function PlatformPage({ system }: { system: string }) {
   const library = useLibrary();
   const title = nameOf("system", system);
 
-  if (state === undefined) return <SubPage title={title}>{<SteamSpinner />}</SubPage>;
+  if (state === undefined) return <SubPage title={title}>{<Loading />}</SubPage>;
   if ("code" in state) return <SubPage title={title}>{<Field focusable description={errorText(state)} />}</SubPage>;
 
   const names = namesOf(state.emulators);
@@ -183,7 +182,7 @@ export function PlatformPage({ system }: { system: string }) {
       )}
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("nav.games")}</DialogControlsSectionHeader>
-        {library === undefined && <SteamSpinner />}
+        {library === undefined && <Loading />}
         {library && (
           <Field label={t("platform.games", { count: games.length })}>
             <Focusable style={{ display: "flex", gap: "8px" }}>
