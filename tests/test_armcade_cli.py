@@ -117,6 +117,81 @@ class RunTest(unittest.TestCase):
             result = asyncio.run(armcade_cli.run(script, ["ra", "login"], {"PATH": "/usr/bin:/bin"}, stdin=b"hunter2\n"))
         self.assertEqual(result, {"ok": True, "data": {"secret": "hunter2"}})
 
+    def test_a_job_can_be_stopped_while_it_runs(self):
+        cancelled = '{"ok":false,"error":{"code":"cancelled","params":{},"message":"cancelled"}}'
+        with tempfile.TemporaryDirectory() as d:
+            script = os.path.join(d, "armcade")
+            with open(script, "w") as f:
+                f.write(
+                    "#!/bin/sh\n"
+                    f"trap 'echo '\\''{cancelled}'\\''; kill $!; exit 1' TERM\n"
+                    'echo \'{"type":"progress","step":"copy","item":"a","progress":0.1}\'\n'
+                    "sleep 30 >/dev/null 2>&1 &\nwait\n"
+                )
+            os.chmod(script, 0o755)
+            running = {}
+
+            async def stop_on_progress(_msg):
+                self.assertTrue(armcade_cli.cancel(running["job"]))
+
+            result = asyncio.run(
+                armcade_cli.run(
+                    script, ["games", "copy"], {"PATH": "/usr/bin:/bin"}, stop_on_progress,
+                    started=lambda proc: running.update(job=proc),
+                )
+            )
+        self.assertEqual(result["error"]["code"], "cancelled")
+        self.assertFalse(armcade_cli.cancel(running["job"]))  # already over: nothing to stop
+
+
+class JobsTest(unittest.TestCase):
+    def test_file_jobs_run_one_at_a_time(self):
+        async def scenario():
+            jobs = armcade_cli.Jobs()
+            order = []
+
+            async def work(name):
+                order.append(f"{name} starts")
+                await asyncio.sleep(0)
+                order.append(f"{name} ends")
+                return {"ok": True, "data": {}}
+
+            await asyncio.gather(jobs.in_turn("a", lambda: work("a")), jobs.in_turn("b", lambda: work("b")))
+            return order
+
+        self.assertEqual(asyncio.run(scenario()), ["a starts", "a ends", "b starts", "b ends"])
+
+    def test_a_job_cancelled_while_it_waits_never_runs(self):
+        async def scenario():
+            jobs = armcade_cli.Jobs()
+            ran = []
+            release = asyncio.Event()
+
+            async def first():
+                await release.wait()
+                return {"ok": True, "data": {}}
+
+            async def second():
+                ran.append("second")
+                return {"ok": True, "data": {}}
+
+            a = asyncio.ensure_future(jobs.in_turn("a", first))
+            b = asyncio.ensure_future(jobs.in_turn("b", second))
+            await asyncio.sleep(0)
+            self.assertTrue(jobs.cancel("b"))
+            release.set()
+            await a
+            return await b, ran
+
+        result, ran = asyncio.run(scenario())
+        self.assertEqual(result["error"]["code"], "cancelled")
+        self.assertEqual(ran, [])
+
+    def test_cancelling_a_job_that_is_not_there_does_nothing(self):
+        jobs = armcade_cli.Jobs()
+        self.assertFalse(jobs.cancel("gone"))
+        self.assertEqual(jobs.waiting, set())
+
 
 class MountsTest(unittest.TestCase):
     def test_mount_root(self):
@@ -129,6 +204,49 @@ class MountsTest(unittest.TestCase):
         paths = ["/run/media/armada/SANDISK/a.rvz", "/run/media/armada/WD/b.iso", "/home/armada/c.iso"]
         absent = armcade_cli.absent_mounts(paths, mounted.__contains__)
         self.assertEqual(absent, {"/run/media/armada/WD/b.iso": "/run/media/armada/WD"})
+
+
+class RootsTest(unittest.TestCase):
+    MOUNTINFO = (
+        "30 1 8:20 / /var/home rw,relatime shared:1 - btrfs /dev/sda20 rw\n"
+        "90 30 179:1 / /run/media/armada/SANDISK rw,nosuid shared:2 - ext4 /dev/mmcblk0p1 rw\n"
+        "91 30 8:33 / /run/media/armada/My\\040Disk ro,nosuid shared:3 - exfat /dev/sdi1 ro\n"
+        "92 30 8:34 / /run/media/armada/SANDISK/nested rw - ext4 /dev/sdi2 rw\n"
+        "93 30 8:35 / /run/media/other/USB rw - ext4 /dev/sdi3 rw\n"
+    )
+
+    def test_mount_points_unescapes_spaces(self):
+        points = armcade_cli.mount_points(self.MOUNTINFO)
+        self.assertIn("/run/media/armada/My Disk", points)
+        self.assertIn("/var/home", points)
+
+    def test_home_then_the_users_writable_disks(self):
+        usage = {"/home/armada": (100, 40), "/run/media/armada/SANDISK": (1000, 800)}
+        roots = armcade_cli.roots(
+            "/home/armada",
+            "/run/media/armada",
+            armcade_cli.mount_points(self.MOUNTINFO),
+            usage=lambda p: usage[p],
+            writable=lambda p: p != "/run/media/armada/My Disk",
+        )
+        self.assertEqual(
+            roots,
+            [
+                {"path": "/home/armada", "name": "", "removable": False, "total": 100, "free": 40},
+                {"path": "/run/media/armada/SANDISK", "name": "SANDISK", "removable": True, "total": 1000, "free": 800},
+            ],
+        )
+
+    def test_a_disk_that_cannot_be_measured_is_left_out(self):
+        def usage(path):
+            if path != "/home/armada":
+                raise OSError("gone")
+            return (100, 40)
+
+        roots = armcade_cli.roots(
+            "/home/armada", "/run/media/armada", ["/run/media/armada/SANDISK"], usage=usage, writable=lambda p: True
+        )
+        self.assertEqual([r["path"] for r in roots], ["/home/armada"])
 
 
 class ShowManyTest(unittest.TestCase):

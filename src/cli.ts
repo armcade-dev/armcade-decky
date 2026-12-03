@@ -17,6 +17,7 @@ export type ErrorCode =
   | "invalid_file"
   | "version_invalid"
   | "version_current"
+  | "already_exists"
   | "system_files_missing"
   | "system_file_unknown"
   | "firmware_outdated"
@@ -111,6 +112,27 @@ export const cliPath = callable<[], string>("cli_path");
 // An icon file `emulators list` names, as a data URI the page can draw; null when it is not an image.
 export const emulatorIcon = callable<[path: string], string | null>("emulator_icon");
 export const gamesList = callable<[dir: string], Envelope<{ games: Game[] }>>("games_list");
+// Copies a game, whole, into a folder: a job, with progress by bytes. The copy's path is a new game.
+export const gamesCopy = callable<
+  [job: string, path: string, dir: string],
+  Envelope<{ path: string; files: string[] }>
+>("games_copy");
+// Moves a game, whole, into a folder, with the emulator chosen for it: a job. Its shortcut must follow.
+export const gamesMove = callable<
+  [job: string, path: string, dir: string],
+  Envelope<{ path: string; files: string[] }>
+>("games_move");
+// A file that may be a game, by its name alone (`games list` without `--long`).
+export interface Candidate {
+  path: string;
+  title: string;
+  systems: string[];
+}
+export const gamesCandidates = callable<[dir: string], Envelope<{ games: Candidate[] }>>("games_candidates");
+// Deletes a game's files, every one of them, and forgets the emulator chosen for it.
+export const gamesRemove = callable<[path: string], Envelope<{ path: string }>>("games_remove");
+// Stops a running job, which then answers `cancelled`.
+export const jobCancel = callable<[job: string], boolean>("job_cancel");
 export const emulatorsInstall = callable<[job: string, emulator: string], Envelope<Installed>>("emulators_install");
 
 export interface SystemChoice {
@@ -178,6 +200,15 @@ export const gamesShow = callable<[path: string], Envelope<GameDetail>>("games_s
 // A game of a library, or its path and why the CLI cannot show it (file gone, disk unplugged, not a game).
 export type GameEntry = GameDetail | { path: string; error: CliError };
 export const gamesShowMany = callable<[paths: string[]], Envelope<{ games: GameEntry[] }>>("games_show_many");
+// A place games can be installed to: the home folder (no name) or a disk the user can write to.
+export interface Root {
+  path: string;
+  name: string;
+  removable: boolean;
+  total: number;
+  free: number;
+}
+export const roots = callable<[], Root[]>("roots");
 export const absentMounts = callable<[paths: string[]], Record<string, string>>("absent_mounts");
 
 export interface Device {

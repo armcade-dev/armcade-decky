@@ -1,6 +1,7 @@
 import asyncio
 import os
 import platform
+import pwd
 
 import decky
 
@@ -17,6 +18,7 @@ class Plugin:
 
     async def _main(self):
         self.ready = asyncio.Event()
+        self.jobs = armcade_cli.Jobs()
         self.binary = armcade_cli.stable_path(decky.DECKY_USER_HOME)
         self.env = armcade_cli.environment(dict(os.environ), decky.DECKY_USER_HOME, os.getuid())
         try:
@@ -42,7 +44,12 @@ class Plugin:
         async def relay(msg: dict):
             await decky.emit("progress", job, msg)
 
-        result = await armcade_cli.run(self.binary, list(args), self.env, relay if job else None, stdin)
+        try:
+            result = await armcade_cli.run(
+                self.binary, list(args), self.env, relay if job else None, stdin, self.jobs.started(job)
+            )
+        finally:
+            self.jobs.finished(job)
         if not result.get("ok"):
             decky.logger.info(f"armcade {' '.join(args)}: {result.get('error')}")
         return result
@@ -63,6 +70,26 @@ class Plugin:
     async def games_list(self, directory: str) -> dict:
         """The games in directory, recognised: what runs them is games_show_many's."""
         return await self._cli("games", "list", directory, "--long")
+
+    async def games_copy(self, job: str, path: str, directory: str) -> dict:
+        """Copies a game, whole, into directory: the copy's path and files."""
+        return await self.jobs.in_turn(job, lambda: self._cli("games", "copy", path, directory, job=job))
+
+    async def games_candidates(self, directory: str) -> dict:
+        """The files in directory that may be games, by name alone: nothing is opened."""
+        return await self._cli("games", "list", directory)
+
+    async def games_move(self, job: str, path: str, directory: str) -> dict:
+        """Moves a game, whole, into directory, with the emulator chosen for it: its new path and files."""
+        return await self.jobs.in_turn(job, lambda: self._cli("games", "move", path, directory, job=job))
+
+    async def games_remove(self, path: str) -> dict:
+        """Deletes a game's files and forgets its choice; the frontend removes its shortcut."""
+        return await self.jobs.in_turn(None, lambda: self._cli("games", "remove", path))
+
+    async def job_cancel(self, job: str) -> bool:
+        """Stops a job, running or waiting its turn: it answers `cancelled`. False when it is neither."""
+        return self.jobs.cancel(job)
 
     async def emulators_install(self, job: str, emulator: str) -> dict:
         return await self._cli("emulators", "install", emulator, job=job)
@@ -118,6 +145,20 @@ class Plugin:
         """Game paths on removable disks that are not connected, with each disk's mount point."""
         return armcade_cli.absent_mounts(paths)
 
+    async def roots(self) -> list[dict]:
+        """Where games can be installed: the home folder and the user's writable disks, with their free space."""
+        # The real home (/home is a link on some systems): the CLI gives game paths with links resolved, and a
+        # game is told to be in a root by its path.
+        home = os.path.realpath(decky.DECKY_USER_HOME)
+        try:
+            media = os.path.join("/run/media", pwd.getpwuid(os.getuid()).pw_name)
+            with open("/proc/self/mountinfo") as f:
+                mounted = armcade_cli.mount_points(f.read())
+        except (OSError, KeyError) as e:
+            decky.logger.warning(f"reading the mounted disks: {e}")
+            media, mounted = "", []
+        return armcade_cli.roots(home, media, mounted)
+
     async def plugin_version(self) -> str:
         return decky.DECKY_PLUGIN_VERSION
 
@@ -145,4 +186,5 @@ class Plugin:
         return await self._cli("self", "uninstall", "--yes")
 
     async def _unload(self):
-        pass
+        # A copy or a move left running would end with no frontend to add or repoint its shortcut.
+        self.jobs.cancel_all()

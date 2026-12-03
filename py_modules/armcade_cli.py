@@ -5,6 +5,8 @@ import base64
 import hashlib
 import json
 import os
+import re
+import shutil
 from collections.abc import Awaitable, Callable
 
 # Release asset suffix (Go's arch name) for each `platform.machine()`.
@@ -140,9 +142,10 @@ async def run(
     env: dict[str, str],
     on_progress: ProgressHandler | None = None,
     stdin: bytes | None = None,
+    started: Callable[[asyncio.subprocess.Process], None] | None = None,
 ) -> dict:
     """Run `armcade <args> --json` and return its envelope; never raises. Jobs' progress lines go to on_progress
-    as they come; stdin carries secrets, which never go in arguments."""
+    as they come; stdin carries secrets, which never go in arguments; started gets the process, to cancel it."""
     if not os.access(binary, os.X_OK):
         return error("cli_missing", {"path": binary}, f"armcade not found at {binary}")
     try:
@@ -153,6 +156,8 @@ async def run(
             env=env, limit=_LINE_LIMIT,
         )
         assert proc.stdout and proc.stderr
+        if started:
+            started(proc)
         if stdin is not None:
             assert proc.stdin
             proc.stdin.write(stdin)
@@ -169,6 +174,70 @@ async def run(
         return envelope(stdout, await stderr, -1 if proc.returncode is None else proc.returncode)
     except (OSError, ValueError) as e:
         return error("cli_failed", {"exit": -1, "stderr": str(e)}, f"armcade could not run: {e}")
+
+
+def cancel(proc: asyncio.subprocess.Process) -> bool:
+    """Asks a running armcade job to stop: it removes what it left half done and answers `cancelled`. False when
+    it is already over."""
+    if proc.returncode is not None:
+        return False
+    try:
+        proc.terminate()
+    except ProcessLookupError:
+        return False
+    return True
+
+
+class Jobs:
+    """armcade's running jobs, by the ID the frontend gave. The ones that write game files (copy, move, remove) run
+    in turn: armcade assumes one of them at a time."""
+
+    def __init__(self):
+        self.procs: dict[str, asyncio.subprocess.Process] = {}
+        self.waiting: set[str] = set()
+        self.dropped: set[str] = set()
+        self.turn = asyncio.Lock()
+
+    def started(self, job: str | None) -> Callable[[asyncio.subprocess.Process], None] | None:
+        """What `run` calls with the job's process, so it can be cancelled."""
+        if job is None:
+            return None
+        return lambda proc: self.procs.__setitem__(job, proc)
+
+    def finished(self, job: str | None) -> None:
+        if job is not None:
+            self.procs.pop(job, None)
+
+    def cancel(self, job: str) -> bool:
+        """Stops a job: a running one is asked to (it answers `cancelled`), a waiting one never starts. False when
+        it is neither."""
+        proc = self.procs.get(job)
+        if proc is not None:
+            return cancel(proc)
+        if job in self.waiting:
+            self.dropped.add(job)
+            return True
+        return False
+
+    def cancel_all(self) -> None:
+        """Stops everything, for when the plugin unloads: a job left alone would finish with nobody to act on it."""
+        self.dropped |= self.waiting
+        for proc in list(self.procs.values()):
+            cancel(proc)
+
+    async def in_turn(self, job: str | None, work: Callable[[], Awaitable[dict]]) -> dict:
+        """Runs work once the file jobs before it are over, unless it was cancelled while it waited."""
+        if job is not None:
+            self.waiting.add(job)
+        try:
+            async with self.turn:
+                if job is not None and job in self.dropped:
+                    return error("cancelled", {}, "cancelled before it started")
+                return await work()
+        finally:
+            if job is not None:
+                self.waiting.discard(job)
+                self.dropped.discard(job)
 
 
 # Errors about the CLI itself, not about the game it was asked for.
@@ -218,3 +287,41 @@ def absent_mounts(paths: list[str], is_mount=os.path.ismount) -> dict[str, str]:
         if not is_mount(root):
             absent[path] = root
     return absent
+
+
+def mount_points(mountinfo: str) -> list[str]:
+    """The mount points in the text of /proc/self/mountinfo, which writes a space in a path as `\\040`."""
+    points = []
+    for line in mountinfo.splitlines():
+        fields = line.split()
+        if len(fields) > 4:
+            points.append(re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), fields[4]))
+    return points
+
+
+def _usage(path: str) -> tuple[int, int]:
+    """Total and free bytes of the volume holding path."""
+    total, _, free = shutil.disk_usage(path)
+    return total, free
+
+
+def roots(
+    home: str,
+    media: str,
+    mounted: list[str],
+    usage: Callable[[str], tuple[int, int]] = _usage,
+    writable: Callable[[str], bool] = lambda path: os.access(path, os.W_OK),
+) -> list[dict]:
+    """Where games can be installed: the home folder, then the disks mounted in media (`/run/media/<user>`) that
+    the user can write to, by name. A disk that cannot be written or measured is a place to import from only."""
+    found = []
+    disks = sorted(p for p in mounted if os.path.dirname(p) == media)
+    for path, name in [(home, "")] + [(p, os.path.basename(p)) for p in disks]:
+        try:
+            if name and not writable(path):
+                continue
+            total, free = usage(path)
+        except OSError:
+            continue
+        found.append({"path": path, "name": name, "removable": bool(name), "total": total, "free": free})
+    return found

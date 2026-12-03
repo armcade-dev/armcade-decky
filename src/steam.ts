@@ -41,6 +41,15 @@ export function gamePath(options: string): string | undefined {
   return quoted || !path ? undefined : path;
 }
 
+// Launch options running the game at another path, keeping what came before `run` (ArmadaOS' launcher);
+// undefined when they do not run a game.
+export function repointed(options: string, path: string): string | undefined {
+  const match = /(?:^|\s)run\s+(?!--)(.+)$/.exec(options);
+  if (!match || gamePath(options) === undefined) return undefined;
+  const run = match.index + match[0].indexOf("run");
+  return options.slice(0, run) + launchOptions(path);
+}
+
 function unquoted(path: string): string {
   return path.replace(/^"(.*)"$/, "$1");
 }
@@ -98,6 +107,12 @@ async function addCliShortcut(cli: string, name: string, options: string): Promi
 
 export function addShortcut(cli: string, name: string, path: string): Promise<number> {
   return addCliShortcut(cli, name, launchOptions(path));
+}
+
+// Points a game's shortcut at the path its file moved to: the same appid, so playtime, artwork and collections stay.
+export async function repoint(appid: number, path: string): Promise<void> {
+  const options = (await details(appid)).strShortcutLaunchOptions;
+  SteamClient.Apps.SetAppLaunchOptions(appid, repointed(options, path) ?? launchOptions(path));
 }
 
 // The system a shortcut boots the BIOS of (`run --bios <system>`), or undefined.
