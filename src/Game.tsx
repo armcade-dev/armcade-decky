@@ -25,7 +25,7 @@ import type { CliError, Emulator, GameDetail, Root } from "./cli";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { Cover, PlatformIcon, State } from "./icons";
 import { errorText, language, nameOf, t } from "./i18n";
-import { installDir, rootOf } from "./install";
+import { installDir, kept, rootOf } from "./install";
 import { trail } from "./places";
 import { withProgress } from "./jobs";
 import { deleteGame, forgetLibrary, removeGames } from "./library";
@@ -138,12 +138,16 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
 
   // Moving: to another root's folder for the game's system, its shortcut following.
   const [roots, setRoots] = useState<Root[]>([]);
+  const [rootsKnown, setRootsKnown] = useState(false);
   const inProgress = useStore(moveInProgress);
   const moving = inProgress?.appid === shortcut.appid ? inProgress : undefined;
   const setMoving = (m?: { root: string; progress: number; job: string }) =>
     moveInProgress.set(m && { appid: shortcut.appid, ...m });
   useEffect(() => {
-    cli.roots().then(setRoots);
+    cli.roots().then((found) => {
+      setRoots(found);
+      setRootsKnown(true);
+    });
   }, []);
   const result = useStore(moveResult);
   useEffect(() => {
@@ -204,6 +208,10 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
       />,
     );
 
+  // Taking a game out of the library without deleting it is for the games that cannot be deleted, or that no
+  // search for new games would bring back: one whose file cannot be read (gone, its disk unplugged) or that is
+  // outside the ROMs folders. A game kept there is hidden or deleted: removed, it would come back as a new one.
+  const removable = !readable || (rootsKnown && !kept(shortcut.path, roots));
   const problems = readable ? game.problems : [game];
   const emulator = readable ? emulators.find((e) => e.id === game.emulator) : undefined;
   const facts = readable
@@ -321,17 +329,21 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
           </Field>
         )}
       </DialogControlsSection>
-      <DialogControlsSection>
-        <DialogControlsSectionHeader>{t("game.library")}</DialogControlsSectionHeader>
-        {canHide() && (
-          <ToggleField label={t("games.hide")} description={t("games.hide_help")} checked={hidden} onChange={hide} />
-        )}
-        <Field label={t("game.remove")} description={t("game.remove_help")}>
-          <DialogButton disabled={busy} onClick={remove}>
-            {t("game.remove")}
-          </DialogButton>
-        </Field>
-      </DialogControlsSection>
+      {(canHide() || removable) && (
+        <DialogControlsSection>
+          <DialogControlsSectionHeader>{t("game.library")}</DialogControlsSectionHeader>
+          {canHide() && (
+            <ToggleField label={t("games.hide")} description={t("games.hide_help")} checked={hidden} onChange={hide} />
+          )}
+          {removable && (
+            <Field label={t("game.remove")} description={t("game.remove_help")}>
+              <DialogButton disabled={busy} onClick={remove}>
+                {t("game.remove")}
+              </DialogButton>
+            </Field>
+          )}
+        </DialogControlsSection>
+      )}
     </>
   );
 }

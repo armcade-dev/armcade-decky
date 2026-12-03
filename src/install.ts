@@ -20,6 +20,13 @@ export function rootOf<R extends { path: string }>(path: string, roots: R[]): R 
     .sort((a, b) => b.path.length - a.path.length)[0];
 }
 
+// Whether a game is in a root's ROMs folder: one the plugin keeps, which a search for new games finds again. A
+// game added where it was (another folder, a disk that cannot be written) is not.
+export function kept(path: string, roots: { path: string }[]): boolean {
+  const root = rootOf(path, roots);
+  return root !== undefined && path.startsWith(`${libraryDir(root.path)}/`);
+}
+
 // What the CLI answers for a file that is not a game (an update, a file of another kind). Any other error (a
 // disk that failed to read) may be gone next time: the file is asked about again.
 export function notAGame(code: string): boolean {
