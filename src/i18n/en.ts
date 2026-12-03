@@ -184,6 +184,8 @@ export const ui = {
   "games.previous": "Previous platform",
   "games.next": "Next platform",
   "games.select": "Select several",
+  "games.open": "Open",
+  "games.menu": "Options",
   "games.selected": "Selected: {count}",
   "games.select_all": "Select all ({count})",
   "games.actions": "Actions",

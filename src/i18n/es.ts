@@ -186,6 +186,8 @@ export const ui: Record<UiKey, string> = {
   "games.previous": "Plataforma anterior",
   "games.next": "Plataforma siguiente",
   "games.select": "Seleccionar varios",
+  "games.open": "Abrir",
+  "games.menu": "Opciones",
   "games.selected": "Seleccionados: {count}",
   "games.select_all": "Marcar todos ({count})",
   "games.actions": "Acciones",

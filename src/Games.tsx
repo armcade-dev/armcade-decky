@@ -19,7 +19,7 @@ import {
 } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { FaCheckSquare, FaEllipsisH, FaPlus, FaRegSquare } from "react-icons/fa";
+import { FaCheckSquare, FaPlus, FaRegSquare } from "react-icons/fa";
 import * as cli from "./cli";
 import type { Emulator } from "./cli";
 import { namesOf } from "./emulators";
@@ -29,7 +29,7 @@ import { useImportActivity } from "./Import";
 import { filtered, hasOwn, matches, platformCounts, problemsOf } from "./filter";
 import type { Filter, LibraryGame, Show } from "./filter";
 import { forgetLibrary, removeGames, useLibrary } from "./library";
-import { ADD_ROUTE, gameRoute, REVIEW_ROUTE, takeGamesOf } from "./navigation";
+import { ADD_ROUTE, gameRoute, takeGamesOf } from "./navigation";
 import { canHide, setHidden } from "./steam";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -104,9 +104,20 @@ function PlatformTabs(props: {
 }
 
 // A game's row: what stands for it at the left, its name and one or two smaller lines.
-function GameLabel(props: { lead: ReactNode; name: string; notes: ReactNode[] }) {
+function GameLabel(props: {
+  lead: ReactNode;
+  name: string;
+  notes: ReactNode[];
+  onLongPress?: (target: EventTarget) => void;
+}) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}>
+    <div
+      style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0 }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        props.onLongPress?.(e.currentTarget);
+      }}
+    >
       <div style={{ flexShrink: 0, width: "44px", display: "flex", justifyContent: "center", fontSize: "1.4em" }}>
         {props.lead}
       </div>
@@ -207,13 +218,17 @@ export function GamesPage() {
     showModal(
       <BulkActions games={picked} emulators={library.emulators} hide={hide} done={() => setSelected(undefined)} />,
     );
-  const menu = (e: { currentTarget: EventTarget | null }) =>
+  // A game's own menu, as Steam gives every game one: on the Menu button, or a long press on a touch screen.
+  const menu = (g: LibraryGame, target?: EventTarget | null) =>
     showContextMenu(
-      <Menu label={t("games.title")}>
-        <MenuItem onClick={() => setSelected(new Set())}>{t("games.select")}</MenuItem>
-        <MenuItem onClick={() => Navigation.Navigate(REVIEW_ROUTE)}>{t("review.title")}</MenuItem>
+      <Menu label={g.shortcut.name}>
+        <MenuItem onClick={() => Navigation.Navigate(gameRoute(g.shortcut.appid))}>{t("games.open")}</MenuItem>
+        {canHide() && (
+          <MenuItem onClick={() => hide([g], !g.hidden)}>{t(g.hidden ? "games.show" : "games.hide")}</MenuItem>
+        )}
+        <MenuItem onClick={() => setSelected(new Set([g.shortcut.appid]))}>{t("games.select")}</MenuItem>
       </Menu>,
-      e.currentTarget ?? undefined,
+      target ?? undefined,
     );
 
   // Search, the filter and adding games stay above the tabs, as in Steam's library; selecting takes their place.
@@ -258,9 +273,6 @@ export function GamesPage() {
             />
           </div>
           {addButton}
-          <DialogButton style={{ ...auto, padding: "10px 16px" }} onClick={menu}>
-            <FaEllipsisH />
-          </DialogButton>
         </Focusable>
       )}
       {banner}
@@ -314,8 +326,10 @@ export function GamesPage() {
           <Field
             key={appid}
             focusable
-            label={<GameLabel lead={lead} name={name} notes={notes} />}
+            label={<GameLabel lead={lead} name={name} notes={notes} onLongPress={(target) => menu(g, target)} />}
             onActivate={() => Navigation.Navigate(gameRoute(appid))}
+            onMenuButton={(e) => menu(g, e.currentTarget)}
+            onMenuActionDescription={t("games.menu")}
             onSecondaryButton={canHide() ? () => hide([g], !g.hidden) : undefined}
             onSecondaryActionDescription={canHide() ? t(g.hidden ? "games.show" : "games.hide") : undefined}
             onOptionsButton={() => setSelected(new Set([appid]))}
@@ -329,8 +343,6 @@ export function GamesPage() {
   return (
     <Focusable
       onButtonDown={bumpers}
-      onMenuButton={add}
-      onMenuActionDescription={t("add.title")}
       actionDescriptionMap={{
         [GamepadButton.BUMPER_LEFT]: t("games.previous"),
         [GamepadButton.BUMPER_RIGHT]: t("games.next"),
