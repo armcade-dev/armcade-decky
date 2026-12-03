@@ -25,7 +25,7 @@ import { errorText, nameOf, t } from "./i18n";
 import { ImportSection } from "./Import";
 import { filtered, hasOwn, matches, platformCounts, problemsOf } from "./filter";
 import type { Filter, LibraryGame, Show } from "./filter";
-import { forgetLibrary, useLibrary } from "./library";
+import { forgetLibrary, removeGames, useLibrary } from "./library";
 import { gameRoute, takeGamesOf } from "./navigation";
 import { ReceiveSection } from "./Receive";
 import { ReviewSection } from "./Review";
@@ -275,8 +275,7 @@ function BulkActions({ games, emulators, hide, done, closeModal }: BulkProps) {
         strOKButtonText={t("review.remove")}
         bDestructiveWarning
         onOK={() => {
-          for (const g of games) SteamClient.Apps.RemoveShortcut(g.shortcut.appid);
-          forgetLibrary();
+          removeGames(games.map((g) => g.shortcut.appid));
           finish();
         }}
       />,

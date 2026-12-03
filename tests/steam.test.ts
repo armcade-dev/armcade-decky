@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { biosSystem, gameId, gamePath, launchOptions, repointed } from "../src/steam.ts";
+import { biosSystem, currentPath, gameId, gamePath, launchOptions, present, repointed } from "../src/steam.ts";
 
 const armada = "/usr/libexec/armada/armada-game-launch %command% ";
 
@@ -43,4 +43,25 @@ test("a moved game keeps what its launch options had before the run", () => {
   );
   assert.equal(repointed(launchOptions("/a/old.iso"), "/b/new.iso"), launchOptions("/b/new.iso"));
   assert.equal(repointed("run --bios ps2", "/b/new.iso"), undefined);
+});
+
+test("a shortcut just removed is not given, even while Steam still lists it", () => {
+  const shortcuts = [
+    { appid: 1, name: "Blur", path: "/roms/ps3/Blur" },
+    { appid: 2, name: "LittleBigPlanet", path: "/roms/ps3/LBP" },
+  ];
+  assert.deepEqual(
+    present(shortcuts, new Set([1])).map((s) => s.appid),
+    [2],
+  );
+  assert.equal(present(shortcuts, new Set()).length, 2);
+});
+
+test("a moved game is at its new path at once, and Steam's own answer takes over when it agrees", () => {
+  const moved = new Map([[7, "/b/new.iso"]]);
+  assert.equal(currentPath(7, armada + launchOptions("/a/old.iso"), moved), "/b/new.iso");
+  assert.equal(currentPath(8, launchOptions("/a/other.iso"), moved), "/a/other.iso");
+  assert.equal(currentPath(7, launchOptions("/b/new.iso"), moved), "/b/new.iso");
+  assert.equal(moved.has(7), false);
+  assert.equal(currentPath(7, "run --bios ps2", new Map([[7, "/b/new.iso"]])), undefined);
 });
