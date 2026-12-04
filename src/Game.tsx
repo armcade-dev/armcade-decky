@@ -304,10 +304,25 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
         {readable && inProgress && !moving && elsewhere.length > 0 && (
           <Field focusable label={t("game.move")} description={t("game.move_busy")} />
         )}
-        {readable && !inProgress && !erasing && elsewhere.length > 0 && (
+        {/* One other disk, the usual case, is a button that says where to; several are chosen from a list. */}
+        {readable && !inProgress && !erasing && elsewhere.length === 1 && (
+          <Field
+            label={t("game.move")}
+            description={[
+              ...(here ? [t("game.move_here", { root: rootName(here) })] : []),
+              `${rootName(elsewhere[0])}: ${t("import.free", { size: sizeText(elsewhere[0].free) })}`,
+            ].join(" · ")}
+          >
+            <DialogButton onClick={() => move(elsewhere[0])}>
+              {t("game.move_to", { root: rootName(elsewhere[0]) })}
+            </DialogButton>
+          </Field>
+        )}
+        {readable && !inProgress && !erasing && elsewhere.length > 1 && (
           <DropdownItem
             label={t("game.move")}
             description={here && t("game.move_here", { root: rootName(here) })}
+            strDefaultLabel={t("game.move_choose")}
             rgOptions={elsewhere.map((r) => ({
               data: r.path,
               label: `${rootName(r)} · ${t("import.free", { size: sizeText(r.free) })}`,

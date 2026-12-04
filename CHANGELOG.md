@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format follows
   rest, with how many games it holds and what they take; the page follows disks that come and go by itself, so
   "Check again" is gone.
 - About: Armcade's mark, and the versions of Armcade Decky and Armcade CLI by those names.
+- Game page: moving a game is a button naming the other disk ("Move to SANDISK"); with several disks, a list that
+  says "Choose a disk" in place of an empty box.
 - An emulator's page shows the builds that are installed, or its main one to install; the rest unfold.
 
 ### Added
