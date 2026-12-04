@@ -67,6 +67,7 @@ are removed several at once. Renaming a shortcut to the CLI's title went with it
 - [x] Emulator updates in the quick access panel, checked once per Decky session (`emulators update --check`).
 - [ ] CLI: goldens for `emulators update --check` and `logs`.
 - [x] RetroAchievements: sign in, status, sign out (`retroachievements`).
+- [x] Library: a Steam collection per platform, kept as games come and go; a setting turns them off.
 
 ## 10. Management UI
 
@@ -86,4 +87,4 @@ The pages as [`ux.md`](ux.md) describes them: Platforms, Emulators, Games, Retro
 
 - "Armcade" entry on a library game's Steam page.
 - `controller` in the emulator settings.
-- Library settings: Steam collections per platform, one for every Armcade game, the platform in a game's name.
+- Library settings: a collection for every Armcade game, the platform in a game's name.

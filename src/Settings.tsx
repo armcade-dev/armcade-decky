@@ -5,23 +5,51 @@ import {
   DialogControlsSectionHeader,
   Field,
   showModal,
+  ToggleField,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { Device } from "./cli";
+import { setPlatformCollections, syncCollections } from "./collectionsSync";
 import { lines, Loading, useCli } from "./common";
 import { ArmcadeMark } from "./icons";
 import { errorText, t } from "./i18n";
-import { removeArmcadeShortcuts } from "./steam";
+import { forgetLibrary } from "./library";
+import { canCollect, removeArmcadeShortcuts } from "./steam";
 
 export function SettingsPage() {
   return (
     <>
+      {canCollect() && <LibrarySection />}
       <DeviceSection />
       <About />
       <Log />
       <RemoveArmcade />
     </>
+  );
+}
+
+function LibrarySection() {
+  const [on, setOn] = useState<boolean | undefined>();
+  useEffect(() => {
+    cli.loadSettings().then((s) => setOn(s.platform_collections));
+  }, []);
+  const change = async (value: boolean) => {
+    setOn(value);
+    await setPlatformCollections(value);
+    forgetLibrary(); // read again: the collections are made, or deleted, with it
+  };
+  return (
+    <DialogControlsSection>
+      <DialogControlsSectionHeader>{t("library_settings.title")}</DialogControlsSectionHeader>
+      <ToggleField
+        label={t("library_settings.collections")}
+        description={t("library_settings.collections_help")}
+        checked={on ?? false}
+        disabled={on === undefined}
+        onChange={change}
+      />
+    </DialogControlsSection>
   );
 }
 
@@ -107,6 +135,7 @@ function RemoveArmcade() {
   const [result, setResult] = useState<string | undefined>();
   const remove = async () => {
     const removed = await removeArmcadeShortcuts(await cli.cliPath());
+    await syncCollections([]); // no games: their collections go too
     const uninstall = await cli.selfUninstall();
     setResult(uninstall.ok ? t("remove.done", { count: removed }) : errorText(uninstall.error));
   };

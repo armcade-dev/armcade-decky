@@ -41,7 +41,7 @@ Full page (SidebarNavigation)
 ├── Emulators          installed and available → an emulator: builds, system files, settings
 ├── Games              Add games, and the list of games to manage
 ├── RetroAchievements  one account for every emulator
-└── Settings           device, log, about, remove Armcade
+└── Settings           library, device, log, about, remove Armcade
 
 Game detail     opened from the Games lists and from the optional entry on the game's Steam page
 
@@ -147,6 +147,7 @@ game's own, "Back to the emulator's value".
 
 | Feature | Source |
 |---|---|
+| Library: a Steam collection per platform, unless turned off; one renamed in Steam keeps its name | plugin (`collectionStore`) |
 | Artwork: style and preferred language | plugin |
 | Notifications: toast when a game fails | plugin, CLI `run --last` |
 | Device: arch, Vulkan, controllers, screen | CLI `device show` |
@@ -266,8 +267,7 @@ Shown in the design only once the CLI has them (principle 7).
 
 ## Out for now
 
-- Steam collections per platform and the other library settings (a collection for every Armcade game, the
-  platform in a game's name): internal Steam APIs, not validated.
+- The other library settings: a collection for every Armcade game, the platform in a game's name.
 - Noticing new games in an imported folder by itself, or when a card is inserted.
 - `controller` in the emulator settings (a later phase, from `config specs`).
 

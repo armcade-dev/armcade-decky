@@ -27,7 +27,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Steam collections per platform: each platform with games gets a collection in Steam's library, named after it
-  and kept as games come and go.
+  and kept as games come and go. Settings → Library turns them off.
 - Receive games over the network: Games → "Receive games over the network" shows an address and its QR code; a phone
   or a PC opens it and drops games (files, or a PS3 game's folder), which go to the chosen disk's ROMs folder with
   a Steam shortcut each. Plain HTTP, alive only while the screen is open.
