@@ -148,7 +148,7 @@ export const ui = {
   "game.title": "Game",
   "games.title": "Games",
   "games.none": "No games yet",
-  "ra.help": "Sign in once: Armcade signs in every emulator that supports it (ARMSX2, PPSSPP).",
+  "ra.help": "Sign in once: Armcade signs in every emulator that supports it.",
   "ra.user": "User",
   "ra.password": "Password",
   "ra.login": "Sign in",
