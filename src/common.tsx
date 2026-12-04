@@ -56,38 +56,41 @@ export function SubPage({ title, children }: { title: string; children: ReactNod
 export interface Actions {
   job?: PageJob;
   error?: CliError;
+  // The row the last job was started from, when the page has many: its progress and its error show there.
+  at?: string;
   busy: boolean;
   // Runs a CLI call, keeps its error if any, then reloads the page.
   act: (call: () => Promise<Envelope<unknown>>) => Promise<void>;
-  // The same for a job, showing its progress under `text`.
-  runJob: (text: string, call: (job: string) => Promise<Envelope<unknown>>) => Promise<void>;
+  // The same for a job, showing its progress under `text`, at the row `at` when given.
+  runJob: (text: string, call: (job: string) => Promise<Envelope<unknown>>, at?: string) => Promise<void>;
 }
 
 // The job and the last error of each page's actions, by the page's key: a job of minutes (an emulator's download, a
 // firmware install) goes on when its page is left, and the page finds it again, not offering to start another.
 type PageJob = { text: string; progress: number; id: string };
-const pageActions = createStore<Record<string, { job?: PageJob; error?: CliError }>>({});
+type PageActions = { job?: PageJob; error?: CliError; at?: string };
+const pageActions = createStore<Record<string, PageActions>>({});
 
-function setPageActions(key: string, change: { job?: PageJob; error?: CliError }) {
+function setPageActions(key: string, change: PageActions) {
   pageActions.set({ ...pageActions.get(), [key]: { ...pageActions.get()[key], ...change } });
 }
 
 export function useActions(key: string, refresh: () => Promise<void>): Actions {
-  const { job, error } = useStore(pageActions)[key] ?? {};
+  const { job, error, at } = useStore(pageActions)[key] ?? {};
   const act = async (call: () => Promise<Envelope<unknown>>) => {
     setPageActions(key, { error: undefined });
     const result = await call();
     if (!result.ok && result.error.code !== "cancelled") setPageActions(key, { error: result.error });
     await refresh();
   };
-  const runJob = (text: string, call: (job: string) => Promise<Envelope<unknown>>) =>
+  const runJob = (text: string, call: (job: string) => Promise<Envelope<unknown>>, at?: string) =>
     act(async () => {
       let id = "";
       try {
         return await withProgress(
           (job) => {
             id = job;
-            setPageActions(key, { job: { text, progress: 0, id } });
+            setPageActions(key, { job: { text, progress: 0, id }, at });
             return call(job);
           },
           (progress) => setPageActions(key, { job: { text, progress, id } }),
@@ -96,7 +99,7 @@ export function useActions(key: string, refresh: () => Promise<void>): Actions {
         setPageActions(key, { job: undefined });
       }
     });
-  return { job, error, busy: job !== undefined, act, runJob };
+  return { job, error, at, busy: job !== undefined, act, runJob };
 }
 
 // The running job and the last error of a page's actions.
