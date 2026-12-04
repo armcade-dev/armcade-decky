@@ -85,3 +85,5 @@ All notable changes to this project are documented here. The format follows
 - Emulators: an install shows its progress under the emulator being installed, not after the last one.
 - Nintendo DS and Nintendo 3DS show their name and icon, and stand among Nintendo's platforms; the platforms
   Armcade learns next (Game Boy, Nintendo 64, Dreamcast…) will show their name at once.
+- Games added where they are (not copied) all show in Games at once: the last ones were missing until Armcade was
+  reloaded.
