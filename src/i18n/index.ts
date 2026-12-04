@@ -36,6 +36,14 @@ export function t(key: UiKey, params?: Params): string {
   return format(lang().ui[key], params);
 }
 
+// The keys that come as a pair, `key.one` and `key.other`: a text with a count in it.
+type CountKey = UiKey extends infer K ? (K extends `${infer Base}.other` ? Base : never) : never;
+
+// A text that counts something, in the singular for one: "1 game", "4 games".
+export function tn(key: CountKey, count: number, params?: Params): string {
+  return t(`${key}.${count === 1 ? "one" : "other"}` as UiKey, { ...params, count });
+}
+
 // A display name for an id the CLI gives (`system`, `file`), or the id itself.
 export function nameOf(kind: "system" | "file", id: string): string {
   const key = `${kind}.${id}`;

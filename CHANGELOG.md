@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Sizes read as Steam writes them: GB and MB.
+
 ### Added
 
 - Receive games over the network: Games → "Receive games over the network" shows an address and its QR code; a phone
