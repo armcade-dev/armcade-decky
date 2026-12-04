@@ -27,6 +27,21 @@ export function kept(path: string, roots: { path: string }[]): boolean {
   return root !== undefined && path.startsWith(`${libraryDir(root.path)}/`);
 }
 
+// Whether a game is on a disk that may go away, outside a ROMs folder: picked from a USB disk or a card passing by.
+// Left there, it plays only while that disk is connected.
+export function mayLeave(path: string, roots: { path: string; removable: boolean }[]): boolean {
+  return !kept(path, roots) && rootOf(path, roots)?.removable !== false;
+}
+
+// Where games picked from a folder are kept unless the user says otherwise: where they are (null), or, for games
+// on a disk that may go away, the roomiest of the other disks.
+export function defaultDest(paths: string[], roots: { path: string; removable: boolean; free: number }[]) {
+  if (!paths.some((p) => mayLeave(p, roots))) return null;
+  const sources = new Set(paths.map((p) => rootOf(p, roots)?.path));
+  const others = roots.filter((r) => !sources.has(r.path)).sort((a, b) => b.free - a.free);
+  return others[0]?.path ?? null;
+}
+
 // What the CLI answers for a file that is not a game (an update, a file of another kind). Any other error (a
 // disk that failed to read) may be gone next time: the file is asked about again.
 export function notAGame(code: string): boolean {

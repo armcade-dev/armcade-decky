@@ -55,6 +55,7 @@ export const ui: Record<UiKey, string> = {
   "import.new": "Juegos nuevos",
   "import.destination": "Dónde guardarlos",
   "import.in_place": "Donde están",
+  "import.stay_away": "Se quedan en su disco: solo se pueden jugar con él conectado",
   "import.internal": "Almacenamiento interno",
   "import.free": "{size} libres",
   "import.needed": "Se copian {size}",
