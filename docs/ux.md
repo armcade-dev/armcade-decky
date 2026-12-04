@@ -151,7 +151,7 @@ game's own, "Back to the emulator's value".
 | Notifications: toast when a game fails | plugin, CLI `run --last` |
 | Device: arch, Vulkan, controllers, screen | CLI `device show` |
 | Log: what Armcade did lately | CLI `logs` |
-| About: plugin and CLI versions | CLI `version` |
+| About: the mark, and the versions of Armcade Decky and Armcade CLI | plugin, CLI `version` |
 | Remove Armcade: removes its shortcuts, then the CLI's data; says that emulator configs, saves and keys stay | plugin, CLI `self uninstall` |
 
 ### Outside the screens

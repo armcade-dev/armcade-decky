@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows
 - Storage: every disk reads the same ("130 GB free of 442 GB") under a bar that tells Armcade's games from the
   rest, with how many games it holds and what they take; the page follows disks that come and go by itself, so
   "Check again" is gone.
+- About: Armcade's mark, and the versions of Armcade Decky and Armcade CLI by those names.
 - An emulator's page shows the builds that are installed, or its main one to install; the rest unfold.
 
 ### Added
