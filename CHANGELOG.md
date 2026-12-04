@@ -77,3 +77,8 @@ All notable changes to this project are documented here. The format follows
 - Icons and states on rows: the console (RetroArch's XMB monochrome icons), the emulator (its own icon, read from
   what is installed), ready, to fix, update available.
 - English and Spanish, following Steam's language.
+
+### Fixed
+
+- Games added where they are (not copied) all show in Games at once: the last ones were missing until Armcade was
+  reloaded.

@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { biosSystem, currentPath, gameId, gamePath, launchOptions, present, repointed } from "../src/steam.ts";
+import {
+  biosSystem,
+  currentPath,
+  gameId,
+  gamePath,
+  launchOptions,
+  present,
+  repointed,
+  withAdded,
+} from "../src/steam.ts";
 
 const armada = "/usr/libexec/armada/armada-game-launch %command% ";
 
@@ -64,4 +73,18 @@ test("a moved game is at its new path at once, and Steam's own answer takes over
   assert.equal(currentPath(7, launchOptions("/b/new.iso"), moved), "/b/new.iso");
   assert.equal(moved.has(7), false);
   assert.equal(currentPath(7, "run --bios ps2", new Map([[7, "/b/new.iso"]])), undefined);
+});
+
+test("a game just added is in the library before Steam lists it, and once when it does", () => {
+  const listed = [{ appid: 1, name: "Mario Kart 7", path: "/roms/n3ds/mk7.3ds" }];
+  const pending = new Map([
+    [1, { name: "Mario Kart 7", path: "/roms/n3ds/mk7.3ds" }],
+    [2, { name: "Super Mario 3D Land", path: "/roms/n3ds/sm3dl.3ds" }],
+  ]);
+  const land = { appid: 2, name: "Super Mario 3D Land", path: "/roms/n3ds/sm3dl.3ds" };
+  assert.deepEqual(withAdded(listed, pending), [...listed, land]);
+  // Steam caught up: what it says of the shortcut (a new name, another path) is what counts.
+  const renamed = { ...land, name: "3D Land" };
+  assert.deepEqual(withAdded([...listed, renamed], pending), [...listed, renamed]);
+  assert.equal(pending.size, 0);
 });

@@ -104,6 +104,16 @@ export function currentPath(appid: number, options: string, pointed: Map<number,
   return now;
 }
 
+// The games added since the plugin loaded that Steam does not list yet, by app ID: a shortcut takes a moment after
+// AddShortcut to show up among the apps with its exe and its launch options.
+const added = new Map<number, Omit<Shortcut, "appid">>();
+
+// The shortcuts Steam lists and the ones just added it does not list yet; one it lists is its own from then on.
+export function withAdded(shortcuts: Shortcut[], pending: Map<number, Omit<Shortcut, "appid">>): Shortcut[] {
+  for (const s of shortcuts) pending.delete(s.appid);
+  return [...shortcuts, ...[...pending].map(([appid, s]) => ({ appid, ...s }))];
+}
+
 // The shortcuts whose exe is Armcade's CLI, with the game path each runs.
 export async function armcadeShortcuts(cli: string): Promise<Shortcut[]> {
   const found = (await shortcutsOf(cli)).map((s) => {
@@ -112,7 +122,10 @@ export async function armcadeShortcuts(cli: string): Promise<Shortcut[]> {
     return path ? { appid: s.appid, name, path } : undefined;
   });
   return present(
-    found.filter((s): s is Shortcut => s !== undefined),
+    withAdded(
+      found.filter((s): s is Shortcut => s !== undefined),
+      added,
+    ),
     removed,
   );
 }
@@ -138,8 +151,10 @@ async function addCliShortcut(cli: string, name: string, options: string): Promi
   return appid;
 }
 
-export function addShortcut(cli: string, name: string, path: string): Promise<number> {
-  return addCliShortcut(cli, name, launchOptions(path));
+export async function addShortcut(cli: string, name: string, path: string): Promise<number> {
+  const appid = await addCliShortcut(cli, name, launchOptions(path));
+  added.set(appid, { name, path });
+  return appid;
 }
 
 // Points a game's shortcut at the path its file moved to: the same appid, so playtime, artwork and collections stay.
