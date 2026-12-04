@@ -94,3 +94,4 @@ All notable changes to this project are documented here. The format follows
   Armcade learns next (Game Boy, Nintendo 64, Dreamcast…) will show their name at once.
 - Games added where they are (not copied) all show in Games at once: the last ones were missing until Armcade was
   reloaded.
+- A dropdown's menu is titled after its setting, not after the option chosen.

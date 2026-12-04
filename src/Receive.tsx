@@ -140,6 +140,7 @@ export function ReceiveSection() {
         <>
           <DropdownItem
             label={t("import.destination")}
+            menuLabel={t("import.destination")}
             rgOptions={roots.map((r) => ({ data: r.path, label: rootLabel(r) }))}
             selectedOption={root}
             onChange={(option) => setRoot(option.data)}

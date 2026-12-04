@@ -188,6 +188,7 @@ export function PlatformPage({ system }: { system: string }) {
           <DropdownItem
             icon={icon}
             label={current.name}
+            menuLabel={t("system.emulator")}
             description={version}
             disabled={actions.busy}
             rgOptions={choices.map((e) => ({
