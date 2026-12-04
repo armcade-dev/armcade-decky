@@ -8,7 +8,7 @@ import {
   Navigation,
   showModal,
 } from "@decky/ui";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Emulator, SystemChoice, SystemFile } from "./cli";
@@ -85,23 +85,29 @@ export function EmulatorsPage() {
         <DialogControlsSectionHeader>{t("emulators.available")}</DialogControlsSectionHeader>
         {available.length === 0 && <Field focusable description={t("emulators.all_installed")} />}
         {available.map((p) => (
-          <Field key={p.adapter} icon={<EmulatorIcon name={p.name} />} label={p.name} description={systemNames(p)}>
-            <Focusable style={{ display: "flex", gap: "8px" }}>
-              <DialogButton
-                disabled={actions.busy}
-                onClick={() =>
-                  actions.runJob(t("import.installing", { emulator: p.builds[0].name }), (j) =>
-                    cli.emulatorsInstall(j, p.builds[0].id),
-                  )
-                }
-              >
-                {t("system.install")}
-              </DialogButton>
-              <DialogButton onClick={() => open(p)}>{t("emulators.details")}</DialogButton>
-            </Focusable>
-          </Field>
+          <Fragment key={p.adapter}>
+            <Field icon={<EmulatorIcon name={p.name} />} label={p.name} description={systemNames(p)}>
+              <Focusable style={{ display: "flex", gap: "8px" }}>
+                <DialogButton
+                  disabled={actions.busy}
+                  onClick={() =>
+                    actions.runJob(
+                      t("import.installing", { emulator: p.builds[0].name }),
+                      (j) => cli.emulatorsInstall(j, p.builds[0].id),
+                      p.adapter,
+                    )
+                  }
+                >
+                  {t("system.install")}
+                </DialogButton>
+                <DialogButton onClick={() => open(p)}>{t("emulators.details")}</DialogButton>
+              </Focusable>
+            </Field>
+            {actions.at === p.adapter && <ActionStatus actions={actions} names={names} />}
+          </Fragment>
         ))}
-        <ActionStatus actions={actions} names={names} />
+        {/* The job or the error of no row listed here. */}
+        {!available.some((p) => p.adapter === actions.at) && <ActionStatus actions={actions} names={names} />}
       </DialogControlsSection>
     </>
   );

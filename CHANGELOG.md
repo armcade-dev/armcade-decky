@@ -77,3 +77,7 @@ All notable changes to this project are documented here. The format follows
 - Icons and states on rows: the console (RetroArch's XMB monochrome icons), the emulator (its own icon, read from
   what is installed), ready, to fix, update available.
 - English and Spanish, following Steam's language.
+
+### Fixed
+
+- Emulators: an install shows its progress under the emulator being installed, not after the last one.
