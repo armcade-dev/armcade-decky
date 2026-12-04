@@ -5,7 +5,6 @@ import {
   DialogControlsSectionHeader,
   Field,
   Focusable,
-  GamepadButton,
   GamepadEvent,
   Menu,
   MenuItem,
@@ -33,6 +32,8 @@ import { ADD_ROUTE, gameRoute, takeGamesOf } from "./navigation";
 import { inPlatformOrder } from "./platformOrder";
 import { canHide, setHidden } from "./steam";
 import { createStore } from "./store";
+import { stepTab, Tabs } from "./Tabs";
+import type { Tab } from "./Tabs";
 import { useStore } from "./useStore";
 
 // Rows drawn at first, and added each time the list's end comes into view: a library has thousands of games.
@@ -50,62 +51,6 @@ function base(path: string): string {
 
 const oneLine: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 const auto: CSSProperties = { width: "auto", minWidth: 0, flexShrink: 0 };
-
-const glyph: CSSProperties = {
-  flexShrink: 0,
-  padding: "2px 7px",
-  borderRadius: "4px",
-  background: "#fff",
-  color: "#0e141b",
-  fontSize: "0.8em",
-  fontWeight: "bold",
-};
-
-interface Tab {
-  id?: string; // a platform, PROBLEMS, or nothing for every game
-  label: ReactNode;
-  count: number;
-}
-
-// The platforms that have games, as Steam's library shows its own tabs: moved between with L1 and R1 wherever the
-// focus is on the page, or by touch. Steam's own component takes the bumpers only while the focus is inside it.
-function PlatformTabs(props: { tabs: Tab[]; active?: string; onChange: (id?: string) => void }) {
-  const current = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    current.current?.scrollIntoView({ inline: "center", block: "nearest" });
-  }, [props.active]);
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: "12px", margin: "4px 0 12px" }}>
-      <div style={glyph}>L1</div>
-      <div style={{ flex: 1, minWidth: 0, display: "flex", gap: "4px", overflowX: "auto", scrollbarWidth: "none" }}>
-        {props.tabs.map((tab) => {
-          const active = tab.id === props.active;
-          return (
-            <div
-              key={tab.id ?? ""}
-              ref={active ? current : undefined}
-              onClick={() => props.onChange(tab.id)}
-              style={{
-                flexShrink: 0,
-                padding: "6px 16px",
-                borderRadius: "20px",
-                fontSize: "0.75em",
-                fontWeight: "bold",
-                letterSpacing: "0.06em",
-                textTransform: "uppercase",
-                background: active ? "#fff" : undefined,
-                color: active ? "#0e141b" : undefined,
-              }}
-            >
-              {tab.label} <span style={{ marginLeft: "6px", opacity: 0.6 }}>{tab.count}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div style={glyph}>R1</div>
-    </div>
-  );
-}
 
 // A game's row: what stands for it at the left, its name and one or two smaller lines.
 function GameLabel(props: {
@@ -221,14 +166,12 @@ export function GamesPage() {
   const openTab = (id?: string) =>
     change(id === PROBLEMS ? { system: undefined, problems: true } : { system: id, problems: false });
   const bumpers = (e: GamepadEvent) => {
-    const by = { [GamepadButton.BUMPER_LEFT]: -1, [GamepadButton.BUMPER_RIGHT]: 1 }[e.detail.button as number];
-    if (!by) return;
-    const at = tabs.findIndex((other) => other.id === tab) + by;
-    if (at < 0 || at >= tabs.length) return;
+    const next = stepTab(tabs, tab, e);
+    if (!next) return;
     // From the search or a button the focus has no reason to move: they stay where they are.
     // (The page is drawn in Steam's window, whose document is not this code's.)
     refocus.current = !!list.current?.contains(list.current.ownerDocument.activeElement);
-    openTab(tabs[at].id);
+    openTab(next.id);
   };
 
   const hide = (list: LibraryGame[], hidden: boolean) => {
@@ -352,7 +295,7 @@ export function GamesPage() {
   return (
     <Focusable onButtonDown={bumpers}>
       {bar}
-      <PlatformTabs tabs={tabs} active={tab} onChange={openTab} />
+      <Tabs tabs={tabs} active={tab} onChange={openTab} />
       {content}
     </Focusable>
   );

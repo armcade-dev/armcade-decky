@@ -2,6 +2,7 @@ import { ReactRouter, SidebarNavigation, SidebarNavigationPage } from "@decky/ui
 import { BsCpu, BsJoystick } from "react-icons/bs";
 import { FaCog, FaGamepad, FaHdd, FaTrophy } from "react-icons/fa";
 import { AddGamesPage } from "./AddGames";
+import { ArtworkPage } from "./Artwork";
 import { EmulatorPage, EmulatorsPage } from "./Emulators";
 import { GamePage } from "./Game";
 import { GamesPage } from "./Games";
@@ -32,6 +33,8 @@ function page(sub: Sub) {
   switch (sub.kind) {
     case "game":
       return <GamePage key={sub.appid} appid={sub.appid} />;
+    case "artwork":
+      return <ArtworkPage key={sub.appid} appid={sub.appid} />;
     case "add":
       return <AddGamesPage />;
     case "platform":
