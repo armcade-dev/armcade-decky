@@ -23,13 +23,13 @@ import { Loading } from "./common";
 import type { Emulator } from "./cli";
 import { namesOf } from "./emulators";
 import { Cover, PlatformIcon, ToneIcon } from "./icons";
-import { errorText, nameOf, shortName, t, tn } from "./i18n";
+import { errorText, nameOf, t, tn } from "./i18n";
 import { useImportActivity } from "./Import";
 import { filtered, hasOwn, platformCounts, problemsOf } from "./filter";
 import type { Filter, LibraryGame } from "./filter";
 import { forgetLibrary, removeGames, useLibrary } from "./library";
 import { ADD_ROUTE, gameRoute, takeGamesOf } from "./navigation";
-import { inPlatformOrder } from "./platformOrder";
+import { inPlatformOrder, platformShortName } from "./platforms";
 import { canHide, setHidden } from "./steam";
 import { createStore } from "./store";
 import { stepTab, Tabs } from "./Tabs";
@@ -154,7 +154,7 @@ export function GamesPage() {
   // The games something stops have a tab of their own, there only while there are some.
   const tabs: Tab[] = [
     { label: t("games.all"), count: library.games.length },
-    ...platforms.map(([s, count]) => ({ id: s, label: shortName(s), count })),
+    ...platforms.map(([s, count]) => ({ id: s, label: platformShortName(s), count })),
     ...(stopped > 0 ? [{ id: PROBLEMS, label: problemsLabel, count: stopped }] : []),
   ];
   const games = filtered(library.games, { query: filter.query, system, problems });

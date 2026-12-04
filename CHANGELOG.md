@@ -77,3 +77,8 @@ All notable changes to this project are documented here. The format follows
 - Icons and states on rows: the console (RetroArch's XMB monochrome icons), the emulator (its own icon, read from
   what is installed), ready, to fix, update available.
 - English and Spanish, following Steam's language.
+
+### Fixed
+
+- Nintendo DS and Nintendo 3DS show their name and icon, and stand among Nintendo's platforms; the platforms
+  Armcade learns next (Game Boy, Nintendo 64, Dreamcast…) will show their name at once.

@@ -2,6 +2,7 @@ import type { CliError, ErrorCode, Params } from "../cli";
 import * as en from "./en";
 import * as es from "./es";
 import type { UiKey } from "./en";
+import { platformName } from "../platforms";
 
 const languages = { en, es };
 type Language = keyof typeof languages;
@@ -44,15 +45,12 @@ export function tn(key: CountKey, count: number, params?: Params): string {
   return t(`${key}.${count === 1 ? "one" : "other"}` as UiKey, { ...params, count });
 }
 
-// A display name for an id the CLI gives (`system`, `file`), or the id itself.
+// A display name for an id the CLI gives (`system`, `file`), or the id itself. A system's is its machine's own, the
+// same in every language.
 export function nameOf(kind: "system" | "file", id: string): string {
+  if (kind === "system") return platformName(id);
   const key = `${kind}.${id}`;
   return lang().names[key] ?? en.names[key] ?? id;
-}
-
-// A system's name where room is short (a tab): its usual abbreviation, the same in every language.
-export function shortName(system: string): string {
-  return en.names[`short.${system}`] ?? nameOf("system", system);
 }
 
 // What to give a system file, in the user's language; the CLI's English help otherwise.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byMaker, inPlatformOrder } from "../src/platformOrder.ts";
+import { byMaker, inPlatformOrder, platformName, platformShortName } from "../src/platforms.ts";
 
 test("platforms go by maker, the makers by name; a maker's by kind, then oldest first", () => {
   // Sony's home consoles before its handheld, though the PSP came out before the PlayStation 3.
@@ -21,4 +21,12 @@ test("a platform the table does not know goes last, by name, under no maker", ()
 
 test("the same order in one list", () => {
   assert.deepEqual(inPlatformOrder(["psp", "zx", "switch", "gc", "psx"]), ["gc", "switch", "psx", "psp", "zx"]);
+});
+
+test("a platform is shown by its machine's name, shorter where room is short; its id when unknown", () => {
+  assert.equal(platformName("n3ds"), "Nintendo 3DS");
+  assert.equal(platformShortName("n3ds"), "3DS");
+  assert.equal(platformShortName("wii"), "Wii");
+  assert.equal(platformName("zx"), "zx");
+  assert.equal(platformShortName("zx"), "zx");
 });
