@@ -306,7 +306,7 @@ function body(
       if (fresh.length === 0) {
         return (
           <>
-            <Field focusable label={t("import.known", { count: known })} />
+            <Field focusable label={tn("import.known", known)} />
             <DialogButton onClick={sources}>{t("add.back")}</DialogButton>
           </>
         );
@@ -324,13 +324,16 @@ function body(
       const tooBig = root !== undefined && needed(chosen) > root.free;
       const ready = chosen.length > 0 && !tooBig;
       const go = () => add(chosen, step.dest);
-      const action = t(root ? "import.copy" : "import.add", { count: chosen.length });
+      const action = tn(root ? "import.copy" : "import.add", chosen.length);
       // What the choice of a place means, said before it is taken.
+      const place = root && (root.name || t("import.internal"));
       const outcome = root
-        ? t(tooBig ? "import.no_space" : "import.needed", { size })
+        ? tooBig
+          ? t("import.no_space", { size, place, free: sizeText(root.free) })
+          : t("import.needed", { size, place })
         : chosen.some((g) => mayLeave(g.path, step.roots))
           ? t("import.stay_away")
-          : undefined;
+          : t("import.stay");
       // The action is one press away from any row (X), not only on its button above the list.
       return (
         <Focusable
@@ -340,7 +343,7 @@ function body(
           onSecondaryActionDescription={ready ? action : undefined}
         >
           <Field
-            label={t("import.selected", { count: chosen.length, total: fresh.length })}
+            label={t("import.selected", { count: chosen.length, total: fresh.length, size })}
             description={step.dir ?? t("import.new")}
           >
             <DialogButton disabled={!ready} onClick={go}>
@@ -351,10 +354,11 @@ function body(
           {step.roots.length > 0 && fresh.some((g) => !kept(g.path, step.roots)) && (
             <DropdownItem
               label={t("import.destination")}
+              menuLabel={t("import.destination")}
               description={outcome}
               rgOptions={[
-                { data: null, label: t("import.in_place") },
                 ...step.roots.map((r) => ({ data: r.path, label: rootLabel(r) })),
+                { data: null, label: t("import.in_place") },
               ]}
               selectedOption={step.dest}
               onChange={(option) => setStep({ ...step, dest: option.data })}
@@ -376,7 +380,7 @@ function body(
               ))}
             </Focusable>
           ))}
-          {known > 0 && <Field focusable description={t("import.known", { count: known })} />}
+          {known > 0 && <Field focusable description={tn("import.known", known)} />}
         </Focusable>
       );
     }
@@ -414,10 +418,10 @@ function body(
         <>
           <Field
             focusable
-            label={t("import.added", { count: step.added })}
+            label={tn("import.added", step.added)}
             description={step.added > 0 ? t("import.artwork_later") : undefined}
           />
-          {step.failed > 0 && <Field focusable label={t("import.not_added", { count: step.failed })} />}
+          {step.failed > 0 && <Field focusable label={tn("import.not_added", step.failed)} />}
           {step.pending.length > 0 && (
             <Field
               focusable
