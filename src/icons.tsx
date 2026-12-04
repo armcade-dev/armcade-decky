@@ -104,6 +104,43 @@ export function ArmcadeIcon() {
   );
 }
 
+// Armcade's full mark (site/brand, armcade-mark-mono-white.svg) in the text's colour, `size` pixels wide: the one
+// with the horizon lines, for where it is shown large.
+export function ArmcadeMark({ size }: { size: number }) {
+  return (
+    <svg viewBox="0 0 64 64" width={size} height={size} role="img" aria-label="Armcade">
+      <defs>
+        <mask id="armcade-horizon" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+          <rect width="64" height="64" fill="#fff" />
+          <g fill="none" stroke="#000">
+            <path d="M-2 31.1 Q32 38.6 66 31.1" strokeWidth="1.2" />
+            <path d="M-2 37.3 Q32 44.8 66 37.3" strokeWidth="1.6" />
+            <path d="M-2 43.5 Q32 51 66 43.5" strokeWidth="2.1" />
+            <path d="M-2 49.8 Q32 57.3 66 49.8" strokeWidth="2.6" />
+            <path d="M-2 55.6 Q32 63.1 66 55.6" strokeWidth="3" />
+          </g>
+        </mask>
+      </defs>
+      <path
+        d="M8 56 L32 10 L56 56"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="11"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        mask="url(#armcade-horizon)"
+      />
+      <polygon
+        points="26,38 26,56 42,47"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 // A game's cover as Steam has it, `width` wide; `fallback` when it has none or it cannot be loaded.
 export function Cover({ appid, fallback, width = 44 }: { appid: number; fallback: ReactNode; width?: number }) {
   useStore(artworkChanges); // artwork arrives in the background, after the game is listed

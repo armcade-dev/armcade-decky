@@ -32,7 +32,7 @@ const library = [
   { shortcut: { appid: 99, name: "Melee", path: "/roms/gc/Melee.rvz" }, hidden: false, error: gone },
 ];
 const systems = ["switch", "gc", "ps2"];
-const all: Filter = { show: "all", query: "" };
+const all: Filter = { query: "" };
 const names = (filter: Partial<Filter>) => filtered(library, { ...all, ...filter }).map((g) => g.shortcut.name);
 
 test("games come by name", () => {
@@ -41,12 +41,9 @@ test("games come by name", () => {
 
 test("each filter narrows the list, and they combine", () => {
   assert.deepEqual(names({ system: "switch" }), ["dump.xci", "mario kart"]);
-  assert.deepEqual(names({ show: "problems" }), ["Melee"]);
-  assert.deepEqual(names({ show: "hidden" }), ["Gradius"]);
-  assert.deepEqual(names({ show: "own" }), ["mario kart"]);
-  assert.deepEqual(names({ show: "unidentified" }), ["dump.xci"]);
+  assert.deepEqual(names({ problems: true }), ["Melee"]);
   assert.deepEqual(names({ query: " MARIO " }), ["mario kart"]);
-  assert.deepEqual(names({ system: "gc", show: "own" }), []);
+  assert.deepEqual(names({ system: "switch", problems: true }), []);
 });
 
 test("a game with its own emulator has settings of its own", () => {

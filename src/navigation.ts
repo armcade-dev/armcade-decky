@@ -1,5 +1,5 @@
 import { Navigation } from "@decky/ui";
-import { ADD_ROUTE, GAMES, REVIEW_ROUTE } from "./routes";
+import { ADD_ROUTE, GAMES } from "./routes";
 
 export * from "./routes";
 
@@ -9,7 +9,6 @@ export function open(route: string) {
 }
 
 export const openImport = () => open(ADD_ROUTE);
-export const openReview = () => open(REVIEW_ROUTE);
 
 // A platform's "See games" opens Games filtered by it.
 let gamesOf: string | undefined;

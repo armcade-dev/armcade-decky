@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { Device } from "./cli";
 import { lines, Loading, useCli } from "./common";
+import { ArmcadeMark } from "./icons";
 import { errorText, t } from "./i18n";
 import { removeArmcadeShortcuts } from "./steam";
 
@@ -64,12 +65,21 @@ function About() {
   return (
     <DialogControlsSection>
       <DialogControlsSectionHeader>{t("about.title")}</DialogControlsSectionHeader>
-      <Field focusable label={t("about.plugin")} description={plugin} />
-      <Field
-        focusable
-        label={t("about.cli")}
-        description={version?.ok ? version.data.version : version && errorText(version.error)}
-      />
+      <div style={{ display: "flex", alignItems: "center", gap: "20px", padding: "12px 0 16px" }}>
+        <ArmcadeMark size={72} />
+        <div>
+          <div style={{ fontSize: "1.8em", fontWeight: "bold", lineHeight: 1.2 }}>Armcade</div>
+          <div style={{ opacity: 0.7 }}>{t("about.tagline")}</div>
+          <div style={{ opacity: 0.5, fontSize: "0.9em" }}>armcade.dev</div>
+        </div>
+      </div>
+      {/* The two parts by their names, the same in every language: the plugin and the program it drives. */}
+      <Field focusable label="Armcade Decky">
+        {plugin}
+      </Field>
+      <Field focusable label="Armcade CLI">
+        {version?.ok ? `${version.data.version} · ${version.data.arch}` : version && errorText(version.error)}
+      </Field>
     </DialogControlsSection>
   );
 }

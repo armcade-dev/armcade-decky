@@ -17,8 +17,8 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
    file; its initial otherwise, as Armcade ships nobody's logo), a green tick when all is well, a warning when
    something is to fix, an arrow when there is an update.
 6. Two things, each on its own page: a **platform** (Switch, GameCube…) says which emulator runs its games; an
-   **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set up: it
-   appears when its games are imported, so someone with one platform never sees the other thirty.
+   **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set up: the
+   ones without games wait in a last section, with no state to look at.
 7. The plugin offers only what the bundled CLI can do: a feature whose command does not exist yet is not shown.
 8. Games are playable with the pad as installed: the CLI binds player 1 to Steam's virtual pad (`controller steam`)
    on each emulator build's first install, so the user never sets it.
@@ -31,15 +31,15 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 
 ```text
 Quick access panel
-├── Status: "Ready to play" or "3 things to fix", and how many games → opens Platforms, where what stops them is
+├── Status: "Ready to play" or "1 problem on PlayStation 3", and how many games → opens what stops them
 ├── Notices: emulator updates → the emulator's page
-├── Games: [Import games] opens the file picker, then Import on the full page; [Review library] runs it there
+├── Games: [Add games] opens Add games on the full page
 └── [Open Armcade] and the version
 
 Full page (SidebarNavigation)
 ├── Platforms          the platforms that have games → a platform: its emulator, its games
 ├── Emulators          installed and available → an emulator: builds, system files, settings
-├── Games              Import, Review library, and the list of games to manage
+├── Games              Add games, and the list of games to manage
 ├── RetroAchievements  one account for every emulator
 └── Settings           device, log, about, remove Armcade
 
@@ -62,7 +62,6 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 |---|---|
 | Status summary | CLI `doctor` |
 | Import games (see [Import](#import)) | plugin, CLI `games list` |
-| Review library: progress and summary (see [Review library](#review-library)) | Steam shortcuts, CLI `games show` |
 | Emulator updates available | CLI `emulators update --check` |
 
 ### Games
@@ -70,10 +69,8 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | Feature | Source |
 |---|---|
 | Import (see [Import](#import)) | plugin, CLI `games list` |
-| Review library and its summary (see [Review library](#review-library)) | Steam shortcuts, CLI `games show` |
-| The list: every Armcade game with its platform, file and state (hidden, own settings, problems) | Steam shortcuts, CLI `games show` with every path |
-| Filters: platform, show (all, with problems, hidden in Steam, with their own settings, unidentified), order, search | plugin |
-| Pages of 50 games, turned with L1/R1 or the buttons | plugin |
+| The list: every Armcade game with its platform, file and state (own settings, problems); an icon at the row's end when it is hidden in Steam or something stops it | Steam shortcuts, CLI `games show` with every path |
+| A tab per platform and, while there are some, one for the games with problems (L1/R1); search | plugin |
 | A game: A opens its page, X hides or shows it in Steam, Y starts selecting | plugin |
 | Several games: select all the filtered ones; hide or show, remove from the library, choose their emulator | plugin, CLI `games use` |
 
@@ -82,9 +79,10 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | Feature | Source |
 |---|---|
 | The platforms with games: how many, the emulator that runs them, what stops them; the device's problems | Steam shortcuts, CLI `doctor` |
-| A platform: every emulator that runs it; "Use by default" on any but the current one, "Install" on the ones not installed | CLI `systems list`, `systems use`, `emulators install` |
+| The platforms without games, in a last section: the emulator that would run them, no state | CLI `doctor` |
+| A platform: the emulator that runs it, changed with a dropdown when there are several; under it, only what it needs: "Install", "Update to X", a problem that opens the emulator's page | CLI `systems list`, `systems use`, `emulators install`, `update` |
 | Its emulator's page, for settings and system files | plugin |
-| Its games: "See games" (the list, filtered) and "Remove from library" | plugin |
+| Its games: how many and their size, opening the list filtered; "Remove these games from the library" | plugin |
 
 ### Emulators
 
@@ -95,7 +93,7 @@ so they are one entry.
 |---|---|
 | Installed: platforms, installed builds and versions, updates available, problems | CLI `emulators list`, `update --check` |
 | Available: "Install" (its main build) and "Details" | CLI `emulators install` |
-| An emulator: each build with install and remove, and "Update to X" only when there is one, with a progress bar | CLI `emulators install`, `update`, `remove` |
+| An emulator: its installed builds (the main one when none is) with install and remove, and "Update to X" only when there is one, with a progress bar; the other builds unfold from "3 more builds" | CLI `emulators install`, `update`, `remove` |
 | "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
 | The platforms it runs, each opening its page | CLI `systems list` |
 | System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |
@@ -125,6 +123,14 @@ so they are one entry.
 | Advanced: emulator for this game, or back to the platform's (e.g. TOTK on the GCC build) | CLI `games use` |
 | Hide in Steam: out of Steam's library, still one of Armcade's | plugin (`collectionStore.SetAppsAsHidden`) |
 
+### Storage
+
+| Feature | Source |
+|---|---|
+| Internal storage, cards and USB disks, each in the same words: a bar (Armcade's games, the rest, free), free space of the total, the games on it and what they take | plugin (`roots`, `volumes`), CLI `games show` |
+| Mount a USB disk (read-only), unmount a disk to unplug it | plugin (`udisksctl`) |
+| Read again every 3 s while the page is open, so a card put in shows by itself | plugin (`lsblk`) |
+
 ### Settings controls
 
 Emulator and game settings are drawn from each spec's `kind`, never from its key:
@@ -145,7 +151,7 @@ game's own, "Back to the emulator's value".
 | Notifications: toast when a game fails | plugin, CLI `run --last` |
 | Device: arch, Vulkan, controllers, screen | CLI `device show` |
 | Log: what Armcade did lately | CLI `logs` |
-| About: plugin and CLI versions | CLI `version` |
+| About: the mark, and the versions of Armcade Decky and Armcade CLI | plugin, CLI `version` |
 | Remove Armcade: removes its shortcuts, then the CLI's data; says that emulator configs, saves and keys stay | plugin, CLI `self uninstall` |
 
 ### Outside the screens
@@ -177,17 +183,12 @@ open at the last path used, a convenience only).
 
 New games in a folder already imported arrive by importing it again: only they come selected.
 
-### Review library
+### Games with problems
 
-Goes through Armcade's shortcuts in Steam (not folders) and asks the CLI about each path. Shows a summary; changes
-nothing by itself:
-
-- a shortcut whose file is gone → "Remove";
-- a game whose `title` is better than its shortcut's name → "Rename to X";
-- a game with problems → listed under Games, with its fix.
-
-Shortcuts whose mount point is absent (`/run/media/<user>/<disk>` not there) are grouped as "SANDISK not connected
-(16 games)" and never offered for removal: an unplugged card must not look like deleted games.
+There is no review pass: the Games list asks the CLI about every shortcut's path and gathers the games something
+stops (a file that is gone, a missing emulator) under the "With problems" tab. A game on an unplugged card is among
+them, and says so ("Is its card or disk connected?"); removing it is the user's choice, undone by importing its
+folder again.
 
 **Remove from library** removes the shortcut; nothing remembers it, so no ignore list is kept.
 
@@ -233,9 +234,9 @@ Agreed with the CLI side; `architecture.md` changes with the first plugin phase 
 | Today (`architecture.md`) | Now | Why |
 |---|---|---|
 | The plugin stores the game folders the user picked | No folders kept: Import is a one-off action on a picked folder | Steam's shortcuts are the only list; nothing to keep in sync |
-| Sync adds a shortcut for every game in every folder | Import adds the games the user selects; Review library goes through shortcuts | The user decides what enters the library; removing a game needs no ignore list |
-| Sync removes shortcuts of gone files "only when the folder that held it was listed" | Review offers removal, never for a mount point that is absent | Same protection for an unplugged card, without stored folders |
-| Sync renames shortcuts whose name differs from `title` | Name set at creation; Review offers "Rename to X" | A name the user edits in Steam survives |
+| Sync adds a shortcut for every game in every folder | Import adds the games the user selects | The user decides what enters the library; removing a game needs no ignore list |
+| Sync removes shortcuts of gone files "only when the folder that held it was listed" | Nothing is removed by itself: the Games list marks them, the user removes them | An unplugged card never loses its games on its own |
+| Sync renames shortcuts whose name differs from `title` | Name set at creation | A name the user edits in Steam survives |
 | Artwork from SteamGridDB with the user's key | PlayMatch, keyless, during Import | Typing a 32-character key with a pad is a chore |
 | PS2 language: a "PS2 BIOS" shortcut, plugin undecided | Created when PS2 is set up, opened from the PS2 page | — |
 

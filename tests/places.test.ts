@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { gameRows, isPlace, places, trail } from "../src/places.ts";
+import { gameRows, gamesIn, isPlace, places, trail } from "../src/places.ts";
 
 const volume = (name: string, path: string | null, usb = true) => ({
   device: `/dev/${name}`,
@@ -51,4 +51,21 @@ test("a folder of games lists its folders, then its games; a folder that is a ga
     { kind: "game", name: "Dump", path: "/r/Dump BCES00611", file: "Dump BCES00611" },
     { kind: "game", name: "Patapon", path: "/r/Patapon (Europe).chd", file: "Patapon (Europe).chd" },
   ]);
+});
+
+test("games are counted in the place they are in: a card inside the home folder is the card", () => {
+  const all = places(internal, [volume("SD", "/home/armada/sd"), volume("WD", null)]);
+  const games = [
+    { path: "/home/armada/ROMs/gc/a.rvz", size: 2 },
+    { path: "/home/armada/ROMs/gc/b.rvz", size: 3 },
+    { path: "/home/armada/sd/ROMs/ps2/c.chd", size: 7 },
+    { path: "/mnt/elsewhere/d.iso", size: 11 },
+  ];
+  assert.deepEqual(
+    [...gamesIn(games, all)],
+    [
+      ["/home/armada", { count: 2, size: 5 }],
+      ["/home/armada/sd", { count: 1, size: 7 }],
+    ],
+  );
 });

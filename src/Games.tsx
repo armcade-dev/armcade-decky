@@ -3,7 +3,6 @@ import {
   DialogButton,
   DialogControlsSection,
   DialogControlsSectionHeader,
-  Dropdown,
   Field,
   Focusable,
   GamepadButton,
@@ -19,16 +18,16 @@ import {
 } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { FaCheckSquare, FaPlus, FaRegSquare } from "react-icons/fa";
+import { FaCheckSquare, FaEyeSlash, FaPlus, FaRegSquare } from "react-icons/fa";
 import * as cli from "./cli";
 import { Loading } from "./common";
 import type { Emulator } from "./cli";
 import { namesOf } from "./emulators";
 import { Cover, PlatformIcon, ToneIcon } from "./icons";
-import { errorText, nameOf, shortName, t } from "./i18n";
+import { errorText, nameOf, shortName, t, tn } from "./i18n";
 import { useImportActivity } from "./Import";
-import { filtered, hasOwn, matches, platformCounts, problemsOf } from "./filter";
-import type { Filter, LibraryGame, Show } from "./filter";
+import { filtered, hasOwn, platformCounts, problemsOf } from "./filter";
+import type { Filter, LibraryGame } from "./filter";
 import { forgetLibrary, removeGames, useLibrary } from "./library";
 import { ADD_ROUTE, gameRoute, takeGamesOf } from "./navigation";
 import { inPlatformOrder } from "./platformOrder";
@@ -39,10 +38,11 @@ import { useStore } from "./useStore";
 // Rows drawn at first, and added each time the list's end comes into view: a library has thousands of games.
 const WINDOW = 60;
 
-const SHOWS: Show[] = ["all", "problems", "hidden", "own", "unidentified"];
-
 // What the list shows, kept while the plugin is loaded: coming back from a game's page finds the same games.
-const gamesFilter = createStore<Filter>({ show: "all", query: "" });
+const gamesFilter = createStore<Filter>({ query: "" });
+
+// The tab of the games something stops, among the platforms' own: no platform has this id.
+const PROBLEMS = "problems";
 
 function base(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
@@ -61,13 +61,15 @@ const glyph: CSSProperties = {
   fontWeight: "bold",
 };
 
+interface Tab {
+  id?: string; // a platform, PROBLEMS, or nothing for every game
+  label: ReactNode;
+  count: number;
+}
+
 // The platforms that have games, as Steam's library shows its own tabs: moved between with L1 and R1 wherever the
 // focus is on the page, or by touch. Steam's own component takes the bumpers only while the focus is inside it.
-function PlatformTabs(props: {
-  tabs: { system?: string; label: string; count: number }[];
-  active?: string;
-  onChange: (system?: string) => void;
-}) {
+function PlatformTabs(props: { tabs: Tab[]; active?: string; onChange: (id?: string) => void }) {
   const current = useRef<HTMLDivElement>(null);
   useEffect(() => {
     current.current?.scrollIntoView({ inline: "center", block: "nearest" });
@@ -77,12 +79,12 @@ function PlatformTabs(props: {
       <div style={glyph}>L1</div>
       <div style={{ flex: 1, minWidth: 0, display: "flex", gap: "4px", overflowX: "auto", scrollbarWidth: "none" }}>
         {props.tabs.map((tab) => {
-          const active = tab.system === props.active;
+          const active = tab.id === props.active;
           return (
             <div
-              key={tab.system ?? ""}
+              key={tab.id ?? ""}
               ref={active ? current : undefined}
-              onClick={() => props.onChange(tab.system)}
+              onClick={() => props.onChange(tab.id)}
               style={{
                 flexShrink: 0,
                 padding: "6px 16px",
@@ -135,8 +137,8 @@ function GameLabel(props: {
   );
 }
 
-// Games: the ones in Steam, to manage. Not a library to play from: Steam's is. Bringing games in and reviewing
-// them have pages of their own.
+// Games: the ones in Steam, to manage. Not a library to play from: Steam's is. Bringing games in has a page of
+// its own.
 export function GamesPage() {
   const library = useLibrary();
   const activity = useImportActivity();
@@ -148,7 +150,7 @@ export function GamesPage() {
   // A platform's "See games" opens this page on its tab.
   useEffect(() => {
     const system = takeGamesOf();
-    if (system) gamesFilter.set({ ...gamesFilter.get(), system });
+    if (system) gamesFilter.set({ ...gamesFilter.get(), system, problems: false });
   }, []);
   useEffect(() => {
     if (!end.current) return;
@@ -167,7 +169,7 @@ export function GamesPage() {
     if (!refocus.current) return;
     refocus.current = false;
     list.current?.querySelector<HTMLElement>("[tabindex]")?.focus();
-  }, [filter.system]);
+  }, [filter.system, filter.problems]);
 
   const add = () => Navigation.Navigate(ADD_ROUTE);
   const addButton = (
@@ -193,28 +195,40 @@ export function GamesPage() {
   const names = namesOf(library.emulators);
   const systems = inPlatformOrder([...new Set(library.emulators.flatMap((e) => e.systems))]);
   const platforms = platformCounts(library.games, systems);
+  const stopped = library.games.filter((g) => problemsOf(g).length > 0).length;
   // A tab whose last game went away is no tab: back to every game.
-  const system = platforms.some(([s]) => s === filter.system) ? filter.system : undefined;
-  const tabs = [
-    { system: undefined as string | undefined, label: t("games.all"), count: library.games.length },
-    ...platforms.map(([s, count]) => ({ system: s as string | undefined, label: shortName(s), count })),
+  const problems = !!filter.problems && stopped > 0;
+  const system = !problems && platforms.some(([s]) => s === filter.system) ? filter.system : undefined;
+  const tab = problems ? PROBLEMS : system;
+  const problemsLabel = (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+      <ToneIcon tone="warn" />
+      {t("games.to_fix")}
+    </span>
+  );
+  // The games something stops have a tab of their own, there only while there are some.
+  const tabs: Tab[] = [
+    { label: t("games.all"), count: library.games.length },
+    ...platforms.map(([s, count]) => ({ id: s, label: shortName(s), count })),
+    ...(stopped > 0 ? [{ id: PROBLEMS, label: problemsLabel, count: stopped }] : []),
   ];
-  const inPlatform = library.games.filter((g) => !system || g.game?.system === system);
-  const games = filtered(library.games, { ...filter, system });
+  const games = filtered(library.games, { query: filter.query, system, problems });
   const shown = games.slice(0, limit);
   const change = (next: Partial<Filter>) => {
     gamesFilter.set({ ...filter, ...next });
     setLimit(WINDOW);
   };
+  const openTab = (id?: string) =>
+    change(id === PROBLEMS ? { system: undefined, problems: true } : { system: id, problems: false });
   const bumpers = (e: GamepadEvent) => {
     const by = { [GamepadButton.BUMPER_LEFT]: -1, [GamepadButton.BUMPER_RIGHT]: 1 }[e.detail.button as number];
     if (!by) return;
-    const at = tabs.findIndex((tab) => tab.system === system) + by;
+    const at = tabs.findIndex((other) => other.id === tab) + by;
     if (at < 0 || at >= tabs.length) return;
     // From the search or a button the focus has no reason to move: they stay where they are.
     // (The page is drawn in Steam's window, whose document is not this code's.)
     refocus.current = !!list.current?.contains(list.current.ownerDocument.activeElement);
-    change({ system: tabs[at].system });
+    openTab(tabs[at].id);
   };
 
   const hide = (list: LibraryGame[], hidden: boolean) => {
@@ -248,7 +262,7 @@ export function GamesPage() {
       target ?? undefined,
     );
 
-  // Search, the filter and adding games stay above the tabs, as in Steam's library; selecting takes their place.
+  // Search and adding games stay above the tabs, as in Steam's library; selecting takes their place.
   const bar = (
     <Focusable>
       {selected ? (
@@ -279,16 +293,6 @@ export function GamesPage() {
               onChange={(e) => change({ query: e.currentTarget.value })}
             />
           </div>
-          <div style={{ width: "30%" }}>
-            <Dropdown
-              rgOptions={SHOWS.map((show) => ({
-                data: show,
-                label: t(`filter.show.${show}`, { count: inPlatform.filter((g) => matches(g, show)).length }),
-              }))}
-              selectedOption={filter.show}
-              onChange={(o) => change({ show: o.data })}
-            />
-          </div>
           {addButton}
         </Focusable>
       )}
@@ -301,29 +305,17 @@ export function GamesPage() {
       {shown.map((g) => {
         const { appid, name } = g.shortcut;
         const problems = problemsOf(g);
-        const state = [
-          ...(g.hidden ? [t("games.hidden")] : []),
-          ...(hasOwn(g) ? [t("games.own")] : []),
-          ...problems.map((p) => errorText(p, names)),
-        ];
+        const state = [...(hasOwn(g) ? [t("games.own")] : []), ...problems.map((p) => errorText(p, names))];
         // Inside a platform's tab its name on every row says nothing.
         const file = `${g.game && !system ? nameOf("system", g.game.system) + " · " : ""}${base(g.shortcut.path)}`;
-        const warn = problems.length > 0 && (
-          <span style={{ marginRight: "6px", verticalAlign: "middle" }}>
-            <ToneIcon tone="warn" />
+        const notes: ReactNode[] = [file, ...(state.length ? [state.join(" · ")] : [])];
+        // What sets a game apart is seen down the list at a glance: hidden in Steam, something stops it.
+        const marks = (g.hidden || problems.length > 0) && (
+          <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            {g.hidden && <FaEyeSlash title={t("games.hidden")} style={{ opacity: 0.6 }} />}
+            {problems.length > 0 && <ToneIcon tone="warn" />}
           </span>
         );
-        const notes: ReactNode[] = [
-          file,
-          ...(state.length
-            ? [
-                <>
-                  {warn}
-                  {state.join(" · ")}
-                </>,
-              ]
-            : []),
-        ];
         if (selected) {
           const lead = selected.has(appid) ? <FaCheckSquare /> : <FaRegSquare />;
           return (
@@ -334,7 +326,9 @@ export function GamesPage() {
               onActivate={() => toggle(appid)}
               onOptionsButton={selected.size > 0 ? actions : undefined}
               onOptionsActionDescription={t("games.actions")}
-            />
+            >
+              {marks}
+            </Field>
           );
         }
         const icon = g.game ? <PlatformIcon system={g.game.system} /> : null;
@@ -347,7 +341,9 @@ export function GamesPage() {
             onActivate={() => Navigation.Navigate(gameRoute(appid))}
             onMenuButton={(e) => menu(g, e.currentTarget)}
             onMenuActionDescription={t("games.menu")}
-          />
+          >
+            {marks}
+          </Field>
         );
       })}
       <div ref={end} style={{ height: "1px" }} />
@@ -356,7 +352,7 @@ export function GamesPage() {
   return (
     <Focusable onButtonDown={bumpers}>
       {bar}
-      <PlatformTabs tabs={tabs} active={system} onChange={(s) => change({ system: s })} />
+      <PlatformTabs tabs={tabs} active={tab} onChange={openTab} />
       {content}
     </Focusable>
   );
@@ -387,9 +383,9 @@ function BulkActions({ games, emulators, hide, done, closeModal }: BulkProps) {
   const remove = () =>
     showModal(
       <ConfirmModal
-        strTitle={t("review.remove_all_title", { count: games.length })}
-        strDescription={t("review.remove_text")}
-        strOKButtonText={t("review.remove")}
+        strTitle={tn("library.remove_games", games.length)}
+        strDescription={t("library.remove_text")}
+        strOKButtonText={t("library.remove")}
         bDestructiveWarning
         onOK={() => {
           removeGames(games.map((g) => g.shortcut.appid));
