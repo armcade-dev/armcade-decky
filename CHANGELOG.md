@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Add games is a section of its own, the first of the sidebar, and comes right under the status in the quick
+  access panel; with no games yet, Platforms offers it too.
 - Add games: one way in for games on the device or a disk, "Choose games"; the games copied by hand into a ROMs
   folder are offered on the same page when there are some, with no scan to ask for. The review asks where to keep
   them: where they are, internal storage or a card. Games on a USB disk are copied by default, to the disk with

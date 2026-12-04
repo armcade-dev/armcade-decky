@@ -32,14 +32,15 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 ```text
 Quick access panel
 ├── Status: "Ready to play" or "1 problem on PlayStation 3", and how many games → opens what stops them
+├── [Add games] opens Add games on the full page
 ├── Notices: emulator updates → the emulator's page
-├── Games: [Add games] opens Add games on the full page
 └── [Open Armcade] and the version
 
 Full page (SidebarNavigation)
+├── Add games          the first section: everything else starts from it (see Import)
 ├── Platforms          the platforms that have games → a platform: its emulator, its games
 ├── Emulators          installed and available → an emulator: builds, system files, settings
-├── Games              Add games, and the list of games to manage
+├── Games              the list of games to manage, and a button to Add games
 ├── RetroAchievements  one account for every emulator
 └── Settings           library, device, log, about, remove Armcade
 

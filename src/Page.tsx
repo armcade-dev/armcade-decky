@@ -1,13 +1,13 @@
 import { ReactRouter, SidebarNavigation, SidebarNavigationPage } from "@decky/ui";
 import { BsCpu, BsJoystick } from "react-icons/bs";
-import { FaCog, FaGamepad, FaHdd, FaTrophy } from "react-icons/fa";
+import { FaCog, FaGamepad, FaHdd, FaPlus, FaTrophy } from "react-icons/fa";
 import { AddGamesPage } from "./AddGames";
 import { ArtworkPage } from "./Artwork";
 import { EmulatorPage, EmulatorsPage } from "./Emulators";
 import { GamePage } from "./Game";
 import { GamesPage } from "./Games";
 import { t } from "./i18n";
-import { EMULATORS, GAMES, PLATFORMS, RETROACHIEVEMENTS, SETTINGS, STORAGE } from "./navigation";
+import { ADD_ROUTE, EMULATORS, GAMES, PLATFORMS, RETROACHIEVEMENTS, SETTINGS, STORAGE } from "./navigation";
 import { PlatformPage, PlatformsPage } from "./Platforms";
 import { subPage } from "./routes";
 import type { Sub } from "./routes";
@@ -16,6 +16,7 @@ import { SettingsPage } from "./Settings";
 import { StoragePage } from "./Storage";
 
 const sections = (): SidebarNavigationPage[] => [
+  { title: t("add.title"), icon: <FaPlus />, route: ADD_ROUTE, content: <AddGamesPage /> },
   { title: t("nav.platforms"), icon: <BsJoystick />, route: PLATFORMS, content: <PlatformsPage /> },
   { title: t("nav.emulators"), icon: <BsCpu />, route: EMULATORS, content: <EmulatorsPage /> },
   { title: t("nav.games"), icon: <FaGamepad />, route: GAMES, content: <GamesPage /> },
@@ -35,8 +36,6 @@ function page(sub: Sub) {
       return <GamePage key={sub.appid} appid={sub.appid} />;
     case "artwork":
       return <ArtworkPage key={sub.appid} appid={sub.appid} />;
-    case "add":
-      return <AddGamesPage />;
     case "platform":
       return <PlatformPage key={sub.system} system={sub.system} />;
     case "emulator":

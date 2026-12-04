@@ -9,7 +9,7 @@ import {
   showModal,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
-import { FaChevronRight } from "react-icons/fa";
+import { FaChevronRight, FaPlus } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Doctor, Emulator, SystemChoice } from "./cli";
 import { ActionStatus, lines, Loading, SubPage, useActions } from "./common";
@@ -19,7 +19,7 @@ import { errorText, nameOf, t, tn } from "./i18n";
 import { platformCounts } from "./filter";
 import { byMaker, inPlatformOrder } from "./platforms";
 import { forgetLibrary, useLibrary } from "./library";
-import { emulatorRoute, openGamesOf, platformRoute } from "./navigation";
+import { ADD_ROUTE, emulatorRoute, openGamesOf, platformRoute } from "./navigation";
 import { sizeText } from "./size";
 import { emulatorUpdates, forgetUpdates, Update } from "./updates";
 
@@ -71,6 +71,17 @@ export function PlatformsPage() {
   const makers = byMaker(counts.map(([system]) => system));
   return (
     <>
+      {/* The page Armcade opens on: with no games yet, the way to the first ones comes first. */}
+      {counts.length === 0 && (
+        <Field label={t("platform.none")}>
+          <DialogButton onClick={() => Navigation.Navigate(ADD_ROUTE)}>
+            <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <FaPlus />
+              {t("add.title")}
+            </span>
+          </DialogButton>
+        </Field>
+      )}
       {makers.map(([maker, systems]) => (
         <DialogControlsSection key={maker ?? ""}>
           <DialogControlsSectionHeader>{maker ?? t("platform.other_makers")}</DialogControlsSectionHeader>
@@ -88,7 +99,6 @@ export function PlatformsPage() {
       {without.length > 0 && (
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("platform.no_games")}</DialogControlsSectionHeader>
-          {counts.length === 0 && <Field focusable description={t("platform.none")} />}
           {without.map((system) => (
             <Field
               key={system}
