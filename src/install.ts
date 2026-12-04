@@ -13,6 +13,11 @@ export function needed(games: { size: number }[]): number {
   return games.reduce((sum, g) => sum + g.size, 0);
 }
 
+// How far a copy of several games is (0–1), by their bytes: `before` are copied, and `progress` of one of `size`.
+export function copied(before: number, size: number, progress: number, total: number): number {
+  return total > 0 ? (before + size * progress) / total : 0;
+}
+
 // The root a path is in: the deepest one, as a disk is mounted inside another's folder tree.
 export function rootOf<R extends { path: string }>(path: string, roots: R[]): R | undefined {
   return roots

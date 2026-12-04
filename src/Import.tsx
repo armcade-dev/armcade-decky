@@ -11,6 +11,7 @@ import { GAMES } from "./navigation";
 import { pickGames, Row } from "./Picker";
 import {
   bySystem,
+  copied,
   defaultDest,
   installDir,
   kept,
@@ -168,16 +169,17 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
   }, []);
 
   // Copies a game into its system's folder of the root, one at a time: the copy's path, or why there is none.
-  const copy = (game: GameDetail, dest: string, done: number, total: number) => {
+  // `overall` turns the game's own progress into that of every game being copied, which is what the bar shows.
+  const copy = (game: GameDetail, dest: string, done: number, total: number, overall: (progress: number) => number) => {
     const copying = { kind: "copying" as const, title: game.title, done, total };
     let running = "";
     return withProgress(
       (job) => {
         running = job;
-        setStep({ ...copying, progress: 0, job });
+        setStep({ ...copying, progress: overall(0), job });
         return cli.gamesCopy(job, game.path, installDir(dest, game.system));
       },
-      (progress) => setStep({ ...copying, progress, job: running }),
+      (progress) => setStep({ ...copying, progress: overall(progress), job: running }),
     );
   };
 
@@ -187,20 +189,25 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     const here: GameDetail[] = []; // the games that made it: what they still need is asked of these only
     const failures: CliError[] = [];
     const notes: string[] = [];
+    const bytes = needed(games);
+    let before = 0; // bytes of the games gone through, copied or not
     for (const [i, game] of games.entries()) {
       let path = game.path;
       if (dest) {
-        const copied = await copy(game, dest, i, games.length);
-        if (!copied.ok) {
-          failures.push(copied.error);
-          if (copied.error.code === "cancelled") break;
+        const sofar = before;
+        before += game.size;
+        const result = await copy(game, dest, i, games.length, (p) => copied(sofar, game.size, p, bytes));
+        if (!result.ok) {
+          failures.push(result.error);
+          if (result.error.code === "cancelled") break;
           continue;
         }
-        path = copied.data.path;
+        path = result.data.path;
         // Eden reads updates from one folder, which cannot follow games kept in several places.
         if (game.extras.length > 0) notes.push(t("import.extras_not_copied", { title: game.title }));
       }
-      setStep({ kind: "adding", done: added.length, total: games.length });
+      // A shortcut takes no time: between two copies the bar stays the copy's.
+      if (!dest) setStep({ kind: "adding", done: added.length, total: games.length });
       try {
         added.push({ appid: await addShortcut(exe, game.title, path), title: game.title });
         here.push(game);

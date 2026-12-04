@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   bySystem,
+  copied,
   defaultDest,
   libraryRoots,
   installDir,
@@ -85,4 +86,11 @@ test("games on a disk that may go away are copied by default, to the roomiest of
   assert.equal(defaultDest(["/run/media/armada/SD/dumps/a.3ds", "/home/armada/Downloads/b.iso"], library), null);
   assert.equal(mayLeave("/run/media/armada/SD/dumps/a.3ds", library), false);
   assert.equal(mayLeave("/run/media/armada/USB/ROMs/n3ds/a.3ds", library), true);
+});
+
+test("a copy of several games goes forward by their bytes, not by how many", () => {
+  // 1 GB and 3 GB: half of the second one is 2.5 of 4.
+  assert.equal(copied(0, 1, 1, 4), 0.25);
+  assert.equal(copied(1, 3, 0.5, 4), 0.625);
+  assert.equal(copied(0, 0, 0, 0), 0);
 });

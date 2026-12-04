@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Add games: copying several games shows one progress for all of them, by their size, not one bar per game.
 - Add games: the picker's button says what it does, "Add all" for a folder and "Add 3 games" for the ticked ones.
 - Add games is a section of its own, the first of the sidebar, and comes right under the status in the quick
   access panel; with no games yet, Platforms offers it too.
