@@ -149,7 +149,7 @@ export const ui: Record<UiKey, string> = {
   "game.title": "Juego",
   "games.title": "Juegos",
   "games.none": "Aún no hay juegos",
-  "ra.help": "Inicia sesión una vez: Armcade la abre en cada emulador compatible (ARMSX2, PPSSPP).",
+  "ra.help": "Inicia sesión una vez: Armcade la abre en cada emulador compatible.",
   "ra.user": "Usuario",
   "ra.password": "Contraseña",
   "ra.login": "Iniciar sesión",
