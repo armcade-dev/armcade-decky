@@ -54,6 +54,7 @@ export const ui = {
   "import.new": "New games",
   "import.destination": "Where to keep them",
   "import.in_place": "Where they are",
+  "import.stay_away": "They stay on their disk: they play only while it is connected",
   "import.internal": "Internal storage",
   "import.free": "{size} free",
   "import.needed": "Copies {size}",

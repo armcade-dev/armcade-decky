@@ -177,6 +177,8 @@ open at the last path used, a convenience only).
 1. Pick a folder with the file picker.
 2. `games list <dir>` with progress. Games already in Steam (a shortcut with their path) show as "Already in your
    library", unselected; the rest are selected and the user can untick some.
+   Games on a disk that may go away (a USB disk, a card, outside a `ROMs` folder) are copied by default, to the
+   roomiest other disk: left there, they would play only while it is connected. The user can keep them in place.
 3. A shortcut per selected game, named after its `title`, with its artwork (see [Artwork](#artwork)).
 4. **Install what is needed**: the emulators the imported games lack (`emulator_missing`), with progress. Always,
    not only on first run: importing the first PS2 folder later would otherwise leave ARMSX2 to the first "Play",

@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Add games: games picked from a USB disk or a card are copied by default, to the disk with most room; kept where
+  they are, the page says they play only while that disk is connected. X adds the ticked games from any row.
 - Sizes read as Steam writes them: GB and MB.
 - Quick access panel: the status says where the problems are ("1 problem on PlayStation 3") and opens that
   platform; a platform without games no longer counts. Counts read as "4 games".

@@ -9,7 +9,7 @@ import { errorText, nameOf, t } from "./i18n";
 import { forgetLibrary } from "./library";
 import { GAMES } from "./navigation";
 import { pickGames, Row } from "./Picker";
-import { bySystem, installDir, libraryDir, needed, notAGame, unknown } from "./install";
+import { bySystem, defaultDest, installDir, libraryDir, mayLeave, needed, notAGame, unknown } from "./install";
 import { sizeText } from "./size";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -112,7 +112,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     const known = await cli.emulatorsList();
     if (known.ok) setEmulators(Object.fromEntries(known.data.emulators.map((e) => [e.id, e.name])));
     const selected = new Set(games.map((g) => g.path).filter((p) => !inLibrary.has(p)));
-    setStep({ kind: "select", dir, games, inLibrary, selected, roots, dest: null });
+    setStep({ kind: "select", dir, games, inLibrary, selected, roots, dest: defaultDest([...selected], roots) });
   };
 
   // The games in every root's ROMs folder that the library does not have. Files are listed by name, which costs
@@ -286,20 +286,35 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
       const root = step.roots.find((r) => r.path === step.dest);
       const size = sizeText(needed(chosen));
       const tooBig = root !== undefined && needed(chosen) > root.free;
+      const ready = chosen.length > 0 && !tooBig;
+      const go = () => add(chosen, step.dest);
+      const action = t(root ? "import.copy" : "import.add", { count: chosen.length });
+      // What the choice of a place means, said before it is taken.
+      const outcome = root
+        ? t(tooBig ? "import.no_space" : "import.needed", { size })
+        : chosen.some((g) => mayLeave(g.path, step.roots))
+          ? t("import.stay_away")
+          : undefined;
+      // The action is one press away from any row (X), not only on its button above the list.
       return (
-        <Focusable onOptionsButton={toggleAll} onOptionsActionDescription={t("import.toggle_all")}>
+        <Focusable
+          onOptionsButton={toggleAll}
+          onOptionsActionDescription={t("import.toggle_all")}
+          onSecondaryButton={ready ? go : undefined}
+          onSecondaryActionDescription={ready ? action : undefined}
+        >
           <Field
             label={t("import.selected", { count: chosen.length, total: fresh.length })}
             description={step.dir ?? t("import.new")}
           >
-            <DialogButton disabled={chosen.length === 0 || tooBig} onClick={() => add(chosen, step.dest)}>
-              {t(root ? "import.copy" : "import.add", { count: chosen.length })}
+            <DialogButton disabled={!ready} onClick={go}>
+              {action}
             </DialogButton>
           </Field>
           {step.roots.length > 0 && (
             <DropdownItem
               label={t("import.destination")}
-              description={root && t(tooBig ? "import.no_space" : "import.needed", { size })}
+              description={outcome}
               rgOptions={[
                 { data: null, label: t("import.in_place") },
                 ...step.roots.map((r) => ({ data: r.path, label: rootLabel(r) })),
