@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
 - Platforms: the ones without games are listed too, in a last section, with no state. A platform's page shows the
   emulator that runs it, a dropdown to change it, and only what it needs (install, update, a problem to fix); its
   games come with their size.
+- Storage: every disk reads the same ("130 GB free of 442 GB") under a bar that tells Armcade's games from the
+  rest, with how many games it holds and what they take; the page follows disks that come and go by itself, so
+  "Check again" is gone.
 - An emulator's page shows the builds that are installed, or its main one to install; the rest unfold.
 
 ### Added

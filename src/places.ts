@@ -24,14 +24,35 @@ export function places(internal: Root | undefined, volumes: Volume[]): Place[] {
   return found;
 }
 
+export interface Held {
+  count: number;
+  size: number;
+}
+
 export const isPlace = (path: string, all: Place[]) => all.some((p) => p.path === path);
+
+// The place a path is in. The longest one wins: a card mounted inside the home folder is the card.
+export function placeOf(path: string, all: Place[]): Place | undefined {
+  const inside = (p: Place) => p.path !== undefined && (path === p.path || path.startsWith(`${p.path}/`));
+  return all.filter(inside).sort((a, b) => b.path!.length - a.path!.length)[0];
+}
+
+// How many games each place holds and the bytes they take, by the place's path.
+export function gamesIn(games: { path: string; size: number }[], all: Place[]): Map<string, Held> {
+  const held = new Map<string, Held>();
+  for (const game of games) {
+    const at = placeOf(game.path, all)?.path;
+    if (at === undefined) continue;
+    const so = held.get(at) ?? { count: 0, size: 0 };
+    held.set(at, { count: so.count + 1, size: so.size + game.size });
+  }
+  return held;
+}
 
 // A folder as people read it: the place it is in by its name, then the folders down to it ("SANDISK › ROMs › psx").
 // `internal` names internal storage; a folder in no place keeps its path.
 export function trail(path: string, all: Place[], internal: string): string {
-  const inside = (p: Place) => p.path !== undefined && (path === p.path || path.startsWith(`${p.path}/`));
-  // The longest place wins: a card mounted inside the home folder is the card.
-  const place = all.filter(inside).sort((a, b) => b.path!.length - a.path!.length)[0];
+  const place = placeOf(path, all);
   if (!place) return path;
   const rest = path.slice(place.path!.length).split("/").filter(Boolean);
   return [place.name || internal, ...rest].join(" › ");

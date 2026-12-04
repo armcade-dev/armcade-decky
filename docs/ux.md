@@ -123,6 +123,14 @@ so they are one entry.
 | Advanced: emulator for this game, or back to the platform's (e.g. TOTK on the GCC build) | CLI `games use` |
 | Hide in Steam: out of Steam's library, still one of Armcade's | plugin (`collectionStore.SetAppsAsHidden`) |
 
+### Storage
+
+| Feature | Source |
+|---|---|
+| Internal storage, cards and USB disks, each in the same words: a bar (Armcade's games, the rest, free), free space of the total, the games on it and what they take | plugin (`roots`, `volumes`), CLI `games show` |
+| Mount a USB disk (read-only), unmount a disk to unplug it | plugin (`udisksctl`) |
+| Read again every 3 s while the page is open, so a card put in shows by itself | plugin (`lsblk`) |
+
 ### Settings controls
 
 Emulator and game settings are drawn from each spec's `kind`, never from its key:

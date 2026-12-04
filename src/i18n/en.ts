@@ -174,6 +174,8 @@ export const ui = {
   "nav.emulators": "Emulators",
   "nav.storage": "Storage",
   "storage.free_of": "{free} free of {total}",
+  "storage.games.one": "Armcade games: {size} ({count} game)",
+  "storage.games.other": "Armcade games: {size} ({count} games)",
   "storage.not_mounted": "Not mounted",
   "storage.read_only": "read-only",
   "storage.mount": "Mount",

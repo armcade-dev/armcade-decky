@@ -175,6 +175,8 @@ export const ui: Record<UiKey, string> = {
   "nav.emulators": "Emuladores",
   "nav.storage": "Almacenamiento",
   "storage.free_of": "{free} libres de {total}",
+  "storage.games.one": "Juegos de Armcade: {size} ({count} juego)",
+  "storage.games.other": "Juegos de Armcade: {size} ({count} juegos)",
   "storage.not_mounted": "Sin montar",
   "storage.read_only": "solo lectura",
   "storage.mount": "Montar",
