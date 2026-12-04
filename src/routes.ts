@@ -7,16 +7,17 @@ export const RETROACHIEVEMENTS = `${ROUTE}/retroachievements`;
 export const STORAGE = `${ROUTE}/storage`;
 export const SETTINGS = `${ROUTE}/settings`;
 
-// The pages under a section (one game, adding games, one platform, one emulator) are routes under that section's:
+// The pages under a section (one game and its artwork, adding games, one platform, one emulator) are routes under that section's:
 // the full page stays as it is and only its content changes, as in Steam's settings. A route of their own would
 // make Steam leave the page and enter another, with its transition.
 export const ADD_ROUTE = `${GAMES}/add`;
 export const gameRoute = (appid: number) => `${GAMES}/game/${appid}`;
+export const artworkRoute = (appid: number) => `${gameRoute(appid)}/artwork`;
 export const platformRoute = (system: string) => `${PLATFORMS}/${system}`;
 export const emulatorRoute = (adapter: string) => `${EMULATORS}/${adapter}`;
 
 export type Sub =
-  | { kind: "game"; appid: number }
+  | { kind: "game" | "artwork"; appid: number }
   | { kind: "add" }
   | { kind: "platform"; system: string }
   | { kind: "emulator"; adapter: string };
@@ -31,6 +32,9 @@ export function subPage(path: string): { section: string; sub: Sub } | undefined
   const at = `${ROUTE}/${section}`;
   if (at === GAMES && rest.length === 2 && rest[0] === "game" && /^\d+$/.test(rest[1])) {
     return { section: at, sub: { kind: "game", appid: Number(rest[1]) } };
+  }
+  if (at === GAMES && rest.length === 3 && rest[0] === "game" && /^\d+$/.test(rest[1]) && rest[2] === "artwork") {
+    return { section: at, sub: { kind: "artwork", appid: Number(rest[1]) } };
   }
   if (at === GAMES && rest.length === 1 && rest[0] === "add") {
     return { section: at, sub: { kind: "add" } };

@@ -116,7 +116,7 @@ so they are one entry.
 | Artwork, system, emulator, problems, extras (Switch updates and DLC) | CLI `games show` |
 | Play | plugin (`SteamClient.Apps.RunGame`) |
 | Remove from library: removes the Steam shortcut | plugin |
-| Change artwork: another PlayMatch match | plugin |
+| Change artwork: a page of its own (see [Artwork](#artwork)) | plugin |
 | Game settings: each shows whether it is the game's own or the emulator's | CLI `config specs --game` |
 | "Back to the emulator's value" per setting | CLI `config unset --game` |
 | A `game_unidentified` game (e.g. an XCI without keys): settings section disabled, with the reason | CLI `config specs --game` |
@@ -209,6 +209,16 @@ What the proxy does not do, so the plugin does it on what comes back:
 - Filters (`dimensions`, `nsfw`, `humor`…) are forwarded, not applied: filter by `width`/`height`, `nsfw`, `humor`.
 - 429 now and then: retry with a shared, doubling wait (0.5 s up to 15 s, 7 tries).
 - camelCase where its OpenAPI says snake_case: accept both.
+
+**Change artwork** (a game's page) opens a picker under the game, after blip's cover picker:
+
+- The game's title is searched at once; another name can be typed. The games found fill a dropdown: the ones of
+  the game's platform first, each naming it ("The Wind Waker · GameCube"), then SteamGridDB's by that name. The
+  platform's come from `/games/search?platformId=` (DAT entries, told apart by title) and each one's
+  `/games/<id>`, which carries its SteamGridDB id; PlayMatch's table has no Switch, whose games get the second
+  list alone.
+- Of the game picked, every image by kind (cover, header, background, logo: L1/R1), as a grid. A puts one in Steam
+  and the page stays, for the next kind; "Apply all" takes the best of each, as Import does.
 
 Reference client: `../endikag/blip/app/src/main/java/com/bliplauncher/data/remote/playmatch/` (`PlayMatch.kt`,
 `PlayMatchTypes.kt`). To validate on the Odin: `fetchNoCors` reaching the API and the image URLs.

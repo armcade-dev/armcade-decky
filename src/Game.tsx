@@ -6,23 +6,20 @@ import {
   DropdownItem,
   Field,
   Focusable,
-  ModalRoot,
   ProgressBarWithInfo,
   Navigation,
   showModal,
-  SteamSpinner,
   ToggleField,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { FaGamepad } from "react-icons/fa";
-import { applyArtwork, Match, searchArtwork } from "./artwork";
 import * as cli from "./cli";
 import type { CliError, Emulator, GameDetail, Root } from "./cli";
 import { Loading, SubPage } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { Cover, PlatformIcon, State } from "./icons";
-import { errorText, language, nameOf, t } from "./i18n";
+import { errorText, nameOf, t } from "./i18n";
 import { installDir, kept, rootOf } from "./install";
 import { trail } from "./places";
 import { withProgress } from "./jobs";
@@ -30,7 +27,7 @@ import { deleteGame, forgetLibrary, removeGames } from "./library";
 import { sizeText } from "./size";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
-import { platformRoute } from "./navigation";
+import { artworkRoute, platformRoute } from "./navigation";
 import { armcadeGame, canHide, isHidden, launch, repoint, setHidden, Shortcut } from "./steam";
 
 // The cover's width on the game's page.
@@ -262,7 +259,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
             <DialogButton disabled={busy} onClick={() => launch(shortcut.appid)}>
               {t("game.play")}
             </DialogButton>
-            <DialogButton onClick={() => showModal(<ArtworkModal shortcut={shortcut} />)}>
+            <DialogButton onClick={() => Navigation.Navigate(artworkRoute(shortcut.appid))}>
               {t("game.artwork")}
             </DialogButton>
           </Focusable>
@@ -304,10 +301,25 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
         {readable && inProgress && !moving && elsewhere.length > 0 && (
           <Field focusable label={t("game.move")} description={t("game.move_busy")} />
         )}
-        {readable && !inProgress && !erasing && elsewhere.length > 0 && (
+        {/* One other disk, the usual case, is a button that says where to; several are chosen from a list. */}
+        {readable && !inProgress && !erasing && elsewhere.length === 1 && (
+          <Field
+            label={t("game.move")}
+            description={[
+              ...(here ? [t("game.move_here", { root: rootName(here) })] : []),
+              `${rootName(elsewhere[0])}: ${t("import.free", { size: sizeText(elsewhere[0].free) })}`,
+            ].join(" · ")}
+          >
+            <DialogButton onClick={() => move(elsewhere[0])}>
+              {t("game.move_to", { root: rootName(elsewhere[0]) })}
+            </DialogButton>
+          </Field>
+        )}
+        {readable && !inProgress && !erasing && elsewhere.length > 1 && (
           <DropdownItem
             label={t("game.move")}
             description={here && t("game.move_here", { root: rootName(here) })}
+            strDefaultLabel={t("game.move_choose")}
             rgOptions={elsewhere.map((r) => ({
               data: r.path,
               label: `${rootName(r)} · ${t("import.free", { size: sizeText(r.free) })}`,
@@ -399,36 +411,5 @@ function EmulatorChoice({ game, emulators, setError, refresh }: ChoiceProps) {
         onChange={(o) => use(o.data)}
       />
     </DialogControlsSection>
-  );
-}
-
-// Another SteamGridDB match for the game's artwork, for when the first one was the wrong game.
-function ArtworkModal({ shortcut, closeModal }: { shortcut: Shortcut; closeModal?: () => void }) {
-  const [matches, setMatches] = useState<Match[] | undefined>();
-  const [applying, setApplying] = useState(false);
-  useEffect(() => {
-    searchArtwork(shortcut.name).then(setMatches, () => setMatches([]));
-  }, []);
-  const apply = async (match: Match) => {
-    setApplying(true);
-    await applyArtwork(shortcut.appid, shortcut.name, language(), match.id).catch((e) =>
-      console.warn("Armcade: artwork for", shortcut.name, e),
-    );
-    closeModal?.();
-  };
-  return (
-    <ModalRoot closeModal={closeModal}>
-      <DialogControlsSection>
-        <DialogControlsSectionHeader>{t("game.artwork")}</DialogControlsSectionHeader>
-        {(matches === undefined || applying) && <SteamSpinner />}
-        {matches?.length === 0 && <Field focusable description={t("game.artwork_none")} />}
-        {!applying &&
-          matches?.map((m) => (
-            <DialogButton key={m.id} style={{ marginBottom: "4px" }} onClick={() => apply(m)}>
-              {m.name}
-            </DialogButton>
-          ))}
-      </DialogControlsSection>
-    </ModalRoot>
   );
 }
