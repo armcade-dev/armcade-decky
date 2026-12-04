@@ -15,7 +15,7 @@ import { ActionStatus, lines, Loading, SubPage, useActions } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { iconOf, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
-import { errorText, fileHelp, nameOf, t } from "./i18n";
+import { errorText, fileHelp, nameOf, t, tn } from "./i18n";
 import { emulatorRoute, platformRoute } from "./navigation";
 import { pickPath } from "./Picker";
 import { openBios } from "./steam";
@@ -70,11 +70,11 @@ export function EmulatorsPage() {
               onActivate={() => open(p)}
             >
               {problems.length > 0 ? (
-                <State tone="warn">{t("status.to_fix", { count: problems.length })}</State>
+                <State tone="warn">{tn("state.problems", problems.length)}</State>
               ) : pending.length > 0 ? (
                 <State tone="update">{t("emulators.update")}</State>
               ) : (
-                <State tone="ok">{t("status.ready")}</State>
+                <State tone="ok">{t("state.ready")}</State>
               )}
             </Field>
           );

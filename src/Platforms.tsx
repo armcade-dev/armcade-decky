@@ -14,7 +14,7 @@ import type { CliError, Doctor, Emulator, SystemChoice } from "./cli";
 import { ActionStatus, lines, Loading, SubPage, useActions } from "./common";
 import { namesOf, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
-import { errorText, nameOf, t } from "./i18n";
+import { errorText, nameOf, t, tn } from "./i18n";
 import { platformCounts } from "./filter";
 import { byMaker, inPlatformOrder } from "./platformOrder";
 import { forgetLibrary, useLibrary } from "./library";
@@ -48,16 +48,13 @@ export function PlatformsPage() {
         focusable
         icon={<PlatformIcon system={system} />}
         label={nameOf("system", system)}
-        description={lines([
-          `${t("platform.games", { count })} · ${emulator}`,
-          ...problems.map((p) => errorText(p, names)),
-        ])}
+        description={lines([`${tn("games.count", count)} · ${emulator}`, ...problems.map((p) => errorText(p, names))])}
         onActivate={() => Navigation.Navigate(platformRoute(system))}
       >
         {problems.length === 0 ? (
-          <State tone="ok">{t("status.ready")}</State>
+          <State tone="ok">{t("state.ready")}</State>
         ) : (
-          <State tone="warn">{t("status.to_fix", { count: problems.length })}</State>
+          <State tone="warn">{tn("state.problems", problems.length)}</State>
         )}
       </Field>
     );
@@ -193,7 +190,7 @@ export function PlatformPage({ system }: { system: string }) {
         <DialogControlsSectionHeader>{t("nav.games")}</DialogControlsSectionHeader>
         {library === undefined && <Loading />}
         {library && (
-          <Field label={t("platform.games", { count: games.length })}>
+          <Field label={tn("games.count", games.length)}>
             <Focusable style={{ display: "flex", gap: "8px" }}>
               <DialogButton disabled={games.length === 0} onClick={() => openGamesOf(system)}>
                 {t("platform.see_games")}

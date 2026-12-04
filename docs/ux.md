@@ -31,7 +31,7 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 
 ```text
 Quick access panel
-├── Status: "Ready to play" or "3 things to fix", and how many games → opens Platforms, where what stops them is
+├── Status: "Ready to play" or "1 problem on PlayStation 3", and how many games → opens what stops them
 ├── Notices: emulator updates → the emulator's page
 ├── Games: [Add games] opens Add games on the full page
 └── [Open Armcade] and the version

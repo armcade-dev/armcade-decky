@@ -1,29 +1,27 @@
 import { ButtonItem, Field, PanelSection, PanelSectionRow, Router } from "@decky/ui";
 import { useEffect, useState } from "react";
 import { ToneIcon } from "./icons";
-import { errorText, t } from "./i18n";
+import { errorText, nameOf, t, tn } from "./i18n";
 import * as cli from "./cli";
-import { emulatorRoute, gameRoute, open, openImport, PLATFORMS } from "./navigation";
-import { armcadeGame, armcadeShortcuts, Shortcut } from "./steam";
+import { useLibrary } from "./library";
+import { emulatorRoute, gameRoute, open, openImport, platformRoute, PLATFORMS } from "./navigation";
+import { summary } from "./problems";
+import { armcadeGame, Shortcut } from "./steam";
 import { emulatorUpdates, Update } from "./updates";
 import { loadStatus, Status } from "./status";
 
-// The quick access panel, in the order of the full page: a one-line status that opens Platforms (where what stops
-// games is), the two things done with games, emulator updates, and the way into the full page.
+// The quick access panel, in the order of the full page: a one-line status that opens what stops games (its
+// platform, or Platforms), emulator updates, adding games, and the way into the full page.
 export function StatusPanel() {
   const [status, setStatus] = useState<Status | undefined>();
   const [playing, setPlaying] = useState<Shortcut | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
-  const [games, setGames] = useState<number | undefined>();
+  const library = useLibrary();
   useEffect(() => {
     loadStatus().then((status) => {
       setStatus(status);
       if (status.ok) emulatorUpdates().then(setUpdates);
     });
-    cli
-      .cliPath()
-      .then(armcadeShortcuts)
-      .then((list) => setGames(list.length));
     // The game running now, when it is one of Armcade's: its settings apply from its next start.
     const running = Router.MainRunningApp;
     if (running)
@@ -33,19 +31,31 @@ export function StatusPanel() {
         .then(setPlaying);
   }, []);
 
-  let summary: string | undefined;
+  const games = library && !("code" in library) ? library.games : undefined;
+  let line: string | undefined;
   let ready = false;
-  if (status && !status.ok) summary = errorText(status.error);
-  if (status?.ok) {
-    const { systems, device } = status.doctor;
-    const count = systems.reduce((n, s) => n + s.problems.length, device.length);
-    ready = count === 0;
-    summary = ready ? t("status.ready") : t("status.to_fix", { count });
+  let fix = PLATFORMS; // where the status opens
+  if (status && !status.ok) line = errorText(status.error);
+  else if (library && "code" in library) line = errorText(library);
+  else if (status?.ok && games) {
+    const found = summary(status.doctor, [...new Set(games.flatMap((g) => (g.game ? [g.game.system] : [])))]);
+    const where = found.system
+      ? nameOf("system", found.system)
+      : found.device
+        ? t("status.on_device")
+        : found.platforms && t("status.on_platforms", { count: found.platforms });
+    ready = found.count === 0;
+    line = ready
+      ? t("status.ready")
+      : where
+        ? tn("status.problems_on", found.count, { where })
+        : tn("state.problems", found.count);
+    if (found.system) fix = platformRoute(found.system);
   }
 
   return (
     <>
-      <PanelSection title={t("status.title")} spinner={status === undefined}>
+      <PanelSection title={t("status.title")} spinner={line === undefined}>
         {playing && (
           <PanelSectionRow>
             <ButtonItem layout="below" onClick={() => open(gameRoute(playing.appid))}>
@@ -56,10 +66,10 @@ export function StatusPanel() {
         <PanelSectionRow>
           <Field
             focusable
-            icon={status && <ToneIcon tone={ready ? "ok" : "warn"} />}
-            label={summary}
-            description={games === undefined ? undefined : t("platform.games", { count: games })}
-            onActivate={() => open(PLATFORMS)}
+            icon={line !== undefined && <ToneIcon tone={ready ? "ok" : "warn"} />}
+            label={line}
+            description={games && tn("games.count", games.length)}
+            onActivate={() => open(fix)}
           />
         </PanelSectionRow>
       </PanelSection>

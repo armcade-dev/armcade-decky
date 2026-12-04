@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - Sizes read as Steam writes them: GB and MB.
+- Quick access panel: the status says where the problems are ("1 problem on PlayStation 3") and opens that
+  platform; a platform without games no longer counts. Counts read as "4 games".
 
 ### Added
 
