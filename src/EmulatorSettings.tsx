@@ -85,6 +85,7 @@ export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
           <DropdownItem
             key={key}
             label={settingLabel(spec.key) + own}
+            menuLabel={settingLabel(spec.key) + own}
             description={lines}
             rgOptions={[
               { data: null, label: unsetLabel(spec, !!game) },

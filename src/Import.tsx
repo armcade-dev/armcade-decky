@@ -5,11 +5,23 @@ import * as cli from "./cli";
 import type { CliError, GameDetail, Root } from "./cli";
 import { withProgress } from "./jobs";
 import { queueArtwork } from "./artwork";
-import { errorText, nameOf, t } from "./i18n";
+import { errorText, nameOf, t, tn } from "./i18n";
 import { forgetLibrary } from "./library";
 import { GAMES } from "./navigation";
 import { pickGames, Row } from "./Picker";
-import { bySystem, defaultDest, installDir, libraryDir, mayLeave, needed, notAGame, unknown } from "./install";
+import {
+  bySystem,
+  copied,
+  defaultDest,
+  installDir,
+  kept,
+  libraryDir,
+  libraryRoots,
+  mayLeave,
+  needed,
+  notAGame,
+  unknown,
+} from "./install";
 import { sizeText } from "./size";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -17,14 +29,14 @@ import { addShortcut, armcadeShortcuts } from "./steam";
 
 type Step =
   | { kind: "pick" }
-  | { kind: "scanning"; dir?: string } // no dir: every root's ROMs folder
+  | { kind: "scanning"; dir: string }
   | {
       kind: "select";
-      dir?: string; // absent: the new games of every root's ROMs folder
+      dir?: string; // absent: the new games of the library's ROMs folders
       games: GameDetail[];
       inLibrary: Set<string>;
       selected: Set<string>;
-      roots: Root[];
+      roots: Root[]; // the library's: where games can be copied to
       dest: string | null; // the root to copy them to; null: they stay where they are
     }
   | { kind: "copying"; title: string; done: number; total: number; progress: number; job: string }
@@ -37,6 +49,12 @@ type Step =
 // found again, with its progress and its cancel, after leaving the page and coming back.
 const importStep = createStore<Step>({ kind: "pick" });
 const emulatorNames = createStore<Record<string, string>>({});
+// The games copied by hand into the library's ROMs folders that the library does not have: looked for each time
+// the page opens, and offered when there are some.
+const newGames = createStore<GameDetail[]>([]);
+
+// Where games are kept: internal storage and the cards.
+const library = async () => libraryRoots(await cli.roots(), await cli.volumes());
 
 // Files the CLI said are not games (an update, a file of another kind), so a search for new games does not read
 // them again; forgotten when the plugin reloads.
@@ -55,7 +73,7 @@ export function useImportActivity(): string | undefined {
   const emulators = useStore(emulatorNames);
   switch (step.kind) {
     case "scanning":
-      return step.dir ? t("import.scanning", { dir: step.dir }) : t("import.finding");
+      return t("import.scanning", { dir: step.dir });
     case "copying":
       return t("import.copying", { title: step.title, done: step.done + 1, total: step.total });
     case "adding":
@@ -105,7 +123,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     if (shown && !shown.ok) return setStep({ kind: "error", error: shown.error });
     const games = (shown?.data.games ?? []).filter((g): g is GameDetail => !("error" in g));
     const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
-    await review(games, inLibrary, await cli.roots(), dir);
+    await review(games, inLibrary, await library(), dir);
   };
 
   const review = async (games: GameDetail[], inLibrary: Set<string>, roots: Root[], dir?: string) => {
@@ -115,27 +133,32 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     setStep({ kind: "select", dir, games, inLibrary, selected, roots, dest: defaultDest([...selected], roots) });
   };
 
-  // The games in every root's ROMs folder that the library does not have. Files are listed by name, which costs
-  // a walk, and only the new ones are opened to be recognised.
-  const find = async () => {
-    setStep({ kind: "scanning" });
+  // The games in the library's ROMs folders that the library does not have. Files are listed by name, which costs
+  // a walk, and only the new ones are opened to be recognised. A folder that cannot be read has none.
+  const findNew = async () => {
     const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
     const candidates: string[] = [];
-    for (const root of await cli.roots()) {
+    for (const root of await library()) {
       const list = await cli.gamesCandidates(libraryDir(root.path));
       if (list.ok) candidates.push(...list.data.games.map((g) => g.path));
-      else if (list.error.code !== "not_found") return setStep({ kind: "error", error: list.error }); // no ROMs folder
     }
     const fresh = unknown(candidates, inLibrary, rejected);
     const shown = fresh.length > 0 ? await cli.gamesShowMany(fresh) : null;
-    if (shown && !shown.ok) return setStep({ kind: "error", error: shown.error });
     const games: GameDetail[] = [];
-    for (const g of shown?.data.games ?? []) {
+    for (const g of (shown?.ok && shown.data.games) || []) {
       if (!("error" in g)) games.push(g);
       else if (notAGame(g.error.code)) rejected.add(g.path);
     }
-    // They are in a root already: nowhere to copy them to.
-    await review(games, inLibrary, []);
+    newGames.set(games);
+  };
+  const fresh = useStore(newGames);
+  useEffect(() => {
+    if (step.kind === "pick") findNew();
+  }, [step.kind]);
+  // Offered once: after their review they are looked for again.
+  const find = async () => {
+    newGames.set([]);
+    await review(fresh, new Set(), await library());
   };
 
   // Coming back: work under way and its result are shown as they are; a list read earlier is not, as the library
@@ -146,16 +169,17 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
   }, []);
 
   // Copies a game into its system's folder of the root, one at a time: the copy's path, or why there is none.
-  const copy = (game: GameDetail, dest: string, done: number, total: number) => {
+  // `overall` turns the game's own progress into that of every game being copied, which is what the bar shows.
+  const copy = (game: GameDetail, dest: string, done: number, total: number, overall: (progress: number) => number) => {
     const copying = { kind: "copying" as const, title: game.title, done, total };
     let running = "";
     return withProgress(
       (job) => {
         running = job;
-        setStep({ ...copying, progress: 0, job });
+        setStep({ ...copying, progress: overall(0), job });
         return cli.gamesCopy(job, game.path, installDir(dest, game.system));
       },
-      (progress) => setStep({ ...copying, progress, job: running }),
+      (progress) => setStep({ ...copying, progress: overall(progress), job: running }),
     );
   };
 
@@ -165,20 +189,25 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     const here: GameDetail[] = []; // the games that made it: what they still need is asked of these only
     const failures: CliError[] = [];
     const notes: string[] = [];
+    const bytes = needed(games);
+    let before = 0; // bytes of the games gone through, copied or not
     for (const [i, game] of games.entries()) {
       let path = game.path;
       if (dest) {
-        const copied = await copy(game, dest, i, games.length);
-        if (!copied.ok) {
-          failures.push(copied.error);
-          if (copied.error.code === "cancelled") break;
+        const sofar = before;
+        before += game.size;
+        const result = await copy(game, dest, i, games.length, (p) => copied(sofar, game.size, p, bytes));
+        if (!result.ok) {
+          failures.push(result.error);
+          if (result.error.code === "cancelled") break;
           continue;
         }
-        path = copied.data.path;
+        path = result.data.path;
         // Eden reads updates from one folder, which cannot follow games kept in several places.
         if (game.extras.length > 0) notes.push(t("import.extras_not_copied", { title: game.title }));
       }
-      setStep({ kind: "adding", done: added.length, total: games.length });
+      // A shortcut takes no time: between two copies the bar stays the copy's.
+      if (!dest) setStep({ kind: "adding", done: added.length, total: games.length });
       try {
         added.push({ appid: await addShortcut(exe, game.title, path), title: game.title });
         here.push(game);
@@ -202,7 +231,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     setStep({ kind: "done", added: added.length, failed: games.length - added.length, pending: texts });
   };
 
-  return body(step, emulators, { pick, find, add, setStep, onReceive });
+  return body(step, emulators, fresh.length, { pick, find, add, setStep, onReceive });
 }
 
 interface Actions {
@@ -213,19 +242,17 @@ interface Actions {
   onReceive: () => void;
 }
 
-function body(step: Step, emulators: Record<string, string>, { pick, find, add, setStep, onReceive }: Actions) {
+function body(
+  step: Step,
+  emulators: Record<string, string>,
+  fresh: number,
+  { pick, find, add, setStep, onReceive }: Actions,
+) {
   const sources = () => setStep({ kind: "pick" });
   switch (step.kind) {
     case "pick":
       return (
         <Focusable style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-          <Row
-            icon={<FaSearch />}
-            name={t("add.scan")}
-            note={t("add.scan_note")}
-            end={<FaChevronRight />}
-            onClick={find}
-          />
           <Row
             icon={<FaFolderOpen />}
             name={t("add.folder")}
@@ -233,6 +260,15 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
             end={<FaChevronRight />}
             onClick={pick}
           />
+          {fresh > 0 && (
+            <Row
+              icon={<FaSearch />}
+              name={tn("add.new", fresh)}
+              note={t("add.new_note")}
+              end={<FaChevronRight />}
+              onClick={find}
+            />
+          )}
           <Row
             icon={<FaWifi />}
             name={t("add.receive")}
@@ -244,7 +280,7 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
       );
     case "scanning":
       return (
-        <Field label={step.dir ? t("import.scanning", { dir: step.dir }) : t("import.finding")} focusable>
+        <Field label={t("import.scanning", { dir: step.dir })} focusable>
           <SteamSpinner />
         </Field>
       );
@@ -259,7 +295,7 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
       if (step.games.length === 0) {
         return (
           <>
-            <Field focusable label={step.dir ? t("import.none", { dir: step.dir }) : t("import.none_new")} />
+            <Field focusable label={t("import.none", { dir: step.dir ?? "ROMs" })} />
             <DialogButton onClick={sources}>{t("add.back")}</DialogButton>
           </>
         );
@@ -270,7 +306,7 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
       if (fresh.length === 0) {
         return (
           <>
-            <Field focusable label={t("import.known", { count: known })} />
+            <Field focusable label={tn("import.known", known)} />
             <DialogButton onClick={sources}>{t("add.back")}</DialogButton>
           </>
         );
@@ -288,13 +324,16 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
       const tooBig = root !== undefined && needed(chosen) > root.free;
       const ready = chosen.length > 0 && !tooBig;
       const go = () => add(chosen, step.dest);
-      const action = t(root ? "import.copy" : "import.add", { count: chosen.length });
+      const action = tn(root ? "import.copy" : "import.add", chosen.length);
       // What the choice of a place means, said before it is taken.
+      const place = root && (root.name || t("import.internal"));
       const outcome = root
-        ? t(tooBig ? "import.no_space" : "import.needed", { size })
+        ? tooBig
+          ? t("import.no_space", { size, place, free: sizeText(root.free) })
+          : t("import.needed", { size, place })
         : chosen.some((g) => mayLeave(g.path, step.roots))
           ? t("import.stay_away")
-          : undefined;
+          : t("import.stay");
       // The action is one press away from any row (X), not only on its button above the list.
       return (
         <Focusable
@@ -304,20 +343,22 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
           onSecondaryActionDescription={ready ? action : undefined}
         >
           <Field
-            label={t("import.selected", { count: chosen.length, total: fresh.length })}
+            label={t("import.selected", { count: chosen.length, total: fresh.length, size })}
             description={step.dir ?? t("import.new")}
           >
             <DialogButton disabled={!ready} onClick={go}>
               {action}
             </DialogButton>
           </Field>
-          {step.roots.length > 0 && (
+          {/* Games in a ROMs folder are where they are kept: nothing to choose. */}
+          {step.roots.length > 0 && fresh.some((g) => !kept(g.path, step.roots)) && (
             <DropdownItem
               label={t("import.destination")}
+              menuLabel={t("import.destination")}
               description={outcome}
               rgOptions={[
-                { data: null, label: t("import.in_place") },
                 ...step.roots.map((r) => ({ data: r.path, label: rootLabel(r) })),
+                { data: null, label: t("import.in_place") },
               ]}
               selectedOption={step.dest}
               onChange={(option) => setStep({ ...step, dest: option.data })}
@@ -339,7 +380,7 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
               ))}
             </Focusable>
           ))}
-          {known > 0 && <Field focusable description={t("import.known", { count: known })} />}
+          {known > 0 && <Field focusable description={tn("import.known", known)} />}
         </Focusable>
       );
     }
@@ -377,10 +418,10 @@ function body(step: Step, emulators: Record<string, string>, { pick, find, add, 
         <>
           <Field
             focusable
-            label={t("import.added", { count: step.added })}
+            label={tn("import.added", step.added)}
             description={step.added > 0 ? t("import.artwork_later") : undefined}
           />
-          {step.failed > 0 && <Field focusable label={t("import.not_added", { count: step.failed })} />}
+          {step.failed > 0 && <Field focusable label={tn("import.not_added", step.failed)} />}
           {step.pending.length > 0 && (
             <Field
               focusable

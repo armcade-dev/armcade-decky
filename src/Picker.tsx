@@ -16,7 +16,7 @@ import {
 } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Folder } from "./cli";
-import { errorText, t } from "./i18n";
+import { errorText, t, tn } from "./i18n";
 import { forgetLibrary } from "./library";
 import type { Row as Entry } from "./places";
 import { gameRows, isPlace, Place, places, trail } from "./places";
@@ -176,7 +176,8 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
               style={{ width: "auto", minWidth: 0, flexShrink: 0 }}
               onClick={() => choose(folder.path, [...ticked])}
             >
-              {ticked.size > 0 ? t("picker.add", { count: ticked.size }) : t("picker.use")}
+              {/* Taking a folder of games adds every game in it: the button says so. */}
+              {ticked.size > 0 ? tn("picker.add", ticked.size) : t(kind === "games" ? "picker.add_all" : "picker.use")}
             </DialogButton>
           )}
         </Focusable>

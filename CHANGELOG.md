@@ -8,8 +8,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- Add games: games picked from a USB disk or a card are copied by default, to the disk with most room; kept where
-  they are, the page says they play only while that disk is connected. X adds the ticked games from any row.
+- Add games: the review says what will happen in plain words ("4.2 GB will be copied to SANDISK", "Do not copy:
+  leave them where they are"), with the places to keep the games first and the size of what is ticked.
+- Add games: copying several games shows one progress for all of them, by their size, not one bar per game.
+- Add games: the picker's button says what it does, "Add all" for a folder and "Add 3 games" for the ticked ones.
+- Add games is a section of its own, the first of the sidebar, and comes right under the status in the quick
+  access panel; with no games yet, Platforms offers it too.
+- Add games: one way in for games on the device or a disk, "Choose games"; the games copied by hand into a ROMs
+  folder are offered on the same page when there are some, with no scan to ask for. The review asks where to keep
+  them: where they are, internal storage or a card. Games on a USB disk are copied by default, to the disk with
+  most room; kept where they are, the page says they play only while that disk is connected. X adds the ticked
+  games from any row.
 - Sizes read as Steam writes them: GB and MB.
 - Quick access panel: the status says where the problems are ("1 problem on PlayStation 3") and opens that
   platform; a platform without games no longer counts. Counts read as "4 games".
@@ -87,3 +96,4 @@ All notable changes to this project are documented here. The format follows
   Armcade learns next (Game Boy, Nintendo 64, Dreamcast…) will show their name at once.
 - Games added where they are (not copied) all show in Games at once: the last ones were missing until Armcade was
   reloaded.
+- A dropdown's menu is titled after its setting, not after the option chosen.

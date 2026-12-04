@@ -318,6 +318,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
         {readable && !inProgress && !erasing && elsewhere.length > 1 && (
           <DropdownItem
             label={t("game.move")}
+            menuLabel={t("game.move")}
             description={here && t("game.move_here", { root: rootName(here) })}
             strDefaultLabel={t("game.move_choose")}
             rgOptions={elsewhere.map((r) => ({
@@ -399,6 +400,7 @@ function EmulatorChoice({ game, emulators, setError, refresh }: ChoiceProps) {
       <DialogControlsSectionHeader>{t("game.emulator")}</DialogControlsSectionHeader>
       <DropdownItem
         label={t("system.emulator")}
+        menuLabel={t("system.emulator")}
         description={t("game.emulator_help")}
         rgOptions={[
           { data: null, label: t("game.system_emulator") },

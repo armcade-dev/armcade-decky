@@ -3,7 +3,14 @@ import { test } from "node:test";
 import { artworkRoute, emulatorRoute, gameRoute, platformRoute, subPage } from "../src/routes.ts";
 
 test("a section's own route is no page under it", () => {
-  for (const path of ["/armcade", "/armcade/games", "/armcade/games/", "/armcade/storage", "/library"]) {
+  for (const path of [
+    "/armcade",
+    "/armcade/add",
+    "/armcade/games",
+    "/armcade/games/",
+    "/armcade/storage",
+    "/library",
+  ]) {
     assert.equal(subPage(path), undefined, path);
   }
 });
@@ -11,7 +18,6 @@ test("a section's own route is no page under it", () => {
 test("the pages under a section are told from their path", () => {
   assert.deepEqual(subPage(gameRoute(42)), { section: "/armcade/games", sub: { kind: "game", appid: 42 } });
   assert.deepEqual(subPage(artworkRoute(42)), { section: "/armcade/games", sub: { kind: "artwork", appid: 42 } });
-  assert.deepEqual(subPage("/armcade/games/add"), { section: "/armcade/games", sub: { kind: "add" } });
   assert.deepEqual(subPage(platformRoute("psp")), {
     section: "/armcade/platforms",
     sub: { kind: "platform", system: "psp" },
@@ -28,7 +34,7 @@ test("a path that is none of them is left alone", () => {
     "/armcade/games/game/42/other",
     "/armcade/games/review",
     "/armcade/storage/x",
-    "/armcade/games/add/x",
+    "/armcade/add/x",
   ]) {
     assert.equal(subPage(path), undefined, path);
   }

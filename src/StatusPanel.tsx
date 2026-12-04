@@ -10,8 +10,8 @@ import { armcadeGame, Shortcut } from "./steam";
 import { emulatorUpdates, Update } from "./updates";
 import { loadStatus, Status } from "./status";
 
-// The quick access panel, in the order of the full page: a one-line status that opens what stops games (its
-// platform, or Platforms), emulator updates, adding games, and the way into the full page.
+// The quick access panel: a one-line status that opens what stops games (its platform, or Platforms) and, right
+// under it, adding games; then emulator updates and the way into the full page.
 export function StatusPanel() {
   const [status, setStatus] = useState<Status | undefined>();
   const [playing, setPlaying] = useState<Shortcut | undefined>();
@@ -72,6 +72,11 @@ export function StatusPanel() {
             onActivate={() => open(fix)}
           />
         </PanelSectionRow>
+        <PanelSectionRow>
+          <ButtonItem layout="below" disabled={!status?.ok} onClick={openImport}>
+            {t("add.title")}
+          </ButtonItem>
+        </PanelSectionRow>
       </PanelSection>
       {updates.length > 0 && (
         <PanelSection title={t("updates.title")}>
@@ -84,13 +89,6 @@ export function StatusPanel() {
           ))}
         </PanelSection>
       )}
-      <PanelSection title={t("nav.games")}>
-        <PanelSectionRow>
-          <ButtonItem layout="below" disabled={!status?.ok} onClick={openImport}>
-            {t("add.title")}
-          </ButtonItem>
-        </PanelSectionRow>
-      </PanelSection>
       <PanelSection>
         <PanelSectionRow>
           <ButtonItem layout="below" onClick={() => open(PLATFORMS)}>
