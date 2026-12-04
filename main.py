@@ -8,6 +8,7 @@ import shutil
 import decky
 
 import armcade_cli
+import plugin_settings
 import receive
 import receive_page
 import storage
@@ -27,6 +28,7 @@ class Plugin:
         self.receiver: receive.Receiver | None = None
         self.binary = armcade_cli.stable_path(decky.DECKY_USER_HOME)
         self.env = armcade_cli.environment(dict(os.environ), decky.DECKY_USER_HOME, os.getuid())
+        self.settings_file = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "settings.json")
         try:
             self._install_cli()
         finally:
@@ -212,6 +214,21 @@ class Plugin:
 
     async def plugin_version(self) -> str:
         return decky.DECKY_PLUGIN_VERSION
+
+    async def settings_load(self) -> dict:
+        """The plugin's own settings, as the frontend saved them: it knows their keys and defaults."""
+        return plugin_settings.load(self.settings_file)
+
+    async def settings_save(self, settings: dict) -> bool:
+        """False when they could not be saved."""
+        if not isinstance(settings, dict):
+            return False
+        try:
+            plugin_settings.save(self.settings_file, settings)
+        except (OSError, TypeError, ValueError) as e:
+            decky.logger.error(f"saving the settings to {self.settings_file}: {e}")
+            return False
+        return True
 
     async def device_show(self) -> dict:
         return await self._cli("device", "show")
