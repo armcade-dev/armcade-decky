@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { CliError } from "./cli";
+import { syncCollections } from "./collectionsSync";
 import type { Library } from "./filter";
 import { armcadeShortcuts, isHidden, removeShortcuts } from "./steam";
 import type { Shortcut } from "./steam";
@@ -40,8 +41,23 @@ async function load(): Promise<Library | CliError> {
   return { games, emulators: list.data.emulators };
 }
 
+// The library as it is read now. Once read, Steam's collections are made to follow it, unless it changed
+// meanwhile: the reading that started later has the last word.
+function readLibrary(): Promise<Library | CliError> {
+  if (cached) return cached;
+  const reading = load();
+  cached = reading;
+  reading.then((l) => {
+    if (cached === reading && !("code" in l)) syncCollections(l.games);
+  });
+  return reading;
+}
+
+// Read again at once, with or without a page showing it: the collections follow a game received with Armcade's
+// page closed.
 export function forgetLibrary() {
   cached = undefined;
+  readLibrary();
   for (const listener of listeners) listener();
 }
 
@@ -52,7 +68,7 @@ export function useLibrary(): Library | CliError | undefined {
     let current = true;
     const read = () => {
       setLibrary(undefined);
-      (cached ??= load()).then((l) => current && setLibrary(l));
+      readLibrary().then((l) => current && setLibrary(l));
     };
     read();
     listeners.add(read);
