@@ -93,7 +93,7 @@ so they are one entry.
 |---|---|
 | Installed: platforms, installed builds and versions, updates available, problems | CLI `emulators list`, `update --check` |
 | Available: "Install" (its main build) and "Details" | CLI `emulators install` |
-| An emulator: each build with install and remove, and "Update to X" only when there is one, with a progress bar | CLI `emulators install`, `update`, `remove` |
+| An emulator: its installed builds (the main one when none is) with install and remove, and "Update to X" only when there is one, with a progress bar; the other builds unfold from "3 more builds" | CLI `emulators install`, `update`, `remove` |
 | "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
 | The platforms it runs, each opening its page | CLI `systems list` |
 | System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |

@@ -11,10 +11,10 @@ All notable changes to this project are documented here. The format follows
 - Sizes read as Steam writes them: GB and MB.
 - Quick access panel: the status says where the problems are ("1 problem on PlayStation 3") and opens that
   platform; a platform without games no longer counts. Counts read as "4 games".
-
 - Platforms: the ones without games are listed too, in a last section, with no state. A platform's page shows the
   emulator that runs it, a dropdown to change it, and only what it needs (install, update, a problem to fix); its
   games come with their size.
+- An emulator's page shows the builds that are installed, or its main one to install; the rest unfold.
 
 ### Added
 

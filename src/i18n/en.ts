@@ -218,6 +218,8 @@ export const ui = {
   "emulators.all_installed": "Every emulator for this device is installed",
   "emulators.details": "Details",
   "emulators.builds": "Builds",
+  "emulators.more_builds.one": "{count} more build",
+  "emulators.more_builds.other": "{count} more builds",
   "emulators.update_available": "Update available for {emulator}: {latest}",
 };
 

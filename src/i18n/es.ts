@@ -220,6 +220,8 @@ export const ui: Record<UiKey, string> = {
   "emulators.all_installed": "Todos los emuladores para este dispositivo están instalados",
   "emulators.details": "Detalles",
   "emulators.builds": "Compilaciones",
+  "emulators.more_builds.one": "{count} compilación más",
+  "emulators.more_builds.other": "{count} compilaciones más",
   "emulators.update_available": "Actualización disponible de {emulator}: {latest}",
 };
 

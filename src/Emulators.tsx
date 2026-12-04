@@ -9,6 +9,7 @@ import {
   showModal,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
+import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Emulator, SystemChoice, SystemFile } from "./cli";
 import { ActionStatus, lines, Loading, SubPage, useActions } from "./common";
@@ -148,7 +149,7 @@ async function load(adapter: string): Promise<PageState | CliError> {
 // Problems the page already shows as its own controls: the Install button and the system files.
 const SHOWN = new Set(["emulator_missing", "system_files_missing"]);
 
-// One emulator: its builds (install, update, remove), the platforms it runs, its system files and its settings,
+// One emulator: its builds (install, update, remove; the ones not installed folded away), the platforms it runs, its system files and its settings,
 // which every build of it shares.
 export function EmulatorPage({ adapter }: { adapter: string }) {
   const [state, setState] = useState<PageState | CliError | undefined>();
@@ -162,6 +163,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
     refresh();
   }, [adapter]);
   const actions = useActions(`emulator:${adapter}`, refresh);
+  const [more, setMore] = useState(false); // the builds that are not installed, unfolded
 
   if (state === undefined) return <SubPage title="Armcade">{<Loading />}</SubPage>;
   if ("code" in state) return <SubPage title="Armcade">{<Field focusable description={errorText(state)} />}</SubPage>;
@@ -169,6 +171,11 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   const names = namesOf(state.emulators);
   const program = programs(state.emulators).find((p) => p.adapter === adapter)!;
   const installed = program.builds.filter((b) => b.installed);
+  // The builds in sight: the installed ones, or the main one to install. The rest (nightly, other compilers) are
+  // for the few who look for them, and stay folded.
+  const main = program.builds.find((b) => b.id === adapter) ?? program.builds[0];
+  const inSight = installed.length > 0 ? installed : [main];
+  const folded = program.builds.filter((b) => !inSight.includes(b));
   const { busy } = actions;
 
   const remove = (e: Emulator) =>
@@ -201,7 +208,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("emulators.builds")}</DialogControlsSectionHeader>
         {installed.length > 0 && <CheckUpdates onChecked={setUpdates} />}
-        {program.builds.map((e) => {
+        {[...inSight, ...(more ? folded : [])].map((e) => {
           const update = updates.find((u) => u.emulator === e.id);
           const status = e.current ? t("system.version", { version: e.current.version }) : t("system.not_installed");
           const problems = e.problems.filter((p) => !SHOWN.has(p.code));
@@ -246,6 +253,11 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
             </Field>
           );
         })}
+        {folded.length > 0 && (
+          <Field focusable label={tn("emulators.more_builds", folded.length)} onActivate={() => setMore(!more)}>
+            {more ? <FaChevronUp /> : <FaChevronDown />}
+          </Field>
+        )}
         <ActionStatus actions={actions} names={names} />
       </DialogControlsSection>
       <DialogControlsSection>
