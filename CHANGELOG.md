@@ -15,21 +15,22 @@ All notable changes to this project are documented here. The format follows
 - Receive games over the network: Games → "Receive games over the network" shows an address and its QR code; a phone
   or a PC opens it and drops games (files, or a PS3 game's folder), which go to the chosen disk's ROMs folder with
   a Steam shortcut each. Plain HTTP, alive only while the screen is open.
-- Quick access panel: status, import games, review library, open Armcade, emulator updates and, while one runs,
+- Quick access panel: status, add games, open Armcade, emulator updates and, while one runs,
   the current game.
 - Full page: Platforms, Emulators, Games, RetroAchievements, Settings.
 - RetroAchievements: the account with its picture and points, and for each emulator whether it is signed in and
   in hardcore or softcore.
-- A game's, a platform's and an emulator's page, adding games and reviewing the library keep the full page's
+- A game's, a platform's and an emulator's page and adding games keep the full page's
   sidebar, with their section chosen, under a title with a way back.
 - Add games: one page for every way games come in (scan the ROMs folders, choose a folder or a disk, receive over
   the network), opened from Games and from the quick access panel; Games is the library alone, and shows an import
-  under way. Review library has a page of its own, opened from the quick access panel.
+  under way.
 - Add games: the games found are reviewed by platform, ticked as in the picker (Y ticks all or none); the ones the
   library already has are counted, not listed.
-- Games: every Armcade game, with a tab per platform (L1 and R1 move between them), search, a filter (with problems,
-  hidden, with their own settings, unidentified) and actions on one or several: hide in Steam, remove, choose
-  emulator. A game has its own menu on the Menu button or a long press. What is shown is kept when coming back from a game's page.
+- Games: every Armcade game, with a tab per platform and one for the games with problems (L1 and R1 move between
+  them), search, an icon on the games hidden in Steam or with problems, and actions on one or several: hide in
+  Steam, remove, choose emulator. A game has its own menu on the Menu button or a long press. What is shown is kept
+  when coming back from a game's page.
 - Games: each game shows the cover Steam has for it; its platform's icon when it has none.
 - Platforms: the ones with games, the emulator that runs each and what stops them, installing another.
 - Platforms are listed by maker, kind and year everywhere (Platforms, the Games tabs): the makers by name, each

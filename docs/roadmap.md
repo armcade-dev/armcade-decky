@@ -42,19 +42,17 @@ can do (ux principle 7); a step waiting on the CLI says what it needs. The CLI's
 - [x] Per-system settings (Dolphin's GameCube and Wii language); where a setting also applies.
 - [x] PS2: "PS2 BIOS" shortcut once ARMSX2 and a BIOS are in; "Console language" launches it (`run --bios ps2`).
 
-## 6. Review library
+## 6. Review library (dropped)
 
-- [x] Go through Armcade's shortcuts: gone files ("Remove"), better titles ("Rename to X"), games with problems.
-- [x] Absent mount point grouped as "SANDISK not connected (N games)", never offered for removal.
-- [ ] Quick access panel: inline progress and a one-line summary (today it opens Games and runs there).
-- [ ] Review with one `games show` for every path (the Games list already does; Review still asks per game).
+Removed: the Games list marks the games something stops and gathers them under a "With problems" tab, where they
+are removed several at once. Renaming a shortcut to the CLI's title went with it.
 
 ## 7. Game detail
 
 - [x] System, problems, extras (`games show`); Play; Remove from library; Change artwork.
 - [x] Game settings, each with where its value comes from and "Back to the emulator's value" (`config --game`).
 - [x] Emulator for this game (`games use`).
-- [x] Opened from Review library's problems and from the quick access panel while the game runs.
+- [x] Opened from the Games list and from the quick access panel while the game runs.
 - [x] Hide in Steam.
 
 ## 8. A game fails (on hold)

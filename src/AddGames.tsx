@@ -4,7 +4,6 @@ import { SubPage } from "./common";
 import { t } from "./i18n";
 import { ImportFlow } from "./Import";
 import { ReceiveSection } from "./Receive";
-import { ReviewSection } from "./Review";
 
 // Every way games come in, on a page of its own: the Games page is the library, and stays a list.
 export function AddGamesPage() {
@@ -22,15 +21,6 @@ export function AddGamesPage() {
       ) : (
         <ImportFlow onReceive={() => setReceiving(true)} />
       )}
-    </SubPage>
-  );
-}
-
-// Upkeep, used now and then: off the Games page, opened from its menu or from the quick access panel.
-export function ReviewPage() {
-  return (
-    <SubPage title={t("review.title")}>
-      <ReviewSection />
     </SubPage>
   );
 }

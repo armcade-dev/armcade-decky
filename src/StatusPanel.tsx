@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ToneIcon } from "./icons";
 import { errorText, t } from "./i18n";
 import * as cli from "./cli";
-import { emulatorRoute, gameRoute, open, openImport, openReview, PLATFORMS } from "./navigation";
+import { emulatorRoute, gameRoute, open, openImport, PLATFORMS } from "./navigation";
 import { armcadeGame, armcadeShortcuts, Shortcut } from "./steam";
 import { emulatorUpdates, Update } from "./updates";
 import { loadStatus, Status } from "./status";
@@ -78,11 +78,6 @@ export function StatusPanel() {
         <PanelSectionRow>
           <ButtonItem layout="below" disabled={!status?.ok} onClick={openImport}>
             {t("add.title")}
-          </ButtonItem>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <ButtonItem layout="below" disabled={!status?.ok} onClick={openReview}>
-            {t("review.title")}
           </ButtonItem>
         </PanelSectionRow>
       </PanelSection>

@@ -114,9 +114,9 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
   const remove = () =>
     showModal(
       <ConfirmModal
-        strTitle={t("review.remove_title", { name: shortcut.name })}
-        strDescription={t("review.remove_text")}
-        strOKButtonText={t("review.remove")}
+        strTitle={t("library.remove_title", { name: shortcut.name })}
+        strDescription={t("library.remove_text")}
+        strOKButtonText={t("library.remove")}
         bDestructiveWarning
         onOK={() => {
           removeGames([shortcut.appid]);

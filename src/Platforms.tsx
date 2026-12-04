@@ -126,8 +126,8 @@ export function PlatformPage({ system }: { system: string }) {
     showModal(
       <ConfirmModal
         strTitle={t("platform.remove_title", { count: games.length, system: title })}
-        strDescription={t("review.remove_text")}
-        strOKButtonText={t("review.remove")}
+        strDescription={t("library.remove_text")}
+        strOKButtonText={t("library.remove")}
         bDestructiveWarning
         onOK={() => {
           for (const g of games) SteamClient.Apps.RemoveShortcut(g.shortcut.appid);

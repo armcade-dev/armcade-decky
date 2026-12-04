@@ -21,26 +21,9 @@ export const problemsOf = (g: LibraryGame): CliError[] => (g.error ? [g.error] :
 export const hasOwn = (g: LibraryGame): boolean =>
   !!g.game && (g.game.emulator_choice === "game" || g.game.settings.some((s) => s.from === "game"));
 
-export type Show = "all" | "problems" | "hidden" | "own" | "unidentified";
-
-export function matches(g: LibraryGame, show: Show): boolean {
-  switch (show) {
-    case "problems":
-      return problemsOf(g).length > 0;
-    case "hidden":
-      return g.hidden;
-    case "own":
-      return hasOwn(g);
-    case "unidentified":
-      return !!g.game && !g.game.identity;
-    default:
-      return true;
-  }
-}
-
 export interface Filter {
   system?: string;
-  show: Show;
+  problems?: boolean; // only the games something stops
   query: string;
 }
 
@@ -52,7 +35,7 @@ export function filtered(games: LibraryGame[], filter: Filter): LibraryGame[] {
     .filter(
       (g) =>
         (!filter.system || g.game?.system === filter.system) &&
-        matches(g, filter.show) &&
+        (!filter.problems || problemsOf(g).length > 0) &&
         (!query || g.shortcut.name.toLocaleLowerCase().includes(query)),
     )
     .sort(byName);

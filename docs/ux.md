@@ -33,13 +33,13 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 Quick access panel
 ├── Status: "Ready to play" or "3 things to fix", and how many games → opens Platforms, where what stops them is
 ├── Notices: emulator updates → the emulator's page
-├── Games: [Import games] opens the file picker, then Import on the full page; [Review library] runs it there
+├── Games: [Add games] opens Add games on the full page
 └── [Open Armcade] and the version
 
 Full page (SidebarNavigation)
 ├── Platforms          the platforms that have games → a platform: its emulator, its games
 ├── Emulators          installed and available → an emulator: builds, system files, settings
-├── Games              Import, Review library, and the list of games to manage
+├── Games              Add games, and the list of games to manage
 ├── RetroAchievements  one account for every emulator
 └── Settings           device, log, about, remove Armcade
 
@@ -62,7 +62,6 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 |---|---|
 | Status summary | CLI `doctor` |
 | Import games (see [Import](#import)) | plugin, CLI `games list` |
-| Review library: progress and summary (see [Review library](#review-library)) | Steam shortcuts, CLI `games show` |
 | Emulator updates available | CLI `emulators update --check` |
 
 ### Games
@@ -70,10 +69,8 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | Feature | Source |
 |---|---|
 | Import (see [Import](#import)) | plugin, CLI `games list` |
-| Review library and its summary (see [Review library](#review-library)) | Steam shortcuts, CLI `games show` |
-| The list: every Armcade game with its platform, file and state (hidden, own settings, problems) | Steam shortcuts, CLI `games show` with every path |
-| Filters: platform, show (all, with problems, hidden in Steam, with their own settings, unidentified), order, search | plugin |
-| Pages of 50 games, turned with L1/R1 or the buttons | plugin |
+| The list: every Armcade game with its platform, file and state (own settings, problems); an icon at the row's end when it is hidden in Steam or something stops it | Steam shortcuts, CLI `games show` with every path |
+| A tab per platform and, while there are some, one for the games with problems (L1/R1); search | plugin |
 | A game: A opens its page, X hides or shows it in Steam, Y starts selecting | plugin |
 | Several games: select all the filtered ones; hide or show, remove from the library, choose their emulator | plugin, CLI `games use` |
 
@@ -177,17 +174,12 @@ open at the last path used, a convenience only).
 
 New games in a folder already imported arrive by importing it again: only they come selected.
 
-### Review library
+### Games with problems
 
-Goes through Armcade's shortcuts in Steam (not folders) and asks the CLI about each path. Shows a summary; changes
-nothing by itself:
-
-- a shortcut whose file is gone → "Remove";
-- a game whose `title` is better than its shortcut's name → "Rename to X";
-- a game with problems → listed under Games, with its fix.
-
-Shortcuts whose mount point is absent (`/run/media/<user>/<disk>` not there) are grouped as "SANDISK not connected
-(16 games)" and never offered for removal: an unplugged card must not look like deleted games.
+There is no review pass: the Games list asks the CLI about every shortcut's path and gathers the games something
+stops (a file that is gone, a missing emulator) under the "With problems" tab. A game on an unplugged card is among
+them, and says so ("Is its card or disk connected?"); removing it is the user's choice, undone by importing its
+folder again.
 
 **Remove from library** removes the shortcut; nothing remembers it, so no ignore list is kept.
 
@@ -233,9 +225,9 @@ Agreed with the CLI side; `architecture.md` changes with the first plugin phase 
 | Today (`architecture.md`) | Now | Why |
 |---|---|---|
 | The plugin stores the game folders the user picked | No folders kept: Import is a one-off action on a picked folder | Steam's shortcuts are the only list; nothing to keep in sync |
-| Sync adds a shortcut for every game in every folder | Import adds the games the user selects; Review library goes through shortcuts | The user decides what enters the library; removing a game needs no ignore list |
-| Sync removes shortcuts of gone files "only when the folder that held it was listed" | Review offers removal, never for a mount point that is absent | Same protection for an unplugged card, without stored folders |
-| Sync renames shortcuts whose name differs from `title` | Name set at creation; Review offers "Rename to X" | A name the user edits in Steam survives |
+| Sync adds a shortcut for every game in every folder | Import adds the games the user selects | The user decides what enters the library; removing a game needs no ignore list |
+| Sync removes shortcuts of gone files "only when the folder that held it was listed" | Nothing is removed by itself: the Games list marks them, the user removes them | An unplugged card never loses its games on its own |
+| Sync renames shortcuts whose name differs from `title` | Name set at creation | A name the user edits in Steam survives |
 | Artwork from SteamGridDB with the user's key | PlayMatch, keyless, during Import | Typing a 32-character key with a pad is a chore |
 | PS2 language: a "PS2 BIOS" shortcut, plugin undecided | Created when PS2 is set up, opened from the PS2 page | — |
 
