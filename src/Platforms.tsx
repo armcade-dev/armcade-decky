@@ -17,7 +17,7 @@ import { namesOf, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State, ToneIcon } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { platformCounts } from "./filter";
-import { byMaker, inPlatformOrder } from "./platformOrder";
+import { byMaker, inPlatformOrder } from "./platforms";
 import { forgetLibrary, useLibrary } from "./library";
 import { emulatorRoute, openGamesOf, platformRoute } from "./navigation";
 import { sizeText } from "./size";
