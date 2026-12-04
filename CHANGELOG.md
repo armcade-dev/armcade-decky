@@ -12,6 +12,10 @@ All notable changes to this project are documented here. The format follows
 - Quick access panel: the status says where the problems are ("1 problem on PlayStation 3") and opens that
   platform; a platform without games no longer counts. Counts read as "4 games".
 
+- Platforms: the ones without games are listed too, in a last section, with no state. A platform's page shows the
+  emulator that runs it, a dropdown to change it, and only what it needs (install, update, a problem to fix); its
+  games come with their size.
+
 ### Added
 
 - Receive games over the network: Games → "Receive games over the network" shows an address and its QR code; a phone
@@ -34,7 +38,7 @@ All notable changes to this project are documented here. The format follows
   Steam, remove, choose emulator. A game has its own menu on the Menu button or a long press. What is shown is kept
   when coming back from a game's page.
 - Games: each game shows the cover Steam has for it; its platform's icon when it has none.
-- Platforms: the ones with games, the emulator that runs each and what stops them, installing another.
+- Platforms: the emulator that runs each and what stops them, installing another.
 - Platforms are listed by maker, kind and year everywhere (Platforms, the Games tabs): the makers by name, each
   with its home consoles, then its handhelds, oldest first. The Platforms page has a section per maker.
 - Import: pick a folder, choose games (each with its size), one Steam shortcut each, artwork from PlayMatch in the

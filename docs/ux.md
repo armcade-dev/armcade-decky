@@ -17,8 +17,8 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
    file; its initial otherwise, as Armcade ships nobody's logo), a green tick when all is well, a warning when
    something is to fix, an arrow when there is an update.
 6. Two things, each on its own page: a **platform** (Switch, GameCube…) says which emulator runs its games; an
-   **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set up: it
-   appears when its games are imported, so someone with one platform never sees the other thirty.
+   **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set up: the
+   ones without games wait in a last section, with no state to look at.
 7. The plugin offers only what the bundled CLI can do: a feature whose command does not exist yet is not shown.
 8. Games are playable with the pad as installed: the CLI binds player 1 to Steam's virtual pad (`controller steam`)
    on each emulator build's first install, so the user never sets it.
@@ -79,9 +79,10 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | Feature | Source |
 |---|---|
 | The platforms with games: how many, the emulator that runs them, what stops them; the device's problems | Steam shortcuts, CLI `doctor` |
-| A platform: every emulator that runs it; "Use by default" on any but the current one, "Install" on the ones not installed | CLI `systems list`, `systems use`, `emulators install` |
+| The platforms without games, in a last section: the emulator that would run them, no state | CLI `doctor` |
+| A platform: the emulator that runs it, changed with a dropdown when there are several; under it, only what it needs: "Install", "Update to X", a problem that opens the emulator's page | CLI `systems list`, `systems use`, `emulators install`, `update` |
 | Its emulator's page, for settings and system files | plugin |
-| Its games: "See games" (the list, filtered) and "Remove from library" | plugin |
+| Its games: how many and their size, opening the list filtered; "Remove these games from the library" | plugin |
 
 ### Emulators
 

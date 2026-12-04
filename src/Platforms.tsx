@@ -3,25 +3,28 @@ import {
   DialogButton,
   DialogControlsSection,
   DialogControlsSectionHeader,
+  DropdownItem,
   Field,
-  Focusable,
   Navigation,
   showModal,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
+import { FaChevronRight } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Doctor, Emulator, SystemChoice } from "./cli";
 import { ActionStatus, lines, Loading, SubPage, useActions } from "./common";
 import { namesOf, programs } from "./emulators";
-import { EmulatorIcon, PlatformIcon, State } from "./icons";
+import { EmulatorIcon, PlatformIcon, State, ToneIcon } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { platformCounts } from "./filter";
 import { byMaker, inPlatformOrder } from "./platformOrder";
 import { forgetLibrary, useLibrary } from "./library";
 import { emulatorRoute, openGamesOf, platformRoute } from "./navigation";
+import { sizeText } from "./size";
+import { emulatorUpdates, forgetUpdates, Update } from "./updates";
 
-// The platforms that have games: how many, what runs them and what stops them (the quick access panel's status
-// opens here). A platform is not set up: it appears when its games are imported.
+// The platforms: for the ones with games, how many, what runs them and what stops them (the quick access panel's
+// status opens here); then the ones without, which nothing is asked of.
 export function PlatformsPage() {
   const library = useLibrary();
   const [doctor, setDoctor] = useState<Doctor | CliError | undefined>();
@@ -36,19 +39,24 @@ export function PlatformsPage() {
   const names = namesOf(library.emulators);
   const order = inPlatformOrder(doctor.systems.map((s) => s.system));
   const counts = platformCounts(library.games, order);
-  const without = order.filter((s) => !counts.some(([system]) => system === s)).map((s) => nameOf("system", s));
+  const without = order.filter((s) => !counts.some(([system]) => system === s));
+  const emulatorOf = (system: string) => {
+    const emulator = doctor.systems.find((s) => s.system === system)?.emulator;
+    return emulator ? (names[emulator] ?? emulator) : t("system.no_emulator");
+  };
   const row = (system: string) => {
     const count = counts.find(([s]) => s === system)![1];
-    const status = doctor.systems.find((s) => s.system === system);
-    const emulator = status?.emulator ? (names[status.emulator] ?? status.emulator) : t("system.no_emulator");
-    const problems = status?.problems ?? [];
+    const problems = doctor.systems.find((s) => s.system === system)?.problems ?? [];
     return (
       <Field
         key={system}
         focusable
         icon={<PlatformIcon system={system} />}
         label={nameOf("system", system)}
-        description={lines([`${tn("games.count", count)} · ${emulator}`, ...problems.map((p) => errorText(p, names))])}
+        description={lines([
+          `${tn("games.count", count)} · ${emulatorOf(system)}`,
+          ...problems.map((p) => errorText(p, names)),
+        ])}
         onActivate={() => Navigation.Navigate(platformRoute(system))}
       >
         {problems.length === 0 ? (
@@ -76,9 +84,22 @@ export function PlatformsPage() {
           description={lines(doctor.device.map((p) => errorText(p, names)))}
         />
       )}
-      {counts.length === 0 && <Field focusable description={t("platform.none")} />}
-      {counts.length > 0 && without.length > 0 && (
-        <Field focusable description={t("platform.others", { systems: without })} />
+      {/* A platform without games is not ready nor broken: no state, only what would run its games. */}
+      {without.length > 0 && (
+        <DialogControlsSection>
+          <DialogControlsSectionHeader>{t("platform.no_games")}</DialogControlsSectionHeader>
+          {counts.length === 0 && <Field focusable description={t("platform.none")} />}
+          {without.map((system) => (
+            <Field
+              key={system}
+              focusable
+              icon={<PlatformIcon system={system} />}
+              label={nameOf("system", system)}
+              description={emulatorOf(system)}
+              onActivate={() => Navigation.Navigate(platformRoute(system))}
+            />
+          ))}
+        </DialogControlsSection>
       )}
     </>
   );
@@ -87,6 +108,7 @@ export function PlatformsPage() {
 interface State {
   choice: SystemChoice;
   emulators: Emulator[];
+  updates: Update[];
 }
 
 async function load(system: string): Promise<State | CliError> {
@@ -95,11 +117,11 @@ async function load(system: string): Promise<State | CliError> {
   const list = await cli.emulatorsList();
   if (!list.ok) return list.error;
   const choice = systems.data.systems.find((s) => s.system === system) ?? { system, choice: "default" as const };
-  return { choice, emulators: list.data.emulators };
+  return { choice, emulators: list.data.emulators, updates: await emulatorUpdates() };
 }
 
-// One platform: which emulator runs its games (installing another from here), and its games. Settings and system
-// files are the emulator's, a step away.
+// One platform: the emulator that runs its games, changed here, with what it needs (an install, an update, system
+// files) and the way to its page, where its settings are; then its games.
 export function PlatformPage({ system }: { system: string }) {
   const [state, setState] = useState<State | CliError | undefined>();
   const refresh = async () => setState(await load(system));
@@ -117,12 +139,15 @@ export function PlatformPage({ system }: { system: string }) {
   const choices = state.emulators.filter((e) => e.systems.includes(system));
   const current = choices.find((e) => e.id === state.choice.emulator);
   const program = programs(state.emulators).find((p) => p.adapter === current?.adapter);
+  const update = state.updates.find((u) => u.emulator === current?.id);
   const games = library && !("code" in library) ? library.games.filter((g) => g.game?.system === system) : [];
+  const size = games.reduce((n, g) => n + (g.game?.size ?? 0), 0);
+  const openEmulator = () => program && Navigation.Navigate(emulatorRoute(program.adapter));
 
   const removeGames = () =>
     showModal(
       <ConfirmModal
-        strTitle={t("platform.remove_title", { count: games.length, system: title })}
+        strTitle={tn("platform.remove_title", games.length, { system: title })}
         strDescription={t("library.remove_text")}
         strOKButtonText={t("library.remove")}
         bDestructiveWarning
@@ -133,75 +158,113 @@ export function PlatformPage({ system }: { system: string }) {
       />,
     );
 
+  const version = current?.current
+    ? t("system.version", { version: current.current.version })
+    : t("system.not_installed");
+  const icon = current && <EmulatorIcon name={current.name} icon={current.current?.icon} />;
+
   return (
     <SubPage title={title}>
       <DialogControlsSection>
-        <DialogControlsSectionHeader>{t("platform.emulator", { system: title })}</DialogControlsSectionHeader>
-        <Field focusable description={t("platform.emulator_help")} />
-        {choices.length === 0 && (
+        <DialogControlsSectionHeader>{t("system.emulator")}</DialogControlsSectionHeader>
+        {!current && (
           <Field
             focusable
             description={errorText({ code: "emulator_unsupported", params: { system }, message: "" }, names)}
           />
         )}
-        {choices.map((e) => {
-          const version = e.current ? t("system.version", { version: e.current.version }) : t("system.not_installed");
-          return (
-            <Field
-              key={e.id}
-              icon={<EmulatorIcon name={e.name} icon={e.current?.icon} />}
-              label={e.name}
-              description={version}
+        {current && choices.length === 1 && <Field focusable icon={icon} label={current.name} description={version} />}
+        {current && choices.length > 1 && (
+          <DropdownItem
+            icon={icon}
+            label={current.name}
+            description={version}
+            disabled={actions.busy}
+            rgOptions={choices.map((e) => ({
+              data: e.id,
+              label: e.installed ? e.name : `${e.name} · ${t("system.not_installed")}`,
+            }))}
+            selectedOption={current.id}
+            onChange={(o) => actions.act(() => cli.systemsUse(system, o.data))}
+          />
+        )}
+        {current && !current.installed && (
+          <Field icon={<ToneIcon tone="warn" />} label={errorText(missing(current), names)}>
+            <DialogButton
+              disabled={actions.busy}
+              onClick={() =>
+                actions.runJob(t("import.installing", { emulator: current.name }), (j) =>
+                  cli.emulatorsInstall(j, current.id),
+                )
+              }
             >
-              <Focusable style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                {e.id === current?.id && <State tone={e.installed ? "ok" : "warn"}>{t("platform.default")}</State>}
-                {!e.installed && (
-                  <DialogButton
-                    disabled={actions.busy}
-                    onClick={() =>
-                      actions.runJob(t("import.installing", { emulator: e.name }), (j) => cli.emulatorsInstall(j, e.id))
-                    }
-                  >
-                    {t("system.install")}
-                  </DialogButton>
-                )}
-                {e.id !== current?.id && (
-                  <DialogButton disabled={actions.busy} onClick={() => actions.act(() => cli.systemsUse(system, e.id))}>
-                    {t("platform.use")}
-                  </DialogButton>
-                )}
-              </Focusable>
-            </Field>
-          );
-        })}
-        <ActionStatus actions={actions} names={names} />
-      </DialogControlsSection>
-      {program && (
-        <DialogControlsSection>
-          <DialogControlsSectionHeader>{t("platform.settings")}</DialogControlsSectionHeader>
-          <Field label={program.name} description={t("platform.settings_help")}>
-            <DialogButton onClick={() => Navigation.Navigate(emulatorRoute(program.adapter))}>
-              {t("platform.open", { emulator: program.name })}
+              {t("system.install")}
             </DialogButton>
           </Field>
-        </DialogControlsSection>
-      )}
+        )}
+        {current?.installed && update && (
+          <Field icon={<ToneIcon tone="update" />} label={t("emulators.update")}>
+            <DialogButton
+              disabled={actions.busy}
+              onClick={() =>
+                actions.runJob(t("system.updating", { emulator: current.name }), (j) => {
+                  forgetUpdates();
+                  return cli.emulatorsUpdate(j, current.id);
+                })
+              }
+            >
+              {t("emulators.update_to", { latest: update.latest })}
+            </DialogButton>
+          </Field>
+        )}
+        {/* What else stops it (system files, mostly) is fixed on the emulator's page. */}
+        {current?.problems
+          .filter((p) => p.code !== "emulator_missing")
+          .map((p) => (
+            <Field
+              key={p.code}
+              focusable
+              icon={<ToneIcon tone="warn" />}
+              label={errorText(p, names)}
+              onActivate={openEmulator}
+            >
+              <FaChevronRight />
+            </Field>
+          ))}
+        {program && (
+          <Field
+            focusable
+            label={t("platform.settings", { emulator: program.name })}
+            description={t("platform.settings_help")}
+            onActivate={openEmulator}
+          >
+            <FaChevronRight />
+          </Field>
+        )}
+        <ActionStatus actions={actions} names={names} />
+      </DialogControlsSection>
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("nav.games")}</DialogControlsSectionHeader>
         {library === undefined && <Loading />}
-        {library && (
-          <Field label={tn("games.count", games.length)}>
-            <Focusable style={{ display: "flex", gap: "8px" }}>
-              <DialogButton disabled={games.length === 0} onClick={() => openGamesOf(system)}>
-                {t("platform.see_games")}
-              </DialogButton>
-              <DialogButton disabled={games.length === 0} onClick={removeGames}>
-                {t("game.remove")}
-              </DialogButton>
-            </Focusable>
-          </Field>
+        {library && games.length === 0 && <Field focusable description={t("platform.none")} />}
+        {games.length > 0 && (
+          <>
+            <Field
+              focusable
+              label={tn("games.count", games.length)}
+              description={sizeText(size)}
+              onActivate={() => openGamesOf(system)}
+            >
+              <FaChevronRight />
+            </Field>
+            <Field label={t("platform.remove")} description={t("platform.remove_help")}>
+              <DialogButton onClick={removeGames}>{t("library.remove")}</DialogButton>
+            </Field>
+          </>
         )}
       </DialogControlsSection>
     </SubPage>
   );
 }
+
+const missing = (e: Emulator): CliError => ({ code: "emulator_missing", params: { emulator: e.id }, message: "" });
