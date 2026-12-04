@@ -210,6 +210,57 @@ export function setHidden(appids: number[], hidden: boolean) {
   collections()?.SetAppsAsHidden(appids, hidden);
 }
 
+// The collections a user makes, and Armcade for them. A collection is asked for by its ID each time: the one
+// NewUnsavedCollection gives is not the one Steam keeps.
+interface UserCollection {
+  id: string;
+  allApps: { appid: number }[];
+  Save(): Promise<void>;
+  Delete(): Promise<void>;
+}
+
+interface UserCollections {
+  GetCollection(id: string): UserCollection | undefined;
+  NewUnsavedCollection(name: string, filter: undefined, apps: unknown[]): UserCollection | undefined;
+  AddOrRemoveApp(appids: number[], add: boolean, id: string): void;
+}
+
+function userCollections(): UserCollections | undefined {
+  const store = (window as any).collectionStore;
+  const has = (method: string) => typeof store?.[method] === "function";
+  return ["GetCollection", "NewUnsavedCollection", "AddOrRemoveApp"].every(has) ? store : undefined;
+}
+
+export const canCollect = () => userCollections() !== undefined;
+
+// The apps Steam knows: AddOrRemoveApp throws on any other.
+const known = (appids: number[]) => appids.filter((appid) => window.appStore?.GetAppOverviewByAppID(appid));
+
+// The apps a collection holds; undefined when there is no such collection (never made, or deleted in Steam).
+export function collectionApps(id: string): number[] | undefined {
+  return userCollections()
+    ?.GetCollection(id)
+    ?.allApps.map((a) => a.appid);
+}
+
+// Makes a collection holding these apps: its ID, or undefined when Steam makes none.
+export async function createCollection(name: string, appids: number[]): Promise<string | undefined> {
+  const overviews = known(appids).map((appid) => window.appStore?.GetAppOverviewByAppID(appid));
+  const collection = userCollections()?.NewUnsavedCollection(name, undefined, overviews);
+  await collection?.Save();
+  return collection?.id;
+}
+
+export function changeCollection(id: string, add: number[], remove: number[]) {
+  if (known(add).length) userCollections()?.AddOrRemoveApp(known(add), true, id);
+  if (known(remove).length) userCollections()?.AddOrRemoveApp(known(remove), false, id);
+}
+
+// Deletes a collection: its apps stay in the library.
+export async function deleteCollection(id: string): Promise<void> {
+  await userCollections()?.GetCollection(id)?.Delete();
+}
+
 // Removes every shortcut that runs Armcade's CLI (games and BIOS menus): the first half of removing Armcade.
 export async function removeArmcadeShortcuts(cli: string): Promise<number> {
   const shortcuts = await shortcutsOf(cli);

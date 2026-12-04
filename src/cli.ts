@@ -283,3 +283,17 @@ export const raStatus = callable<[], Envelope<RaStatus>>("ra_status");
 export const raLogin = callable<[user: string, password: string], Envelope<{ user: string }>>("ra_login");
 export const raLogout = callable<[], Envelope<unknown>>("ra_logout");
 export const selfUninstall = callable<[], Envelope<unknown>>("self_uninstall");
+
+// The plugin's own settings, kept by the backend in a file. `collections`: the ID of the Steam collection made
+// for each platform, by system; a collection is Armcade's by its ID, whatever its name.
+export interface Settings {
+  platform_collections: boolean;
+  collections: Record<string, string>;
+}
+
+const settingsLoad = callable<[], Partial<Settings>>("settings_load");
+export const saveSettings = callable<[settings: Settings], boolean>("settings_save");
+
+export async function loadSettings(): Promise<Settings> {
+  return { platform_collections: true, collections: {}, ...(await settingsLoad()) };
+}
