@@ -3,6 +3,7 @@ import { useStore } from "./useStore";
 import { DialogButton, Field, Focusable, Navigation, ProgressBarWithInfo } from "@decky/ui";
 import { ReactNode, useEffect, useState } from "react";
 import { FaChevronLeft } from "react-icons/fa";
+import * as cli from "./cli";
 import type { CliError, Envelope } from "./cli";
 import { errorText, t } from "./i18n";
 import { withProgress } from "./jobs";
@@ -53,7 +54,7 @@ export function SubPage({ title, children }: { title: string; children: ReactNod
 }
 
 export interface Actions {
-  job?: { text: string; progress: number };
+  job?: PageJob;
   error?: CliError;
   busy: boolean;
   // Runs a CLI call, keeps its error if any, then reloads the page.
@@ -64,9 +65,10 @@ export interface Actions {
 
 // The job and the last error of each page's actions, by the page's key: a job of minutes (an emulator's download, a
 // firmware install) goes on when its page is left, and the page finds it again, not offering to start another.
-const pageActions = createStore<Record<string, { job?: { text: string; progress: number }; error?: CliError }>>({});
+type PageJob = { text: string; progress: number; id: string };
+const pageActions = createStore<Record<string, { job?: PageJob; error?: CliError }>>({});
 
-function setPageActions(key: string, change: { job?: { text: string; progress: number }; error?: CliError }) {
+function setPageActions(key: string, change: { job?: PageJob; error?: CliError }) {
   pageActions.set({ ...pageActions.get(), [key]: { ...pageActions.get()[key], ...change } });
 }
 
@@ -75,14 +77,21 @@ export function useActions(key: string, refresh: () => Promise<void>): Actions {
   const act = async (call: () => Promise<Envelope<unknown>>) => {
     setPageActions(key, { error: undefined });
     const result = await call();
-    if (!result.ok) setPageActions(key, { error: result.error });
+    if (!result.ok && result.error.code !== "cancelled") setPageActions(key, { error: result.error });
     await refresh();
   };
   const runJob = (text: string, call: (job: string) => Promise<Envelope<unknown>>) =>
     act(async () => {
-      setPageActions(key, { job: { text, progress: 0 } });
+      let id = "";
       try {
-        return await withProgress(call, (progress) => setPageActions(key, { job: { text, progress } }));
+        return await withProgress(
+          (job) => {
+            id = job;
+            setPageActions(key, { job: { text, progress: 0, id } });
+            return call(job);
+          },
+          (progress) => setPageActions(key, { job: { text, progress, id } }),
+        );
       } finally {
         setPageActions(key, { job: undefined });
       }
@@ -103,6 +112,7 @@ export function ActionStatus({ actions, names }: { actions: Actions; names: Reco
           sOperationText={job.text}
         />
       )}
+      {job && <DialogButton onClick={() => cli.jobCancel(job.id)}>{t("import.cancel")}</DialogButton>}
       {error && <Field focusable description={errorText(error, names)} />}
     </>
   );

@@ -119,6 +119,7 @@ export const ui = {
   "game.remove": "Remove from library",
   "game.move": "Move to",
   "game.move_here": "Now in {root}",
+  "game.move_busy": "Another game is being moved: one at a time.",
   "game.moving": "Moving to {root}",
   "game.delete": "Delete from disk",
   "game.delete_title": "Delete {name} from disk?",

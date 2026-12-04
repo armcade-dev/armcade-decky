@@ -119,6 +119,7 @@ export const ui: Record<UiKey, string> = {
   "game.artwork_none": "No hay carátulas para este nombre",
   "game.remove": "Quitar de la biblioteca",
   "game.move": "Mover a",
+  "game.move_busy": "Se está moviendo otro juego: de uno en uno.",
   "game.move_here": "Ahora en {root}",
   "game.moving": "Moviendo a {root}",
   "game.delete": "Borrar del disco",

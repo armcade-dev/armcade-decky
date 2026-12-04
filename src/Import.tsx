@@ -74,6 +74,14 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
   const setStep = importStep.set;
   const emulators = useStore(emulatorNames);
   const setEmulators = emulatorNames.set;
+  // An import's outcome is shown once: leaving the page that showed it starts the next import afresh. One that ends
+  // while the page is closed is still shown when it opens again.
+  useEffect(
+    () => () => {
+      if (["done", "error"].includes(importStep.get().kind)) importStep.set({ kind: "pick" });
+    },
+    [],
+  );
 
   const pick = async () => {
     let dir: string;

@@ -38,6 +38,7 @@ All notable changes to this project are documented here. The format follows
   folder; files are listed by name and only the new ones are read.
 - Game page: delete a game's files from disk along with its Steam entry; needs the CLI's `games remove`.
 - PlayStation 3: its name and icon among the platforms; installing its firmware shows that it is under way.
+- Emulators, Platforms: an install, an update or a system file being added can be cancelled.
 - Game page: move a game to internal storage or another disk; its Steam entry follows, keeping playtime and
   artwork. Needs the CLI's `games move`.
 - Storage: internal storage, cards and USB disks with their free space. A USB disk, which the system does not mount
