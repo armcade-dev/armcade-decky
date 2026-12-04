@@ -27,19 +27,24 @@ export function kept(path: string, roots: { path: string }[]): boolean {
   return root !== undefined && path.startsWith(`${libraryDir(root.path)}/`);
 }
 
-// Whether a game is on a disk that may go away, outside a ROMs folder: picked from a USB disk or a card passing by.
-// Left there, it plays only while that disk is connected.
-export function mayLeave(path: string, roots: { path: string; removable: boolean }[]): boolean {
-  return !kept(path, roots) && rootOf(path, roots)?.removable !== false;
+// The roots games are kept on: internal storage and the cards. A USB disk is a place to bring games from, even one
+// that can be written: it leaves with its games.
+export function libraryRoots<R extends { path: string }>(roots: R[], volumes: { path: string | null; usb: boolean }[]) {
+  const usb = new Set(volumes.filter((v) => v.usb).map((v) => v.path));
+  return roots.filter((r) => !usb.has(r.path));
 }
 
-// Where games picked from a folder are kept unless the user says otherwise: where they are (null), or, for games
-// on a disk that may go away, the roomiest of the other disks.
-export function defaultDest(paths: string[], roots: { path: string; removable: boolean; free: number }[]) {
-  if (!paths.some((p) => mayLeave(p, roots))) return null;
-  const sources = new Set(paths.map((p) => rootOf(p, roots)?.path));
-  const others = roots.filter((r) => !sources.has(r.path)).sort((a, b) => b.free - a.free);
-  return others[0]?.path ?? null;
+// Whether a game is on a disk that may go away: none of the library's (a USB disk). Left there, it plays only
+// while that disk is connected.
+export function mayLeave(path: string, library: { path: string }[]): boolean {
+  return rootOf(path, library) === undefined;
+}
+
+// Where picked games are kept unless the user says otherwise: where they are (null), or, with games on a disk
+// that may go away, the roomiest of the library's.
+export function defaultDest(paths: string[], library: { path: string; free: number }[]): string | null {
+  if (!paths.some((p) => mayLeave(p, library))) return null;
+  return [...library].sort((a, b) => b.free - a.free)[0]?.path ?? null;
 }
 
 // What the CLI answers for a file that is not a game (an update, a file of another kind). Any other error (a
