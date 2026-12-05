@@ -3,6 +3,7 @@ import {
   DialogButton,
   DialogControlsSection,
   DialogControlsSectionHeader,
+  DropdownItem,
   Field,
   Focusable,
   Navigation,
@@ -12,7 +13,7 @@ import { Fragment, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 import * as cli from "./cli";
-import type { CliError, Emulator, SystemChoice, SystemFile } from "./cli";
+import type { CliError, CoreStatus, Emulator, SystemChoice, SystemFile } from "./cli";
 import { ActionStatus, lines, Loading, SubPage, tappable, useActions } from "./common";
 import type { Actions } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
@@ -185,6 +186,8 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   const main = program.builds.find((b) => b.id === adapter) ?? program.builds[0];
   const inSight = installed.length > 0 ? installed : [main];
   const folded = program.builds.filter((b) => !inSight.includes(b));
+  // A frontend (RetroArch): the build its cores are installed and read through, the installed one if any.
+  const frontend = program.builds.some((b) => b.cores) ? (installed[0] ?? main) : undefined;
   const { busy } = actions;
 
   const remove = (e: Emulator) =>
@@ -263,34 +266,132 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
         )}
         <ActionStatus actions={actions} names={names} />
       </DialogControlsSection>
-      {installed.length > 0 && state.files.length > 0 && (
+      {/* A frontend's files, platforms and most settings are its cores': they go with the core chosen below. */}
+      {installed.length > 0 && <EmulatorSettings emulator={installed[0]} emulators={state.emulators} />}
+      {frontend ? (
+        <CoreSection
+          frontend={frontend}
+          installed={installed.length > 0}
+          systems={state.systems}
+          emulators={state.emulators}
+          actions={actions}
+        />
+      ) : (
+        <>
+          {installed.length > 0 && state.files.length > 0 && (
+            <DialogControlsSection>
+              <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>
+              {state.files.map((file) => (
+                <SystemFileRow key={file.key} file={file} emulator={program.builds[0].id} actions={actions} />
+              ))}
+            </DialogControlsSection>
+          )}
+          <DialogControlsSection>
+            <DialogControlsSectionHeader>{t("nav.platforms")}</DialogControlsSectionHeader>
+            {program.systems.map((system) => (
+              <PlatformRow key={system} system={system} systems={state.systems} names={names} />
+            ))}
+          </DialogControlsSection>
+        </>
+      )}
+      {bootsBios && <ConsoleMenu system="ps2" />}
+    </SubPage>
+  );
+}
+
+// A platform an emulator, or one of a frontend's cores, runs: what runs its games now, and the way to its page.
+function PlatformRow(props: { system: string; systems: SystemChoice[]; names: Record<string, string> }) {
+  const { system, systems, names } = props;
+  const runs = systems.find((s) => s.system === system)?.emulator;
+  return (
+    <Field
+      focusable
+      icon={<PlatformIcon system={system} />}
+      label={nameOf("system", system)}
+      description={runs ? t("platform.runs_with", { emulator: names[runs] ?? runs }) : t("system.no_emulator")}
+      {...tappable}
+      onActivate={() => Navigation.Navigate(platformRoute(system))}
+    />
+  );
+}
+
+// Marks the line between the installed cores and the others in the core list; never chosen.
+const DIVIDER = "--";
+
+interface CoreSectionProps {
+  frontend: Emulator; // the build that installs cores and lists their files: the frontend's installed one
+  installed: boolean; // whether the frontend is: a core's files and settings are read through it
+  systems: SystemChoice[];
+  emulators: Emulator[];
+  actions: Actions;
+}
+
+// One of a frontend's cores at a time, chosen from the installed ones, then the others: an installed one shows its
+// settings, its system files and its platforms; another, the way to install it and its platforms.
+function CoreSection({ frontend, installed, systems, emulators, actions }: CoreSectionProps) {
+  const cores = frontend.cores ?? [];
+  const ready = cores.filter((c) => c.installed);
+  const others = cores.filter((c) => !c.installed);
+  const [chosen, setChosen] = useState<string>((ready[0] ?? cores[0])?.id ?? "");
+  const [files, setFiles] = useState<SystemFile[]>([]);
+  const core = cores.find((c) => c.id === chosen);
+  const usable = installed && !!core?.installed;
+  useEffect(() => {
+    if (!usable) return setFiles([]);
+    cli.emulatorsFilesList(frontend.id, chosen).then((r) => setFiles(r.ok ? r.data.files : []));
+  }, [frontend.id, chosen, usable, actions.busy]);
+  if (!core) return null;
+  const names = namesOf(emulators);
+  const label = (c: CoreStatus) => (c.installed ? c.name : `${c.name} · ${t("system.not_installed")}`);
+  return (
+    <>
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("core.title")}</DialogControlsSectionHeader>
+        <DropdownItem
+          label={t("core.title")}
+          menuLabel={t("core.title")}
+          description={usable ? t("core.in_game") : undefined}
+          rgOptions={[
+            ...ready.map((c) => ({ data: c.id, label: label(c) })),
+            ...(ready.length > 0 && others.length > 0 ? [{ data: DIVIDER, label: "──────────" }] : []),
+            ...others.map((c) => ({ data: c.id, label: label(c) })),
+          ]}
+          selectedOption={chosen}
+          onChange={(o) => o.data !== DIVIDER && setChosen(o.data)}
+        />
+        {!core.installed && (
+          <Field label={t("core.missing", { core: core.name })}>
+            <DialogButton
+              disabled={actions.busy}
+              onClick={() =>
+                actions.runJob(t("core.installing", { core: core.name }), (j) =>
+                  cli.emulatorsInstall(j, frontend.id, [core.id]),
+                )
+              }
+            >
+              {t("system.install")}
+            </DialogButton>
+          </Field>
+        )}
+      </DialogControlsSection>
+      {usable && <EmulatorSettings emulator={frontend} emulators={emulators} core={{ id: core.id, name: core.name }} />}
+      {usable && files.length > 0 && (
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>
-          {state.files.map((file) => (
-            <SystemFileRow key={file.key} file={file} emulator={program.builds[0].id} actions={actions} />
+          {files.map((file) => (
+            <SystemFileRow key={file.key} file={file} emulator={frontend.id} actions={actions} />
           ))}
         </DialogControlsSection>
       )}
-      <DialogControlsSection>
-        <DialogControlsSectionHeader>{t("nav.platforms")}</DialogControlsSectionHeader>
-        {program.systems.map((system) => {
-          const runs = state.systems.find((s) => s.system === system)?.emulator;
-          return (
-            <Field
-              key={system}
-              focusable
-              icon={<PlatformIcon system={system} />}
-              label={nameOf("system", system)}
-              description={runs ? t("platform.runs_with", { emulator: names[runs] ?? runs }) : t("system.no_emulator")}
-              {...tappable}
-              onActivate={() => Navigation.Navigate(platformRoute(system))}
-            />
-          );
-        })}
-      </DialogControlsSection>
-      {installed.length > 0 && <EmulatorSettings emulator={installed[0]} emulators={state.emulators} />}
-      {bootsBios && <ConsoleMenu system="ps2" />}
-    </SubPage>
+      {(core.systems ?? []).length > 0 && (
+        <DialogControlsSection>
+          <DialogControlsSectionHeader>{t("nav.platforms")}</DialogControlsSectionHeader>
+          {core.systems!.map((system) => (
+            <PlatformRow key={system} system={system} systems={systems} names={names} />
+          ))}
+        </DialogControlsSection>
+      )}
+    </>
   );
 }
 

@@ -16,8 +16,10 @@ import type { CSSProperties } from "react";
 import { FaGamepad } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Emulator, GameDetail, Root } from "./cli";
-import { Loading, SubPage, tappable } from "./common";
+import { ActionStatus, Loading, SubPage, tappable, useActions } from "./common";
+import { CoreChoice } from "./Cores";
 import { EmulatorSettings } from "./EmulatorSettings";
+import { namesOf } from "./emulators";
 import { Cover, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t } from "./i18n";
 import { installDir, kept, rootOf } from "./install";
@@ -147,8 +149,21 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
     setExtrasStay(!result.error && result.extrasStay);
     if (!result.error) refresh(result.path); // the game is at its new path, which Steam's details may not show yet
   }, [result]);
-  // While its files are being moved or deleted the game is not played, removed or deleted again.
-  const busy = moving !== undefined || erasing;
+  // What it lacks to run and armcade installs (its emulator, a frontend's core) is installed from here, in one go.
+  const actions = useActions("game", () => refresh());
+  const installable = readable && game.problems.some((p) => p.code === "emulator_missing" || p.code === "core_missing");
+  const install = () => {
+    if (!readable || !game.emulator) return;
+    const emulator = game.emulator;
+    const coreOnly = !game.problems.some((p) => p.code === "emulator_missing");
+    const text = coreOnly
+      ? t("core.installing", { core: game.core ?? "" })
+      : t("import.installing", { emulator: names[emulator] ?? emulator });
+    actions.runJob(text, (j) => cli.emulatorsInstall(j, emulator, game.core ? [game.core] : undefined));
+  };
+  // While its files are being moved or deleted, or what it needs installed, the game is not played, removed or
+  // deleted again.
+  const busy = moving !== undefined || erasing || actions.busy;
   const rootName = (r: Root) => r.name || t("import.internal");
   const here = rootOf(shortcut.path, roots);
   const elsewhere = roots.filter((r) => r !== here);
@@ -256,16 +271,30 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
             )}
           </div>
           <Focusable flow-children="horizontal" style={{ display: "flex", gap: "8px", marginTop: "auto" }}>
-            <DialogButton disabled={busy} onClick={() => launch(shortcut.appid)}>
-              {t("game.play")}
-            </DialogButton>
+            {/* Not played while something stops it: what it needs comes first. */}
+            {problems.length === 0 && (
+              <DialogButton disabled={busy} onClick={() => launch(shortcut.appid)}>
+                {t("game.play")}
+              </DialogButton>
+            )}
+            {installable && (
+              <DialogButton disabled={busy} onClick={install}>
+                {t("system.install")}
+              </DialogButton>
+            )}
+            {readable && problems.length > 0 && !installable && (
+              <DialogButton onClick={() => Navigation.Navigate(platformRoute(game.system))}>
+                {t("game.fix_button")}
+              </DialogButton>
+            )}
             <DialogButton onClick={() => Navigation.Navigate(artworkRoute(shortcut.appid))}>
               {t("game.artwork")}
             </DialogButton>
           </Focusable>
         </div>
       </div>
-      {readable && problems.length > 0 && (
+      <ActionStatus actions={actions} names={names} />
+      {readable && problems.length > 0 && installable && (
         <Field
           focusable
           label={t("game.fix")}
@@ -386,33 +415,58 @@ interface ChoiceProps {
   refresh: () => Promise<void>;
 }
 
-// Advanced: this game on another emulator than its system's (e.g. one game on the GCC build).
+// Advanced: this game on another emulator than its system's (e.g. one game on the GCC build), and with another core
+// than its platform's when a frontend (RetroArch) runs it.
 function EmulatorChoice({ game, emulators, setError, refresh }: ChoiceProps) {
+  const actions = useActions("game-core", refresh);
   const choices = emulators.filter((e) => e.systems.includes(game.system));
-  if (choices.length < 2) return null;
-  const use = async (emulator: string | null) => {
+  if (choices.length < 2 && !emulatorOf(game, emulators)?.cores) return null;
+  const use = async (emulator: string | null, core?: string) => {
     setError(undefined);
-    const result = await cli.gamesUse(game.path, emulator);
+    const result = await cli.gamesUse(game.path, emulator, core);
     if (!result.ok) setError(result.error);
     await refresh();
   };
+  // The platform's core keeps the game's own emulator, when it has one.
+  const useCore = (core: string | null) =>
+    use(core || game.emulator_choice === "game" ? game.emulator! : null, core ?? undefined);
   return (
     <DialogControlsSection>
       <DialogControlsSectionHeader>{t("game.emulator")}</DialogControlsSectionHeader>
-      <DropdownItem
-        label={t("system.emulator")}
-        menuLabel={t("system.emulator")}
-        description={t("game.emulator_help")}
-        rgOptions={[
-          { data: null, label: t("game.system_emulator") },
-          ...choices.map((e) => ({
-            data: e.id,
-            label: e.installed ? e.name : `${e.name} · ${t("system.not_installed")}`,
-          })),
-        ]}
-        selectedOption={game.emulator_choice === "game" ? game.emulator : null}
-        onChange={(o) => use(o.data)}
-      />
+      {choices.length > 1 && (
+        <DropdownItem
+          label={t("system.emulator")}
+          menuLabel={t("system.emulator")}
+          description={t("game.emulator_help")}
+          rgOptions={[
+            { data: null, label: t("game.system_emulator") },
+            ...choices.map((e) => ({
+              data: e.id,
+              label: e.installed ? e.name : `${e.name} · ${t("system.not_installed")}`,
+            })),
+          ]}
+          selectedOption={game.emulator_choice === "game" ? game.emulator : null}
+          onChange={(o) => use(o.data)}
+        />
+      )}
+      {emulatorOf(game, emulators)?.cores && game.core && (
+        <CoreChoice
+          emulator={emulatorOf(game, emulators)!}
+          system={game.system}
+          core={game.core}
+          selected={game.core_choice === "game" ? game.core : null}
+          inherit={t("game.system_core")}
+          busy={actions.busy}
+          onChange={useCore}
+          install={(core) =>
+            actions.runJob(t("core.installing", { core: core.name }), (j) =>
+              cli.emulatorsInstall(j, game.emulator!, [core.id]),
+            )
+          }
+          names={namesOf(emulators)}
+        />
+      )}
+      <ActionStatus actions={actions} names={namesOf(emulators)} />
     </DialogControlsSection>
   );
 }

@@ -14,6 +14,7 @@ import * as cli from "./cli";
 import type { CliError, Doctor, Emulator, SystemChoice, SystemFile } from "./cli";
 import { ActionStatus, lines, Loading, SubPage, tappable, useActions } from "./common";
 import { namesOf, programs } from "./emulators";
+import { CoreChoice } from "./Cores";
 import { SystemFileRow } from "./Emulators";
 import { EmulatorIcon, PlatformIcon, State, ToneIcon } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
@@ -211,13 +212,33 @@ export function PlatformPage({ system }: { system: string }) {
               disabled={actions.busy}
               onClick={() =>
                 actions.runJob(t("import.installing", { emulator: current.name }), (j) =>
-                  cli.emulatorsInstall(j, current.id),
+                  cli.emulatorsInstall(j, current.id, state.choice.core ? [state.choice.core] : undefined),
                 )
               }
             >
               {t("system.install")}
             </DialogButton>
           </Field>
+        )}
+        {current?.cores && state.choice.core && (
+          <CoreChoice
+            emulator={current}
+            system={system}
+            core={state.choice.core}
+            selected={state.choice.core}
+            busy={actions.busy}
+            onChange={(core) => actions.act(() => cli.systemsUse(system, current.id, core))}
+            // Not installed, the emulator's install brings its core.
+            install={
+              current.installed
+                ? (core) =>
+                    actions.runJob(t("core.installing", { core: core.name }), (j) =>
+                      cli.emulatorsInstall(j, current.id, [core.id]),
+                    )
+                : undefined
+            }
+            names={names}
+          />
         )}
         {current?.installed && update && (
           <Field icon={<ToneIcon tone="update" />} label={t("emulators.update")}>

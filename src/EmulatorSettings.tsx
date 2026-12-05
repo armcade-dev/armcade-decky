@@ -21,22 +21,23 @@ interface Props {
   system?: string; // a game's system; absent on the emulator's page, which shows every system's
   emulators: Emulator[];
   game?: string; // a game's path: its own values over the emulator's
+  core?: { id: string; name: string }; // a frontend's core: its own settings, not the frontend's
 }
 
 // An emulator's settings as its page shows them (the shared ones, and each one a system holds on its own, named
 // after that system), or as a game's page does (those a game of that system can have, each saying whose value it is).
-export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
+export function EmulatorSettings({ emulator, system, emulators, game, core }: Props) {
   const [specs, setSpecs] = useState<SettingSpec[] | CliError | undefined>();
   const [error, setError] = useState<CliError | undefined>();
   const names = Object.fromEntries(emulators.map((e) => [e.id, e.name]));
 
   const refresh = async () => {
-    const result = await cli.configSpecs(emulator.id, game ?? null);
+    const result = await cli.configSpecs(emulator.id, game ?? null, core?.id ?? null);
     setSpecs(result.ok ? result.data.settings : result.error);
   };
   useEffect(() => {
     refresh();
-  }, [emulator.id, game]);
+  }, [emulator.id, game, core?.id]);
 
   if (specs === undefined) return <Loading />;
   if ("code" in specs) return <Field focusable description={errorText(specs, names)} />;
@@ -54,15 +55,15 @@ export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
     const on = spec.systems && !game ? (system ?? spec.systems[0]) : null;
     const result =
       value === null
-        ? await cli.configUnset(emulator.id, spec.key, on, game ?? null)
-        : await cli.configSet(emulator.id, spec.key, value, on, game ?? null);
+        ? await cli.configUnset(emulator.id, spec.key, on, game ?? null, core?.id ?? null)
+        : await cli.configSet(emulator.id, spec.key, value, on, game ?? null, core?.id ?? null);
     if (!result.ok) setError(result.error);
     await refresh();
   };
 
   // Where a change reaches: every system of the emulator (unless one holds the setting on its own) and the builds
   // sharing its config.
-  const reach = game || emulator.systems.length < 2 ? [] : emulator.systems.map((s) => nameOf("system", s));
+  const reach = game || core || emulator.systems.length < 2 ? [] : emulator.systems.map((s) => nameOf("system", s));
   const sharing = game
     ? []
     : emulators.filter((e) => e.installed && e.adapter === emulator.adapter && e.id !== emulator.id).map((e) => e.name);
@@ -70,7 +71,7 @@ export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
   return (
     <DialogControlsSection>
       <DialogControlsSectionHeader>
-        {t(game ? "settings.game_title" : "settings.title", { emulator: emulator.name })}
+        {t(game ? "settings.game_title" : "settings.title", { emulator: core?.name ?? emulator.name })}
       </DialogControlsSectionHeader>
       {sharing.length > 0 && <Field focusable description={t("settings.shared", { emulators: sharing })} />}
       {error && <Field focusable description={errorText(error, names)} />}

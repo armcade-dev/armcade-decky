@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- A game's page offers "Play" only when nothing stops the game: what it lacks and Armcade installs (its emulator,
+  RetroArch's core) is installed from there, anything else is fixed from its platform's page.
 - Add games: the review says what will happen in plain words ("4.2 GB will be copied to SANDISK", "Do not copy:
   leave them where they are"), with the places to keep the games first and the size of what is ticked.
 - Add games: copying, adding and installing what the games need show in a window of their own, with a bar for
@@ -39,6 +41,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- RetroArch's core: a platform, or a game, that RetroArch runs picks its core from the ones that run it, best
+  first; one not installed is installed from there.
+- RetroArch's page: its general settings, then one core at a time, the installed ones first: an installed core
+  shows its own settings, its system files and its platforms; another, the way to install it.
+- Icons for the classic platforms RetroArch runs (NES to Dreamcast, Atari, PC Engine, Neo Geo Pocket, WonderSwan),
+  and the names of the Mega-CD and the 32X.
 - Steam collections per platform: each platform with games gets a collection in Steam's library, named after it
   and kept as games come and go. Settings → Library turns them off.
 - Receive games over the network: Games → "Receive games over the network" shows an address and its QR code; a phone

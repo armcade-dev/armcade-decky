@@ -103,15 +103,18 @@ class Plugin:
         """Stops a job, running or waiting its turn: it answers `cancelled`. False when it is neither."""
         return self.jobs.cancel(job)
 
-    async def emulators_install(self, job: str, emulator: str) -> dict:
-        return await self._cli("emulators", "install", emulator, job=job)
+    async def emulators_install(self, job: str, emulator: str, cores: list[str] | None = None) -> dict:
+        """cores: a frontend's cores to install too (RetroArch's)."""
+        flags = [f"--core={c}" for c in cores or []]
+        return await self._cli("emulators", "install", emulator, *flags, job=job)
 
     async def systems_list(self) -> dict:
         return await self._cli("systems", "list")
 
-    async def systems_use(self, system: str, emulator: str | None) -> dict:
-        """emulator None: back to the catalog's default."""
-        return await self._cli("systems", "use", system, *([emulator] if emulator else ["--default"]))
+    async def systems_use(self, system: str, emulator: str | None, core: str | None = None) -> dict:
+        """emulator None: back to the catalog's default; core: a frontend's, None for its first recommended."""
+        args = [emulator, *_flag("--core", core)] if emulator else ["--default"]
+        return await self._cli("systems", "use", system, *args)
 
     async def emulators_update(self, job: str, emulator: str) -> dict:
         return await self._cli("emulators", "update", emulator, job=job)
@@ -119,30 +122,37 @@ class Plugin:
     async def emulators_remove(self, emulator: str) -> dict:
         return await self._cli("emulators", "remove", emulator)
 
-    async def emulators_files_list(self, emulator: str) -> dict:
-        return await self._cli("emulators", "files", "list", emulator)
+    async def emulators_files_list(self, emulator: str, core: str | None = None) -> dict:
+        """core: a frontend's core, for the files it reads."""
+        return await self._cli("emulators", "files", "list", emulator, *_flag("--core", core))
 
     async def emulators_files_add(self, job: str, emulator: str, key: str, path: str) -> dict:
         """A job: installing a firmware can take minutes (RPCS3 runs to install its own, downloaded first when
         missing)."""
         return await self._cli("emulators", "files", "add", emulator, f"{key}={path}", job=job)
 
-    async def config_specs(self, emulator: str, game: str | None) -> dict:
-        """game: a game's path, for its own values over the emulator's."""
-        return await self._cli("config", "specs", "--emulator", emulator, *_flag("--game", game))
+    async def config_specs(self, emulator: str, game: str | None, core: str | None = None) -> dict:
+        """game: a game's path, for its own values over the emulator's; core: a frontend's core, for its own."""
+        return await self._cli("config", "specs", "--emulator", emulator, *_flag("--game", game), *_flag("--core", core))
 
-    async def config_set(self, emulator: str, key: str, value: str, system: str | None, game: str | None) -> dict:
-        """system: for a setting each of the emulator's systems holds on its own."""
-        args = ["config", "set", key, value, "--emulator", emulator, *_flag("--system", system), *_flag("--game", game)]
-        return await self._cli(*args)
+    async def config_set(
+        self, emulator: str, key: str, value: str, system: str | None, game: str | None, core: str | None = None
+    ) -> dict:
+        """A setting is found by emulator, system and core: system, for one each of the emulator's systems holds on
+        its own; core, for a frontend's core's own."""
+        where = [*_flag("--system", system), *_flag("--core", core), *_flag("--game", game)]
+        return await self._cli("config", "set", key, value, "--emulator", emulator, *where)
 
-    async def config_unset(self, emulator: str, key: str, system: str | None, game: str | None) -> dict:
-        args = ["config", "unset", key, "--emulator", emulator, *_flag("--system", system), *_flag("--game", game)]
-        return await self._cli(*args)
+    async def config_unset(
+        self, emulator: str, key: str, system: str | None, game: str | None, core: str | None = None
+    ) -> dict:
+        where = [*_flag("--system", system), *_flag("--core", core), *_flag("--game", game)]
+        return await self._cli("config", "unset", key, "--emulator", emulator, *where)
 
-    async def games_use(self, path: str, emulator: str | None) -> dict:
-        """emulator None: back to the system's."""
-        return await self._cli("games", "use", path, *([emulator] if emulator else ["--default"]))
+    async def games_use(self, path: str, emulator: str | None, core: str | None = None) -> dict:
+        """emulator None: back to the system's; core: a frontend's, None for the system's."""
+        args = [emulator, *_flag("--core", core)] if emulator else ["--default"]
+        return await self._cli("games", "use", path, *args)
 
     async def games_show(self, path: str) -> dict:
         return await self._cli("games", "show", path)

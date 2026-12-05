@@ -41,6 +41,8 @@ const PLATFORMS: Record<string, Platform> = {
   mastersystem: { name: "Master System", short: "SMS", maker: "Sega", kind: "console", year: 1986 },
   megadrive: { name: "Mega Drive", short: "MD", maker: "Sega", kind: "console", year: 1988 },
   genesis: { name: "Genesis", short: "GEN", maker: "Sega", kind: "console", year: 1988 },
+  segacd: { name: "Mega-CD", short: "MCD", maker: "Sega", kind: "console", year: 1991 },
+  sega32x: { name: "32X", maker: "Sega", kind: "console", year: 1994 },
   saturn: { name: "Saturn", maker: "Sega", kind: "console", year: 1994 },
   dreamcast: { name: "Dreamcast", short: "DC", maker: "Sega", kind: "console", year: 1998 },
   gamegear: { name: "Game Gear", short: "GG", maker: "Sega", kind: "handheld", year: 1990 },
