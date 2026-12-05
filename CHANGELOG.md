@@ -43,6 +43,8 @@ All notable changes to this project are documented here. The format follows
 
 - RetroArch's core: a platform, or a game, that RetroArch runs picks its core from the ones that run it, best
   first; one not installed is installed from there.
+- RetroArch's page: its general settings, then one core at a time, the installed ones first: an installed core
+  shows its own settings, its system files and its platforms; another, the way to install it.
 - Icons for the classic platforms RetroArch runs (NES to Dreamcast, Atari, PC Engine, Neo Geo Pocket, WonderSwan),
   and the names of the Mega-CD and the 32X.
 - Steam collections per platform: each platform with games gets a collection in Steam's library, named after it

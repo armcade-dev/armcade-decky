@@ -158,6 +158,8 @@ export const ui: Record<UiKey, string> = {
   "core.title": "Núcleo",
   "core.help": "Con qué emula RetroArch esta plataforma, el mejor primero",
   "core.installing": "Instalando {core}",
+  "core.missing": "{core} no está instalado",
+  "core.in_game": "Más opciones en partida: Start+Select → Menú rápido → Opciones",
   "game.this": "Este juego: {name}",
   "game.title": "Juego",
   "games.title": "Juegos",

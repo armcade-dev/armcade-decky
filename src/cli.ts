@@ -182,7 +182,8 @@ export const systemsUse = callable<
 >("systems_use");
 export const emulatorsUpdate = callable<[job: string, emulator: string], Envelope<unknown>>("emulators_update");
 export const emulatorsRemove = callable<[emulator: string], Envelope<unknown>>("emulators_remove");
-export const emulatorsFilesList = callable<[emulator: string], Envelope<{ files: SystemFile[] }>>(
+// core: a frontend's core, for the files it reads.
+export const emulatorsFilesList = callable<[emulator: string, core?: string], Envelope<{ files: SystemFile[] }>>(
   "emulators_files_list",
 );
 // A job: some files take minutes to install (RPCS3 runs to install its firmware).
@@ -199,21 +200,23 @@ export interface SettingSpec {
   default?: string;
   help: string;
   systems?: string[]; // held by each of these systems on its own: set with --system
+  cores?: string[]; // a frontend's core's own: set with --core
   value: string; // "" when unset: the emulator uses `default`; or when it holds one armcade has none for (`stored`)
   stored?: string; // set in the emulator's own menu to a value armcade has none for, as the emulator holds it
   from?: "game" | "emulator";
 }
 
+// A setting is found by emulator, system and core (a frontend's: its own settings).
 export const configSpecs = callable<
-  [emulator: string, game: string | null],
+  [emulator: string, game: string | null, core?: string | null],
   Envelope<{ emulator: string; settings: SettingSpec[] }>
 >("config_specs");
 export const configSet = callable<
-  [emulator: string, key: string, value: string, system: string | null, game: string | null],
+  [emulator: string, key: string, value: string, system: string | null, game: string | null, core?: string | null],
   Envelope<{ key: string; value: string }>
 >("config_set");
 export const configUnset = callable<
-  [emulator: string, key: string, system: string | null, game: string | null],
+  [emulator: string, key: string, system: string | null, game: string | null, core?: string | null],
   Envelope<{ key: string; value: string }>
 >("config_unset");
 export const gamesUse = callable<

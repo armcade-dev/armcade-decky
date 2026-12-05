@@ -157,6 +157,8 @@ export const ui = {
   "core.title": "Core",
   "core.help": "What RetroArch emulates this platform with, best first",
   "core.installing": "Installing {core}",
+  "core.missing": "{core} is not installed",
+  "core.in_game": "More options in game: Start+Select → Quick Menu → Options",
   "game.this": "This game: {name}",
   "game.title": "Game",
   "games.title": "Games",
