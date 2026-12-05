@@ -99,6 +99,7 @@ All notable changes to this project are documented here. The format follows
 - A system file an emulator lacks (a BIOS) is added from the platform's page, with "Add" on its warning, which
   only led to the emulator's page. There, an emulator lacking one no longer shows as fine, and its system files
   come right under its builds.
+- A game just added goes into its platform's collection: the first of a platform left its new collection empty.
 - Nintendo DS and Nintendo 3DS show their name and icon, and stand among Nintendo's platforms; the platforms
   Armcade learns next (Game Boy, Nintendo 64, Dreamcast…) will show their name at once.
 - Games added where they are (not copied) all show in Games at once: the last ones were missing until Armcade was

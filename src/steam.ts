@@ -251,6 +251,27 @@ export const canCollect = () => userCollections() !== undefined;
 // The apps Steam knows: AddOrRemoveApp throws on any other.
 const known = (appids: number[]) => appids.filter((appid) => window.appStore?.GetAppOverviewByAppID(appid));
 
+let waiting: { unregister?: () => void } | undefined;
+
+// Calls `then` once Steam knows every one of these apps: a shortcut just added takes a moment to be one, and a
+// collection cannot hold it before. Never when it knows them all already; a later call replaces the one waiting.
+export function whenKnown(appids: number[], then: () => void) {
+  waiting?.unregister?.();
+  waiting = undefined;
+  const register = (SteamClient.Apps as any).RegisterForAppOverviewChanges;
+  if (known(appids).length === appids.length || typeof register !== "function") return;
+  const registration: { unregister?: () => void } | undefined = register(() =>
+    // After Steam's own handlers of the change, which are what make the app known.
+    setTimeout(() => {
+      if (waiting !== registration || known(appids).length < appids.length) return;
+      registration?.unregister?.();
+      waiting = undefined;
+      then();
+    }),
+  );
+  waiting = registration;
+}
+
 // The apps a collection holds; undefined when there is no such collection (never made, or deleted in Steam).
 export function collectionApps(id: string): number[] | undefined {
   return userCollections()
