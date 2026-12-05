@@ -53,6 +53,28 @@ export function SubPage({ title, children }: { title: string; children: ReactNod
   );
 }
 
+// For a row a tap activates. Steam moves a row to the middle of the page as it takes the focus, and at once when
+// nothing on the page had it: under a finger the row is gone before the tap ends, which then activates nothing
+// (the first tap on a page did nothing but scroll it). Such a row stays where it is when it is in sight; with
+// something focused before, Steam's own scroll stays, as it starts after the tap.
+export const tappable = {
+  fnScrollIntoViewHandler: (row: { Element?: HTMLElement }, previous: unknown) => {
+    const element = row.Element;
+    if (previous || !element) return false;
+    return inSight(element);
+  },
+} as object;
+
+// Whether an element shows whole in the page that scrolls it.
+function inSight(element: HTMLElement): boolean {
+  let page = element.parentElement;
+  while (page && page.scrollHeight <= page.clientHeight) page = page.parentElement;
+  if (!page) return true;
+  const row = element.getBoundingClientRect();
+  const view = page.getBoundingClientRect();
+  return row.top >= view.top && row.bottom <= view.bottom;
+}
+
 export interface Actions {
   job?: PageJob;
   error?: CliError;

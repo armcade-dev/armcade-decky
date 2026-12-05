@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FaCheckSquare, FaEyeSlash, FaPlus, FaRegSquare } from "react-icons/fa";
 import * as cli from "./cli";
-import { Loading } from "./common";
+import { Loading, tappable } from "./common";
 import type { Emulator } from "./cli";
 import { namesOf } from "./emulators";
 import { Cover, PlatformIcon, ToneIcon } from "./icons";
@@ -124,7 +124,7 @@ export function GamesPage() {
     </DialogButton>
   );
   // An import goes on after its page is left: it is found again from here.
-  const banner = activity && <Field focusable label={activity} onActivate={add} />;
+  const banner = activity && <Field focusable label={activity} {...tappable} onActivate={add} />;
 
   if (library === undefined || "code" in library || library.games.length === 0) {
     return (
@@ -266,6 +266,7 @@ export function GamesPage() {
               key={appid}
               focusable
               label={<GameLabel lead={lead} name={name} notes={notes} />}
+              {...tappable}
               onActivate={() => toggle(appid)}
               onOptionsButton={selected.size > 0 ? actions : undefined}
               onOptionsActionDescription={t("games.actions")}
@@ -281,6 +282,7 @@ export function GamesPage() {
             key={appid}
             focusable
             label={<GameLabel lead={lead} name={name} notes={notes} onLongPress={(target) => menu(g, target)} />}
+            {...tappable}
             onActivate={() => Navigation.Navigate(gameRoute(appid))}
             onMenuButton={(e) => menu(g, e.currentTarget)}
             onMenuActionDescription={t("games.menu")}

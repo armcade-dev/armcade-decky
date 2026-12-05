@@ -16,7 +16,7 @@ import type { CSSProperties } from "react";
 import { FaGamepad } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Emulator, GameDetail, Root } from "./cli";
-import { Loading, SubPage } from "./common";
+import { Loading, SubPage, tappable } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { Cover, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t } from "./i18n";
@@ -270,6 +270,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
           focusable
           label={t("game.fix")}
           description={nameOf("system", game.system)}
+          {...tappable}
           onActivate={() => Navigation.Navigate(platformRoute(game.system))}
         />
       )}

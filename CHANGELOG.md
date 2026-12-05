@@ -106,3 +106,4 @@ All notable changes to this project are documented here. The format follows
 - Games added where they are (not copied) all show in Games at once: the last ones were missing until Armcade was
   reloaded.
 - A dropdown's menu is titled after its setting, not after the option chosen.
+- Touch: the first tap on a row of a page scrolled down opens it; it only moved the page, and a second was needed.

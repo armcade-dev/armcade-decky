@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Emulator, SystemChoice, SystemFile } from "./cli";
-import { ActionStatus, lines, Loading, SubPage, useActions } from "./common";
+import { ActionStatus, lines, Loading, SubPage, tappable, useActions } from "./common";
 import type { Actions } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { iconOf, namesOf, Program, programs } from "./emulators";
@@ -70,6 +70,7 @@ export function EmulatorsPage() {
                 ...pending.map((u) => t("emulators.update_available", { emulator: u.name, latest: u.latest })),
                 ...problems.map((x) => errorText(x, names)),
               ])}
+              {...tappable}
               onActivate={() => open(p)}
             >
               {problems.length > 0 ? (
@@ -251,7 +252,12 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
           );
         })}
         {folded.length > 0 && (
-          <Field focusable label={tn("emulators.more_builds", folded.length)} onActivate={() => setMore(!more)}>
+          <Field
+            focusable
+            label={tn("emulators.more_builds", folded.length)}
+            {...tappable}
+            onActivate={() => setMore(!more)}
+          >
             {more ? <FaChevronUp /> : <FaChevronDown />}
           </Field>
         )}
@@ -276,6 +282,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
               icon={<PlatformIcon system={system} />}
               label={nameOf("system", system)}
               description={runs ? t("platform.runs_with", { emulator: names[runs] ?? runs }) : t("system.no_emulator")}
+              {...tappable}
               onActivate={() => Navigation.Navigate(platformRoute(system))}
             />
           );

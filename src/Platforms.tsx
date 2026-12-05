@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { FaChevronRight, FaPlus } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Doctor, Emulator, SystemChoice, SystemFile } from "./cli";
-import { ActionStatus, lines, Loading, SubPage, useActions } from "./common";
+import { ActionStatus, lines, Loading, SubPage, tappable, useActions } from "./common";
 import { namesOf, programs } from "./emulators";
 import { SystemFileRow } from "./Emulators";
 import { EmulatorIcon, PlatformIcon, State, ToneIcon } from "./icons";
@@ -58,6 +58,7 @@ export function PlatformsPage() {
           `${tn("games.count", count)} · ${emulatorOf(system)}`,
           ...problems.map((p) => errorText(p, names)),
         ])}
+        {...tappable}
         onActivate={() => Navigation.Navigate(platformRoute(system))}
       >
         {problems.length === 0 ? (
@@ -107,6 +108,7 @@ export function PlatformsPage() {
               icon={<PlatformIcon system={system} />}
               label={nameOf("system", system)}
               description={emulatorOf(system)}
+              {...tappable}
               onActivate={() => Navigation.Navigate(platformRoute(system))}
             />
           ))}
@@ -256,6 +258,7 @@ export function PlatformPage({ system }: { system: string }) {
               focusable
               icon={<ToneIcon tone="warn" />}
               label={errorText(p, names)}
+              {...tappable}
               onActivate={openEmulator}
             >
               <FaChevronRight />
@@ -266,6 +269,7 @@ export function PlatformPage({ system }: { system: string }) {
             focusable
             label={t("platform.settings", { emulator: program.name })}
             description={t("platform.settings_help")}
+            {...tappable}
             onActivate={openEmulator}
           >
             <FaChevronRight />
@@ -282,6 +286,7 @@ export function PlatformPage({ system }: { system: string }) {
               focusable
               label={tn("games.count", games.length)}
               description={sizeText(size)}
+              {...tappable}
               onActivate={() => openGamesOf(system)}
             >
               <FaChevronRight />
