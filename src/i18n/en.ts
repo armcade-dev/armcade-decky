@@ -232,6 +232,7 @@ export const ui = {
   "games.select": "Select several",
   "games.open": "Open",
   "games.menu": "Options",
+  "game.in_armcade": "Armcade settings…",
   "games.selected": "Selected: {count}",
   "games.select_all": "Select all ({count})",
   "games.actions": "Actions",
