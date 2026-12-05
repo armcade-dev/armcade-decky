@@ -93,6 +93,7 @@ All notable changes to this project are documented here. The format follows
 
 - RetroAchievements: the sign-in help no longer names two emulators; the page lists the ones the CLI signs in.
 - Emulators: an install shows its progress under the emulator being installed, not after the last one.
+- Platform page: an install or update shows its progress under its button, not after the emulator's other rows.
 - Nintendo DS and Nintendo 3DS show their name and icon, and stand among Nintendo's platforms; the platforms
   Armcade learns next (Game Boy, Nintendo 64, Dreamcast…) will show their name at once.
 - Games added where they are (not copied) all show in Games at once: the last ones were missing until Armcade was
