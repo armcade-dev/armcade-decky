@@ -93,6 +93,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Settings changed in the emulator's own menu to a value the plugin does not offer show as "Custom (value)" instead
+  of as the default.
 - RetroAchievements: the sign-in help no longer names two emulators; the page lists the ones the CLI signs in.
 - RetroAchievements: the password is hidden as it is typed, in Steam's own password field, with its eye to see it.
 - Emulators: an install shows its progress under the emulator being installed, not after the last one.

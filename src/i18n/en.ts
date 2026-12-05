@@ -98,6 +98,7 @@ export const ui = {
   "settings.also": "Applies to {systems}",
   "settings.default": "Default ({value})",
   "settings.unset": "Emulator's own",
+  "settings.stored": "Custom ({value})",
   "settings.none": "None",
   "settings.clear": "Clear",
   "bios.title": "Console",

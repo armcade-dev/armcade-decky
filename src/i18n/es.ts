@@ -99,6 +99,7 @@ export const ui: Record<UiKey, string> = {
   "settings.also": "Se aplica a {systems}",
   "settings.default": "Predeterminado ({value})",
   "settings.unset": "El del emulador",
+  "settings.stored": "Personalizado ({value})",
   "settings.none": "Ninguna",
   "settings.clear": "Quitar",
   "bios.title": "Consola",

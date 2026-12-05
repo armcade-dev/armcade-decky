@@ -90,9 +90,12 @@ export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
             rgOptions={[
               { data: null, label: unsetLabel(spec, !!game) },
               ...(spec.options ?? []).map((o) => ({ data: o, label: optionLabel(spec.key, o) })),
+              ...(isOwn(spec, !!game) && spec.stored
+                ? [{ data: STORED, label: t("settings.stored", { value: spec.stored }) }]
+                : []),
             ]}
-            selectedOption={spec.value === "" || (game && spec.from !== "game") ? null : spec.value}
-            onChange={(o) => change(spec, o.data)}
+            selectedOption={!isOwn(spec, !!game) ? null : spec.stored ? STORED : spec.value || null}
+            onChange={(o) => o.data !== STORED && change(spec, o.data)}
           />
         ) : (
           <Field
@@ -113,10 +116,20 @@ export function EmulatorSettings({ emulator, system, emulators, game }: Props) {
   );
 }
 
+// The option of a value set in the emulator's own menu that armcade has none for: shown chosen, it sets nothing.
+const STORED = "\u0000stored";
+
+// Whether spec's value is the page's own: the emulator's, or on a game the game's.
+const isOwn = (spec: SettingSpec, game: boolean) =>
+  (spec.value !== "" || !!spec.stored) && (!game || spec.from === "game");
+
 // The first option of a setting's list, which unsets it: on a game, back to the emulator's value; on the emulator,
 // back to its default.
 function unsetLabel(spec: SettingSpec, game: boolean): string {
   if (game) {
+    if (spec.from !== "game" && spec.stored) {
+      return t("settings.emulator_value", { value: t("settings.stored", { value: spec.stored }) });
+    }
     const inherited = spec.from !== "game" ? spec.value || spec.default : undefined;
     return inherited
       ? t("settings.emulator_value", { value: optionLabel(spec.key, inherited) })
