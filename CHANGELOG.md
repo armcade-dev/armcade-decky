@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- French, German, Brazilian Portuguese, Russian, Simplified Chinese and Japanese, picked from Steam's language.
+
 ### Changed
 
 - Clearer texts in English and Spanish: they say what each option does, in Steam's own words (library, uninstall,

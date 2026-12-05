@@ -1,20 +1,22 @@
 import type { CliError, ErrorCode, Params } from "../cli";
 import * as en from "./en";
 import * as es from "./es";
+import * as fr from "./fr";
+import * as de from "./de";
+import * as pt from "./pt";
+import * as ru from "./ru";
+import * as zh from "./zh";
+import * as ja from "./ja";
 import type { UiKey } from "./en";
+import { type Language, pickLanguage } from "./language";
 import { platformName } from "../platforms";
 
-const languages = { en, es };
-type Language = keyof typeof languages;
+const languages: Record<Language, typeof es> = { en, es, fr, de, pt, ru, zh, ja };
 
 // Steam's UI language ("spanish", "latam", "english"…), as Decky's own translations read it.
 function steamLanguage(): string {
   const manager = (window as any).LocalizationManager;
   return manager?.m_rgLocalesToUse?.[0] ?? navigator.language ?? "english";
-}
-
-export function pickLanguage(steam: string): Language {
-  return /^(spanish|latam|es)/i.test(steam) ? "es" : "en";
 }
 
 let current: Language | undefined;
