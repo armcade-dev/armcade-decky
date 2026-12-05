@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Each release lists its zip's checksum in `SHA256SUMS`.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added
