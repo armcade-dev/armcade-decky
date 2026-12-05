@@ -77,7 +77,8 @@ export const ui: Record<UiKey, string> = {
   "import.remaining.one": "Cerca de {count} minuto restante",
   "import.remaining.other": "Cerca de {count} minutos restantes",
   "import.remaining_soon": "Menos de um minuto restante",
-  "import.extras_not_copied": "As atualizações e os DLCs de {title} não foram copiados",
+  "import.extras_not_copied":
+    "As atualizações e os DLCs de {title} continuam na pasta deles, definida nas configurações do Eden",
   "import.finish": "Concluir",
   "system.emulator": "Emulador",
   "system.not_installed": "Não instalado",
@@ -164,7 +165,6 @@ export const ui: Record<UiKey, string> = {
   "core.in_game": "Mais opções durante o jogo: Start+Select → Menu rápido → Opções",
   "game.this": "Este jogo: {name}",
   "game.title": "Jogo",
-  "games.title": "Jogos",
   "games.none": "Nenhum jogo ainda",
   "ra.help": "Inicie sessão uma vez para ganhar conquistas em todos os emuladores compatíveis.",
   "ra.user": "Nome de usuário",
@@ -273,7 +273,7 @@ export const names: Record<string, string> = {
   "setting.aspect_ratio": "Proporção da tela",
   "setting.widescreen": "Widescreen",
   "settinghelp.gpu_accuracy": "Baixa é a mais rápida. Alta corrige jogos com gráficos errados.",
-  "settinghelp.aspect_ratio": "A do jogo, 4:3 ou 16:9 fixos, ou esticada para preencher a tela",
+  "settinghelp.aspect_ratio": "A do próprio jogo, 4:3 ou 16:9, ou esticada para preencher a tela",
   "settinghelp.widescreen":
     "Exibe jogos 4:3 em 16:9, mostrando mais do cenário nas laterais. Alguns jogos apresentam falhas nas bordas.",
   "option.gpu_accuracy.low": "Baixa",
@@ -290,11 +290,11 @@ export const names: Record<string, string> = {
   "setting.precompile_shaders": "Compilar shaders antes de jogar",
   "setting.cpu_backend": "CPU",
   "settinghelp.updates.dir": "Pasta com as atualizações e os DLCs dos seus jogos. Eles são carregados sem instalar.",
-  "settinghelp.language": "Idioma do console e dos jogos que o seguem",
+  "settinghelp.language": "Idioma do console e dos jogos que o usam",
   "settinghelp.region": "Região do console",
   "settinghelp.render_scale":
     "Resolução interna, como múltiplo da do console. Mais alta fica mais nítida, mas roda mais devagar.",
-  "settinghelp.console_mode": "Como um Switch conectado à TV (mais resolução) ou no modo portátil",
+  "settinghelp.console_mode": "Jogue como em um Switch conectado à TV (mais resolução) ou no modo portátil",
   "settinghelp.async_shaders": "Prepara os shaders em segundo plano, com menos travadas durante o jogo",
   "settinghelp.precompile_shaders":
     "Prepara os shaders antes de o jogo começar. Demora mais para iniciar, mas trava menos.",
@@ -314,13 +314,38 @@ export const names: Record<string, string> = {
   "option.cpu_backend.dynarmic": "Recompilado (Dynarmic)",
   "file.prod_keys": "prod.keys",
   "file.title_keys": "title.keys",
-  "file.firmware": "firmware",
+  "file.firmware": "Firmware",
   "file.bios": "BIOS",
+  "setting.graphics_api": "Renderizador",
+  "option.graphics_api.vulkan": "Vulkan",
+  "option.graphics_api.opengl": "OpenGL",
+  "setting.screen_layout": "Layout das telas",
+  "option.screen_layout.default": "Empilhadas",
+  "option.screen_layout.single": "Tela única",
+  "option.screen_layout.large": "Tela grande",
+  "option.screen_layout.side": "Lado a lado",
+  "option.screen_layout.hybrid": "Híbrido",
+  "file.psx_bios": "BIOS do PlayStation",
+  "file.segacd_bios_us": "BIOS do Sega CD (EUA)",
+  "file.segacd_bios_eu": "BIOS do Sega CD (Europa)",
+  "file.segacd_bios_jp": "BIOS do Sega CD (Japão)",
+  "file.dc_bios": "BIOS do Dreamcast",
+  "settinghelp.graphics_api": "Com Vulkan, a tela inferior pode aparecer em um segundo monitor",
+  "settinghelp.screen_layout":
+    "Como as duas telas dividem o monitor. Com um segundo monitor, a tela inferior vai para ele.",
   "help.prod_keys": "O arquivo prod.keys extraído do seu Switch",
-  "help.firmware":
-    "No Switch, uma pasta com os arquivos NCA ou um zip com ela. No PS3, o arquivo PS3UPDAT.PUP da Sony.",
   "help.title_keys": "O arquivo title.keys, para jogos extraídos sem o ticket",
-  "help.bios": "A BIOS extraída do seu console (arquivo SCPH-*.bin)",
+  "help.eden.firmware": "Uma pasta com os arquivos NCA do firmware do Switch, ou um zip dela",
+  "help.rpcs3.firmware": "PS3UPDAT.PUP, a atualização de sistema do PS3 da Sony",
+  "help.armsx2.bios": "A BIOS de PS2 extraída do seu console (SCPH-*.bin, 4 MB)",
+  "help.duckstation.bios":
+    "A BIOS de PlayStation extraída do seu console (SCPH-*.bin, 512 KB). Adicione uma para cada região dos seus jogos.",
+  "help.psx_bios":
+    "A BIOS de PlayStation extraída do seu console (SCPH-*.bin, 512 KB). Para o PCSX-ReARMed, renomeie para scph5500.bin (Japão), scph5501.bin (EUA) ou scph5502.bin (Europa).",
+  "help.segacd_bios_us": "A BIOS do Sega CD americano (EUA), para jogos de Sega CD",
+  "help.segacd_bios_eu": "A BIOS do Mega-CD europeu (Europa), para jogos de Sega CD da Europa",
+  "help.segacd_bios_jp": "A BIOS do Mega-CD japonês (Japão), para jogos de Sega CD do Japão",
+  "help.dc_bios": "A BIOS do Dreamcast (dc_boot.bin, 2 MB). Mais jogos funcionam com ela.",
 };
 
 export const errors: Record<ErrorCode, string> = {
@@ -339,7 +364,8 @@ export const errors: Record<ErrorCode, string> = {
   emulator_missing: "{emulator} não está instalado",
   core_missing: "{emulator} precisa do núcleo {core}",
   emulator_unsupported: "Nenhum emulador roda jogos de {system} neste dispositivo",
-  arch_mismatch: "{emulator} foi compilado para {actual} e este dispositivo é {expected}",
+  arch_mismatch:
+    "{emulator} foi compilado para {actual} e este dispositivo é {expected}. Desinstale e instale de novo.",
   invalid_file: "{path} não é um {key} válido. Escolha outro arquivo.",
   version_invalid: "Nome de versão inválido: {version}",
   version_current: "{emulator} está usando a versão {version}. Mude para outra versão antes.",
