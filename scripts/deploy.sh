@@ -24,11 +24,11 @@ remote() {
     ssh -o ControlMaster=auto -o ControlPath="$control" -o ControlPersist=60 "$host" "$@"
 }
 
-(cd "$root/../armcade" && make build-arm64)
+(cd "$root/../armcade" && make build-aarch64)
 (cd "$root" && pnpm build)
 
 mkdir -p "$stage/bin" "$stage/dist" "$stage/py_modules"
-cp "$root/../armcade/dist/armcade-linux-arm64" "$stage/bin/"
+cp "$root/../armcade/dist/armcade-linux-aarch64" "$stage/bin/"
 cp "$root/dist/index.js" "$stage/dist/"
 cp "$root/py_modules/"*.py "$stage/py_modules/"
 cp "$root/main.py" "$root/plugin.json" "$root/package.json" "$root/LICENSE" "$root/README.md" "$stage/"
