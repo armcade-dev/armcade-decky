@@ -260,13 +260,15 @@ class ReceiverTest(unittest.TestCase):
 
 
 class PageTest(unittest.TestCase):
-    def test_the_page_speaks_to_the_server_routes_in_both_languages(self):
+    def test_the_page_speaks_to_the_server_routes_in_every_language(self):
         import receive_page
 
         page = receive_page.PAGE.decode()
-        for needed in ['"pair"', '"pair/wait"', '"token"', '"info"', '"upload/"', '"done/"', "webkitGetAsEntry", "webkitdirectory", 'lang.startsWith("es")',
+        for needed in ['"pair"', '"pair/wait"', '"token"', '"info"', '"upload/"', '"done/"', "webkitGetAsEntry", "webkitdirectory",
                        "Drop games here", "Suelta aquí los juegos"]:
             self.assertIn(needed, page)
+        for language in ["en", "es", "fr", "de", "pt", "ru", "zh", "ja"]:
+            self.assertIn(f"\n  {language}: {{\n", page)
 
 
 class ReceiveGamesTest(unittest.TestCase):

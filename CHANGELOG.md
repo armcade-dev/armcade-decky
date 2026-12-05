@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - French, German, Brazilian Portuguese, Russian, Simplified Chinese and Japanese, picked from Steam's language.
+- The page that receives games over Wi-Fi speaks the browser's language.
 
 ### Changed
 
