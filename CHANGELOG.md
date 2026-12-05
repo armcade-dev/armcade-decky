@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
 - The page that receives games over Wi-Fi speaks the browser's language.
 - Every setting and system file has its name and help in each language, the 3DS screen settings and RetroArch's
   BIOS files included; a system file two emulators share a name for (firmware, BIOS) gets the help for the right one.
+- Releases: a zip for Decky's "Install plugin from zip", with the CLI for aarch64 and x86_64.
 
 ### Changed
 

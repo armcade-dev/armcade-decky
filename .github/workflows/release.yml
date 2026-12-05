@@ -1,0 +1,65 @@
+name: Release
+
+# An annotated tag vX.Y.Z on main publishes a GitHub release with the plugin's zip, ready for Decky's "Install from
+# zip", and the tag's CHANGELOG.md section as notes. The zip bundles the pinned armcade release for each architecture.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+env:
+  # The armcade release the plugin ships; its `api` must be the plugin's API_VERSION (src/cli.ts).
+  ARMCADE_CLI: v0.2.0
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Tag is on main and matches package.json
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          jq -e --arg v "${TAG#v}" '.version == $v' package.json
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Bundled CLI, checked against its SHA256SUMS and the plugin's API version
+        run: |
+          gh release download "$ARMCADE_CLI" -R armcade-dev/armcade -D bin -p 'armcade-linux-*' -p SHA256SUMS
+          (cd bin && sha256sum -c SHA256SUMS && rm SHA256SUMS)
+          chmod +x bin/armcade-linux-*
+          api=$(sed -nE 's/^export const API_VERSION = ([0-9]+);/\1/p' src/cli.ts)
+          bin/armcade-linux-x86_64 version --json | jq -e --argjson api "$api" '.data.api == $api'
+      - name: Notes from CHANGELOG.md
+        run: |
+          awk -v v="${TAG#v}" '/^## \[/ { p = index($0, "## [" v "]") == 1; next } p' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section for ${TAG#v}"; exit 1; }
+      - name: Plugin zip
+        run: |
+          mkdir -p out/armcade/dist out/armcade/py_modules out/armcade/bin
+          cp dist/index.js out/armcade/dist/
+          cp py_modules/*.py out/armcade/py_modules/
+          cp bin/armcade-linux-* out/armcade/bin/
+          cp main.py plugin.json package.json LICENSE LICENSE.decky-plugin-template README.md out/armcade/
+          (cd out && zip -r "../armcade-decky-$TAG.zip" armcade)
+      - name: Publish
+        run: gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md "armcade-decky-$TAG.zip"
