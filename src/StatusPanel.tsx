@@ -2,6 +2,7 @@ import { ButtonItem, Field, PanelSection, PanelSectionRow, Router } from "@decky
 import { useEffect, useState } from "react";
 import { ToneIcon } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
+import { tappable } from "./common";
 import * as cli from "./cli";
 import { useLibrary } from "./library";
 import { emulatorRoute, gameRoute, open, openImport, platformRoute, PLATFORMS } from "./navigation";
@@ -69,6 +70,7 @@ export function StatusPanel() {
             icon={line !== undefined && <ToneIcon tone={ready ? "ok" : "warn"} />}
             label={line}
             description={games && tn("games.count", games.length)}
+            {...tappable}
             onActivate={() => open(fix)}
           />
         </PanelSectionRow>
