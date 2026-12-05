@@ -264,6 +264,7 @@ export function PlatformPage({ system }: { system: string }) {
                 key={f.key}
                 file={f}
                 emulator={current.id}
+                adapter={current.adapter}
                 actions={actions}
                 icon={<ToneIcon tone="warn" />}
               />

@@ -6,7 +6,14 @@ library of SteamOS-like ARM handhelds.
 The plugin is the UI. All the work (scanning games, emulators, configs, launching) is done by the `armcade` CLI,
 which the plugin bundles and calls.
 
-> **Status: early design.** Nothing to install yet.
+## Install
+
+Download `armcade-decky-vX.Y.Z.zip` from the [latest release](https://github.com/armcade-dev/armcade-decky/releases)
+and, in Decky's settings, turn on developer mode and use "Install plugin from zip". The zip carries the CLI for
+aarch64 and x86_64.
+
+The UI follows Steam's language: English, Spanish, French, German, Brazilian Portuguese, Russian, Simplified Chinese
+and Japanese; any other shows English.
 
 Based on [decky-plugin-template](https://github.com/SteamDeckHomebrew/decky-plugin-template) (`90d0780`).
 
@@ -26,6 +33,21 @@ CI runs the same checks and the build on every pushed branch.
 
 `push` asks for the device's password (or takes `ODIN_PASSWORD`) and never stores it. On load, the backend copies
 the bundled `bin/armcade-linux-<arch>` to `~/.local/share/armcade/bin/armcade`, the path every shortcut runs.
+
+## Translations
+
+Each language is one file in [`src/i18n/`](src/i18n), with the same keys as `en.ts` (the type-check enforces it for
+`ui` and `errors`). [`language.ts`](src/i18n/language.ts) maps Steam's language names to them. The CLI sends codes and
+ids, never text: its errors, settings, options and system files are translated here by code or id, and an id missing
+from `names` falls back to English, then to what the CLI sent. Help for a system file is looked up by program first
+(`help.rpcs3.firmware`), as two programs may share a key. The receive page (`py_modules/receive_page.py`) carries its
+own few strings per language.
+
+## Release
+
+Bump `version` in `package.json`, turn `## [Unreleased]` in `CHANGELOG.md` into the version and date, merge to `main`
+and push an annotated tag `vX.Y.Z`. [`release.yml`](.github/workflows/release.yml) runs the checks, bundles the
+armcade release pinned in its `ARMCADE_CLI` (checked against its SHA256SUMS and `API_VERSION`) and publishes the zip.
 
 ## License
 

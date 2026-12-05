@@ -55,9 +55,10 @@ export function nameOf(kind: "system" | "file", id: string): string {
   return lang().names[key] ?? en.names[key] ?? id;
 }
 
-// What to give a system file, in the user's language; the CLI's English help otherwise.
-export function fileHelp(key: string, help: string): string {
-  return lang().names[`help.${key}`] ?? help;
+// What to give a system file, in the user's language, by program first: a key two programs share ("firmware",
+// "bios") names a different file in each. The CLI's English help when there is none.
+export function fileHelp(adapter: string, key: string, help: string): string {
+  return named(`help.${adapter}.${key}`) ?? named(`help.${key}`) ?? help;
 }
 
 function named(key: string): string | undefined {
@@ -69,7 +70,7 @@ export function settingLabel(key: string): string {
 }
 
 export function settingHelp(key: string, help: string): string {
-  return lang().names[`settinghelp.${key}`] ?? help;
+  return named(`settinghelp.${key}`) ?? help;
 }
 
 // A setting's value as the user reads it: languages by name, scales as multiples, the rest translated by key and

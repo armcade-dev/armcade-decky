@@ -284,6 +284,6 @@ Shown in the design only once the CLI has them (principle 7).
 For the design artifact (Claude Design):
 
 - Steam game mode at 16:9, Steam's dark look, `@decky/ui` components.
-- Every screen above, Spanish text, controller footer legends.
+- Every screen above, English text, controller footer legends.
 - States per screen: empty (first run), with problems, loading, job in progress, error.
 - Real data from the Odin: four systems ready, Eden nightly for Switch, Dolphin, ARMSX2, real game titles.

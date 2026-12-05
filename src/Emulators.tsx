@@ -282,7 +282,13 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
             <DialogControlsSection>
               <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>
               {state.files.map((file) => (
-                <SystemFileRow key={file.key} file={file} emulator={program.builds[0].id} actions={actions} />
+                <SystemFileRow
+                  key={file.key}
+                  file={file}
+                  emulator={program.builds[0].id}
+                  adapter={program.adapter}
+                  actions={actions}
+                />
               ))}
             </DialogControlsSection>
           )}
@@ -379,7 +385,13 @@ function CoreSection({ frontend, installed, systems, emulators, actions }: CoreS
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>
           {files.map((file) => (
-            <SystemFileRow key={file.key} file={file} emulator={frontend.id} actions={actions} />
+            <SystemFileRow
+              key={file.key}
+              file={file}
+              emulator={frontend.id}
+              adapter={frontend.adapter}
+              actions={actions}
+            />
           ))}
         </DialogControlsSection>
       )}
@@ -397,8 +409,14 @@ function CoreSection({ frontend, installed, systems, emulators, actions }: CoreS
 
 // One system file of an emulator: whether it has it, and the buttons that add it from a file or a folder. `icon`
 // marks it where it is shown as something to fix.
-export function SystemFileRow(props: { file: SystemFile; emulator: string; actions: Actions; icon?: ReactNode }) {
-  const { file, emulator, actions, icon } = props;
+export function SystemFileRow(props: {
+  file: SystemFile;
+  emulator: string;
+  adapter: string;
+  actions: Actions;
+  icon?: ReactNode;
+}) {
+  const { file, emulator, adapter, actions, icon } = props;
   const accepts = file.accepts ?? ["file"];
   const name = nameOf("file", file.key);
   const add = async (folder: boolean) => {
@@ -418,7 +436,7 @@ export function SystemFileRow(props: { file: SystemFile; emulator: string; actio
       label={file.required ? name : t("system.optional", { name })}
       description={lines([
         file.path ? t("system.file_present") : t("system.file_missing"),
-        fileHelp(file.key, file.help),
+        fileHelp(adapter, file.key, file.help),
       ])}
     >
       <Focusable style={{ display: "flex", gap: "8px" }}>
