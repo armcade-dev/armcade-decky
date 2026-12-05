@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05
+
 ### Added
 
 - French, German, Brazilian Portuguese, Russian, Simplified Chinese and Japanese, picked from Steam's language.
@@ -13,44 +15,6 @@ All notable changes to this project are documented here. The format follows
 - Every setting and system file has its name and help in each language, the 3DS screen settings and RetroArch's
   BIOS files included; a system file two emulators share a name for (firmware, BIOS) gets the help for the right one.
 - Releases: a zip for Decky's "Install plugin from zip", with the CLI for aarch64 and x86_64.
-
-### Changed
-
-- Clearer texts in English and Spanish: they say what each option does, in Steam's own words (library, uninstall,
-  SD card, USB drive), and every error says what to do next.
-- A game's page offers "Play" only when nothing stops the game: what it lacks and Armcade installs (its emulator,
-  RetroArch's core) is installed from there, anything else is fixed from its platform's page.
-- Add games: the review says what will happen in plain words ("4.2 GB will be copied to SANDISK", "Do not copy:
-  leave them where they are"), with the places to keep the games first and the size of what is ticked.
-- Add games: copying, adding and installing what the games need show in a window of their own, with a bar for
-  the whole of it, how much is copied and about how long is left. "Hide" lets it go on behind.
-- Add games: copying several games shows one progress for all of them, by their size, not one bar per game.
-- Add games: the picker's button says what it does, "Add all" for a folder and "Add 3 games" for the ticked ones.
-- Add games is a section of its own, the first of the sidebar, and comes right under the status in the quick
-  access panel; with no games yet, Platforms offers it too.
-- Add games: one way in for games on the device or a disk, "Choose games"; the games copied by hand into a ROMs
-  folder are offered on the same page when there are some, with no scan to ask for. The review asks where to keep
-  them: where they are, internal storage or a card. Games on a USB disk are copied by default, to the disk with
-  most room; kept where they are, the page says they play only while that disk is connected. X adds the ticked
-  games from any row.
-- Sizes read as Steam writes them: GB and MB.
-- Quick access panel: the status says where the problems are ("1 problem on PlayStation 3") and opens that
-  platform; a platform without games no longer counts. Counts read as "4 games".
-- Platforms: the ones without games are listed too, in a last section, with no state. A platform's page shows the
-  emulator that runs it, a dropdown to change it, and only what it needs (install, update, a problem to fix); its
-  games come with their size.
-- Storage: every disk reads the same ("130 GB free of 442 GB") under a bar that tells Armcade's games from the
-  rest, with how many games it holds and what they take; the page follows disks that come and go by itself, so
-  "Check again" is gone.
-- About: Armcade's mark, and the versions of Armcade Decky and Armcade CLI by those names.
-- Game page: moving a game is a button naming the other disk ("Move to SANDISK"); with several disks, a list that
-  says "Choose a disk" in place of an empty box.
-- Game page: "Change artwork" opens a picker: search by name, the games found with the game's platform first, and
-  every cover, header, background and logo of the one picked, to choose each or apply the best of all.
-- An emulator's page shows the builds that are installed, or its main one to install; the rest unfold.
-
-### Added
-
 - "Armcade settings…" in Steam's menu of an Armcade game (its page's options button, or the game in the
   library) opens the game's page in Armcade.
 - RetroArch's core: a platform, or a game, that RetroArch runs picks its core from the ones that run it, best
@@ -110,6 +74,41 @@ All notable changes to this project are documented here. The format follows
 - Icons and states on rows: the console (RetroArch's XMB monochrome icons), the emulator (its own icon, read from
   what is installed), ready, to fix, update available.
 - English and Spanish, following Steam's language.
+
+### Changed
+
+- Clearer texts in English and Spanish: they say what each option does, in Steam's own words (library, uninstall,
+  SD card, USB drive), and every error says what to do next.
+- A game's page offers "Play" only when nothing stops the game: what it lacks and Armcade installs (its emulator,
+  RetroArch's core) is installed from there, anything else is fixed from its platform's page.
+- Add games: the review says what will happen in plain words ("4.2 GB will be copied to SANDISK", "Do not copy:
+  leave them where they are"), with the places to keep the games first and the size of what is ticked.
+- Add games: copying, adding and installing what the games need show in a window of their own, with a bar for
+  the whole of it, how much is copied and about how long is left. "Hide" lets it go on behind.
+- Add games: copying several games shows one progress for all of them, by their size, not one bar per game.
+- Add games: the picker's button says what it does, "Add all" for a folder and "Add 3 games" for the ticked ones.
+- Add games is a section of its own, the first of the sidebar, and comes right under the status in the quick
+  access panel; with no games yet, Platforms offers it too.
+- Add games: one way in for games on the device or a disk, "Choose games"; the games copied by hand into a ROMs
+  folder are offered on the same page when there are some, with no scan to ask for. The review asks where to keep
+  them: where they are, internal storage or a card. Games on a USB disk are copied by default, to the disk with
+  most room; kept where they are, the page says they play only while that disk is connected. X adds the ticked
+  games from any row.
+- Sizes read as Steam writes them: GB and MB.
+- Quick access panel: the status says where the problems are ("1 problem on PlayStation 3") and opens that
+  platform; a platform without games no longer counts. Counts read as "4 games".
+- Platforms: the ones without games are listed too, in a last section, with no state. A platform's page shows the
+  emulator that runs it, a dropdown to change it, and only what it needs (install, update, a problem to fix); its
+  games come with their size.
+- Storage: every disk reads the same ("130 GB free of 442 GB") under a bar that tells Armcade's games from the
+  rest, with how many games it holds and what they take; the page follows disks that come and go by itself, so
+  "Check again" is gone.
+- About: Armcade's mark, and the versions of Armcade Decky and Armcade CLI by those names.
+- Game page: moving a game is a button naming the other disk ("Move to SANDISK"); with several disks, a list that
+  says "Choose a disk" in place of an empty box.
+- Game page: "Change artwork" opens a picker: search by name, the games found with the game's platform first, and
+  every cover, header, background and logo of the one picked, to choose each or apply the best of all.
+- An emulator's page shows the builds that are installed, or its main one to install; the rest unfold.
 
 ### Fixed
 

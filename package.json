@@ -1,6 +1,6 @@
 {
   "name": "armcade-decky",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Decky plugin for Armcade: retro games in the Steam library of SteamOS-like ARM handhelds",
   "type": "module",
   "scripts": {
