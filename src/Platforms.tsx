@@ -11,9 +11,10 @@ import {
 import { useEffect, useState } from "react";
 import { FaChevronRight, FaPlus } from "react-icons/fa";
 import * as cli from "./cli";
-import type { CliError, Doctor, Emulator, SystemChoice } from "./cli";
+import type { CliError, Doctor, Emulator, SystemChoice, SystemFile } from "./cli";
 import { ActionStatus, lines, Loading, SubPage, useActions } from "./common";
 import { namesOf, programs } from "./emulators";
+import { SystemFileRow } from "./Emulators";
 import { EmulatorIcon, PlatformIcon, State, ToneIcon } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { platformCounts } from "./filter";
@@ -118,6 +119,7 @@ export function PlatformsPage() {
 interface State {
   choice: SystemChoice;
   emulators: Emulator[];
+  files: SystemFile[]; // of the emulator that runs the platform's games
   updates: Update[];
 }
 
@@ -127,7 +129,9 @@ async function load(system: string): Promise<State | CliError> {
   const list = await cli.emulatorsList();
   if (!list.ok) return list.error;
   const choice = systems.data.systems.find((s) => s.system === system) ?? { system, choice: "default" as const };
-  return { choice, emulators: list.data.emulators, updates: await emulatorUpdates() };
+  const files = choice.emulator ? await cli.emulatorsFilesList(choice.emulator) : undefined;
+  if (files && !files.ok) return files.error;
+  return { choice, emulators: list.data.emulators, files: files?.data.files ?? [], updates: await emulatorUpdates() };
 }
 
 // One platform: the emulator that runs its games, changed here, with what it needs (an install, an update, system
@@ -228,11 +232,24 @@ export function PlatformPage({ system }: { system: string }) {
             </DialogButton>
           </Field>
         )}
-        {/* Under the button that starts it: after the rows below, it is out of sight. */}
+        {/* A system file it lacks is added here, where it is asked for. */}
+        {current?.installed &&
+          state.files
+            .filter((f) => f.required && !f.path)
+            .map((f) => (
+              <SystemFileRow
+                key={f.key}
+                file={f}
+                emulator={current.id}
+                actions={actions}
+                icon={<ToneIcon tone="warn" />}
+              />
+            ))}
+        {/* Under the buttons that start it: after the rows below, it is out of sight. */}
         <ActionStatus actions={actions} names={names} />
-        {/* What else stops it (system files, mostly) is fixed on the emulator's page. */}
+        {/* What else stops it is fixed on the emulator's page. */}
         {current?.problems
-          .filter((p) => p.code !== "emulator_missing")
+          .filter((p) => p.code !== "emulator_missing" && p.code !== "system_files_missing")
           .map((p) => (
             <Field
               key={p.code}
