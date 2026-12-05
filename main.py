@@ -103,15 +103,18 @@ class Plugin:
         """Stops a job, running or waiting its turn: it answers `cancelled`. False when it is neither."""
         return self.jobs.cancel(job)
 
-    async def emulators_install(self, job: str, emulator: str) -> dict:
-        return await self._cli("emulators", "install", emulator, job=job)
+    async def emulators_install(self, job: str, emulator: str, cores: list[str] | None = None) -> dict:
+        """cores: a frontend's cores to install too (RetroArch's)."""
+        flags = [f"--core={c}" for c in cores or []]
+        return await self._cli("emulators", "install", emulator, *flags, job=job)
 
     async def systems_list(self) -> dict:
         return await self._cli("systems", "list")
 
-    async def systems_use(self, system: str, emulator: str | None) -> dict:
-        """emulator None: back to the catalog's default."""
-        return await self._cli("systems", "use", system, *([emulator] if emulator else ["--default"]))
+    async def systems_use(self, system: str, emulator: str | None, core: str | None = None) -> dict:
+        """emulator None: back to the catalog's default; core: a frontend's, None for its first recommended."""
+        args = [emulator, *_flag("--core", core)] if emulator else ["--default"]
+        return await self._cli("systems", "use", system, *args)
 
     async def emulators_update(self, job: str, emulator: str) -> dict:
         return await self._cli("emulators", "update", emulator, job=job)
@@ -140,9 +143,10 @@ class Plugin:
         args = ["config", "unset", key, "--emulator", emulator, *_flag("--system", system), *_flag("--game", game)]
         return await self._cli(*args)
 
-    async def games_use(self, path: str, emulator: str | None) -> dict:
-        """emulator None: back to the system's."""
-        return await self._cli("games", "use", path, *([emulator] if emulator else ["--default"]))
+    async def games_use(self, path: str, emulator: str | None, core: str | None = None) -> dict:
+        """emulator None: back to the system's; core: a frontend's, None for the system's."""
+        args = [emulator, *_flag("--core", core)] if emulator else ["--default"]
+        return await self._cli("games", "use", path, *args)
 
     async def games_show(self, path: str) -> dict:
         return await self._cli("games", "show", path)

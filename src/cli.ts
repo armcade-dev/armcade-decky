@@ -14,6 +14,7 @@ export type ErrorCode =
   | "disc_key_missing"
   | "not_a_game"
   | "emulator_missing"
+  | "core_missing"
   | "emulator_unsupported"
   | "arch_mismatch"
   | "invalid_file"
@@ -66,6 +67,8 @@ export interface SystemStatus {
   system: string;
   emulator?: string;
   choice: string;
+  core?: string;
+  core_choice?: string;
   problems: CliError[];
 }
 
@@ -82,7 +85,16 @@ export interface Emulator {
   systems: string[];
   installed: boolean;
   current?: { version: string; installed_at: string; icon?: string }; // icon: a file its AppImage carries
+  cores?: CoreStatus[]; // a frontend's (RetroArch): it runs games with one of them
   problems: CliError[];
+}
+
+// A core a frontend offers: one it recommends, for these systems and best first, or another one installed.
+export interface CoreStatus {
+  id: string;
+  name: string;
+  systems?: string[];
+  installed?: string; // its installed build
 }
 
 export const version = callable<[], Envelope<Version>>("version");
@@ -141,12 +153,18 @@ export const gamesHere = callable<[dir: string], Envelope<{ games: Candidate[] }
 export const gamesRemove = callable<[path: string], Envelope<{ path: string }>>("games_remove");
 // Stops a running job, which then answers `cancelled`.
 export const jobCancel = callable<[job: string], boolean>("job_cancel");
-export const emulatorsInstall = callable<[job: string, emulator: string], Envelope<Installed>>("emulators_install");
+// cores: a frontend's to install too.
+export const emulatorsInstall = callable<[job: string, emulator: string, cores?: string[]], Envelope<Installed>>(
+  "emulators_install",
+);
 
+// What runs a system's or a game's games: the emulator and, for a frontend (RetroArch), its core.
 export interface SystemChoice {
   system: string;
   emulator?: string;
   choice: "game" | "system" | "default";
+  core?: string; // only for a frontend
+  core_choice?: "game" | "system" | "default";
 }
 
 export interface SystemFile {
@@ -158,7 +176,10 @@ export interface SystemFile {
 }
 
 export const systemsList = callable<[], Envelope<{ systems: SystemChoice[] }>>("systems_list");
-export const systemsUse = callable<[system: string, emulator: string | null], Envelope<SystemChoice>>("systems_use");
+export const systemsUse = callable<
+  [system: string, emulator: string | null, core?: string | null],
+  Envelope<SystemChoice>
+>("systems_use");
 export const emulatorsUpdate = callable<[job: string, emulator: string], Envelope<unknown>>("emulators_update");
 export const emulatorsRemove = callable<[emulator: string], Envelope<unknown>>("emulators_remove");
 export const emulatorsFilesList = callable<[emulator: string], Envelope<{ files: SystemFile[] }>>(
@@ -195,13 +216,18 @@ export const configUnset = callable<
   [emulator: string, key: string, system: string | null, game: string | null],
   Envelope<{ key: string; value: string }>
 >("config_unset");
-export const gamesUse = callable<[path: string, emulator: string | null], Envelope<{ emulator: string }>>("games_use");
+export const gamesUse = callable<
+  [path: string, emulator: string | null, core?: string | null],
+  Envelope<{ emulator: string }>
+>("games_use");
 
 // A game as `games show` gives it: also what runs it on this device, and what stops it.
 export interface GameDetail extends Game {
   emulator?: string;
   problems: CliError[];
   emulator_choice: "game" | "system" | "default";
+  core?: string; // only for a frontend
+  core_choice?: "game" | "system" | "default";
   settings: { key: string; value: string; from: "game" | "emulator" }[];
 }
 

@@ -83,11 +83,16 @@ const library = async () => libraryRoots(await cli.roots(), await cli.volumes())
 // them again; forgotten when the plugin reloads.
 const rejected = new Set<string>();
 
-function emulatorsMissing(games: GameDetail[]): string[] {
-  const ids = games.flatMap((g) =>
-    g.problems.filter((p) => p.code === "emulator_missing").map((p) => String(p.params?.emulator)),
-  );
-  return [...new Set(ids)];
+// What the games lack and armcade installs: each emulator missing, or a frontend whose core is, with those cores.
+function toInstall(games: GameDetail[]): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const g of games) {
+    const missing = g.problems.some((p) => p.code === "emulator_missing");
+    const cores = g.problems.filter((p) => p.code === "core_missing").map((p) => String(p.params?.core));
+    if (!g.emulator || (!missing && cores.length === 0)) continue;
+    out.set(g.emulator, [...new Set([...(out.get(g.emulator) ?? []), ...cores])]);
+  }
+  return out;
 }
 
 // What an import is doing right now, for the Games page to show while it goes on; undefined when it does nothing.
@@ -257,12 +262,13 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     // Artwork takes seconds per game: it goes on in the background, past this page.
     queueArtwork(added);
     forgetLibrary();
-    const pending = [...failures, ...here.flatMap((g) => g.problems).filter((p) => p.code !== "emulator_missing")];
-    for (const emulator of emulatorsMissing(here)) {
+    const installed = (p: CliError) => p.code === "emulator_missing" || p.code === "core_missing";
+    const pending = [...failures, ...here.flatMap((g) => g.problems).filter((p) => !installed(p))];
+    for (const [emulator, cores] of toInstall(here)) {
       const installing = { kind: "installing" as const, emulator, started: Date.now() };
       setStep({ ...installing, progress: 0 });
       const result = await withProgress(
-        (job) => cli.emulatorsInstall(job, emulator),
+        (job) => cli.emulatorsInstall(job, emulator, cores),
         (progress) => setStep({ ...installing, progress }),
       );
       if (!result.ok) pending.push(result.error);
