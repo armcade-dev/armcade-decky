@@ -178,7 +178,8 @@ export interface SettingSpec {
   default?: string;
   help: string;
   systems?: string[]; // held by each of these systems on its own: set with --system
-  value: string; // "" when unset: the emulator uses `default`
+  value: string; // "" when unset: the emulator uses `default`; or when it holds one armcade has none for (`stored`)
+  stored?: string; // set in the emulator's own menu to a value armcade has none for, as the emulator holds it
   from?: "game" | "emulator";
 }
 
