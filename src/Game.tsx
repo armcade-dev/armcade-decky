@@ -149,8 +149,21 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
     setExtrasStay(!result.error && result.extrasStay);
     if (!result.error) refresh(result.path); // the game is at its new path, which Steam's details may not show yet
   }, [result]);
-  // While its files are being moved or deleted the game is not played, removed or deleted again.
-  const busy = moving !== undefined || erasing;
+  // What it lacks to run and armcade installs (its emulator, a frontend's core) is installed from here, in one go.
+  const actions = useActions("game", () => refresh());
+  const installable = readable && game.problems.some((p) => p.code === "emulator_missing" || p.code === "core_missing");
+  const install = () => {
+    if (!readable || !game.emulator) return;
+    const emulator = game.emulator;
+    const coreOnly = !game.problems.some((p) => p.code === "emulator_missing");
+    const text = coreOnly
+      ? t("core.installing", { core: game.core ?? "" })
+      : t("import.installing", { emulator: names[emulator] ?? emulator });
+    actions.runJob(text, (j) => cli.emulatorsInstall(j, emulator, game.core ? [game.core] : undefined));
+  };
+  // While its files are being moved or deleted, or what it needs installed, the game is not played, removed or
+  // deleted again.
+  const busy = moving !== undefined || erasing || actions.busy;
   const rootName = (r: Root) => r.name || t("import.internal");
   const here = rootOf(shortcut.path, roots);
   const elsewhere = roots.filter((r) => r !== here);
@@ -258,16 +271,30 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
             )}
           </div>
           <Focusable flow-children="horizontal" style={{ display: "flex", gap: "8px", marginTop: "auto" }}>
-            <DialogButton disabled={busy} onClick={() => launch(shortcut.appid)}>
-              {t("game.play")}
-            </DialogButton>
+            {/* Not played while something stops it: what it needs comes first. */}
+            {problems.length === 0 && (
+              <DialogButton disabled={busy} onClick={() => launch(shortcut.appid)}>
+                {t("game.play")}
+              </DialogButton>
+            )}
+            {installable && (
+              <DialogButton disabled={busy} onClick={install}>
+                {t("system.install")}
+              </DialogButton>
+            )}
+            {readable && problems.length > 0 && !installable && (
+              <DialogButton onClick={() => Navigation.Navigate(platformRoute(game.system))}>
+                {t("game.fix_button")}
+              </DialogButton>
+            )}
             <DialogButton onClick={() => Navigation.Navigate(artworkRoute(shortcut.appid))}>
               {t("game.artwork")}
             </DialogButton>
           </Focusable>
         </div>
       </div>
-      {readable && problems.length > 0 && (
+      <ActionStatus actions={actions} names={names} />
+      {readable && problems.length > 0 && installable && (
         <Field
           focusable
           label={t("game.fix")}
@@ -391,7 +418,7 @@ interface ChoiceProps {
 // Advanced: this game on another emulator than its system's (e.g. one game on the GCC build), and with another core
 // than its platform's when a frontend (RetroArch) runs it.
 function EmulatorChoice({ game, emulators, setError, refresh }: ChoiceProps) {
-  const actions = useActions("game", refresh);
+  const actions = useActions("game-core", refresh);
   const choices = emulators.filter((e) => e.systems.includes(game.system));
   if (choices.length < 2 && !emulatorOf(game, emulators)?.cores) return null;
   const use = async (emulator: string | null, core?: string) => {

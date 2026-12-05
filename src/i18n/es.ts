@@ -124,6 +124,7 @@ export const ui: Record<UiKey, string> = {
   "game.delete_help": "Libera {size}; el juego sale de tu biblioteca",
   "game.remove_help": "Se quita de Steam; sus archivos se quedan donde están",
   "game.play": "Jugar",
+  "game.fix_button": "Resolver",
   "game.artwork": "Cambiar carátula",
   "artwork.title": "Carátulas de {name}",
   "artwork.search": "Nombre del juego",

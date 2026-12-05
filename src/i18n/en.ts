@@ -123,6 +123,7 @@ export const ui = {
   "game.delete_help": "Frees {size}; the game leaves your library",
   "game.remove_help": "Its Steam entry goes; its files stay where they are",
   "game.play": "Play",
+  "game.fix_button": "Fix",
   "game.artwork": "Change artwork",
   "artwork.title": "Artwork for {name}",
   "artwork.search": "Game name",
