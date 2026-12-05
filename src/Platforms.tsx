@@ -228,6 +228,8 @@ export function PlatformPage({ system }: { system: string }) {
             </DialogButton>
           </Field>
         )}
+        {/* Under the button that starts it: after the rows below, it is out of sight. */}
+        <ActionStatus actions={actions} names={names} />
         {/* What else stops it (system files, mostly) is fixed on the emulator's page. */}
         {current?.problems
           .filter((p) => p.code !== "emulator_missing")
@@ -252,7 +254,6 @@ export function PlatformPage({ system }: { system: string }) {
             <FaChevronRight />
           </Field>
         )}
-        <ActionStatus actions={actions} names={names} />
       </DialogControlsSection>
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("nav.games")}</DialogControlsSectionHeader>
