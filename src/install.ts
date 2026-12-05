@@ -18,6 +18,13 @@ export function copied(before: number, size: number, progress: number, total: nu
   return total > 0 ? (before + size * progress) / total : 0;
 }
 
+// Seconds left of work that is `progress` (0–1) done after `elapsed` seconds, at the pace so far; undefined while
+// there is too little to go by, as a first guess off by minutes is worse than none.
+export function remaining(elapsed: number, progress: number): number | undefined {
+  if (elapsed < 5 || progress < 0.02 || progress >= 1) return undefined;
+  return (elapsed * (1 - progress)) / progress;
+}
+
 // The root a path is in: the deepest one, as a disk is mounted inside another's folder tree.
 export function rootOf<R extends { path: string }>(path: string, roots: R[]): R | undefined {
   return roots

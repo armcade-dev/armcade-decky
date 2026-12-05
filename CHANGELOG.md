@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 - Add games: the review says what will happen in plain words ("4.2 GB will be copied to SANDISK", "Do not copy:
   leave them where they are"), with the places to keep the games first and the size of what is ticked.
+- Add games: copying, adding and installing what the games need show in a window of their own, with a bar for
+  the whole of it, how much is copied and about how long is left. "Hide" lets it go on behind.
 - Add games: copying several games shows one progress for all of them, by their size, not one bar per game.
 - Add games: the picker's button says what it does, "Add all" for a folder and "Add 3 games" for the ticked ones.
 - Add games is a section of its own, the first of the sidebar, and comes right under the status in the quick
