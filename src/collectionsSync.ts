@@ -3,7 +3,7 @@ import { loadSettings, saveSettings } from "./cli";
 import { changes, platformApps } from "./collections";
 import type { LibraryGame } from "./filter";
 import { nameOf } from "./i18n";
-import { canCollect, changeCollection, collectionApps, createCollection, deleteCollection } from "./steam";
+import { canCollect, changeCollection, collectionApps, createCollection, deleteCollection, whenKnown } from "./steam";
 
 // One change at a time: two at once would each make a platform's collection, or save over the other's settings.
 let last: Promise<unknown> = Promise.resolve();
@@ -33,6 +33,9 @@ export function syncCollections(games: LibraryGame[]): Promise<void> {
     // The collections there are, as each step leaves them: saved even when a later step fails, as a collection
     // whose ID is lost is made twice.
     const ids = Object.fromEntries(Object.keys(held).map((system) => [system, settings.collections[system]]));
+    // A game just added is in the library before Steam knows its app, which a collection cannot hold yet: it is
+    // left out now, and the collections are made to follow again once Steam knows it.
+    whenKnown(Object.values(wanted).flat(), () => syncCollections(games));
     try {
       for (const system of new Set([...Object.keys(held), ...Object.keys(wanted)])) {
         if (!wanted[system]) {
