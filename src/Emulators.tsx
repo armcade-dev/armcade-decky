@@ -9,10 +9,12 @@ import {
   showModal,
 } from "@decky/ui";
 import { Fragment, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Emulator, SystemChoice, SystemFile } from "./cli";
 import { ActionStatus, lines, Loading, SubPage, useActions } from "./common";
+import type { Actions } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { iconOf, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
@@ -194,17 +196,6 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
         onOK={() => actions.act(() => cli.emulatorsRemove(e.id))}
       />,
     );
-  const addFile = async (file: SystemFile, folder: boolean) => {
-    let path: string;
-    try {
-      path = await pickPath(folder ? "folder" : "file");
-    } catch {
-      return; // closed without a choice
-    }
-    await actions.runJob(t("system.adding_file", { name: nameOf("file", file.key) }), (job) =>
-      cli.emulatorsFilesAdd(job, program.builds[0].id, file.key, path),
-    );
-  };
   // The PS2's own menu opens with the emulator PS2 games run with, once it can boot its BIOS.
   const ps2 = state.systems.find((s) => s.system === "ps2");
   const bootsBios = installed.some((b) => b.id === ps2?.emulator) && state.files.every((f) => !f.required || f.path);
@@ -226,7 +217,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
               description={lines([status, ...problems.map((p) => errorText(p, names))])}
             >
               <Focusable style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                {e.installed && !update && <State tone={problems.length ? "warn" : "ok"} />}
+                {e.installed && !update && <State tone={e.problems.length ? "warn" : "ok"} />}
                 {!e.installed && (
                   <DialogButton
                     disabled={busy}
@@ -266,6 +257,14 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
         )}
         <ActionStatus actions={actions} names={names} />
       </DialogControlsSection>
+      {installed.length > 0 && state.files.length > 0 && (
+        <DialogControlsSection>
+          <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>
+          {state.files.map((file) => (
+            <SystemFileRow key={file.key} file={file} emulator={program.builds[0].id} actions={actions} />
+          ))}
+        </DialogControlsSection>
+      )}
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("nav.platforms")}</DialogControlsSectionHeader>
         {program.systems.map((system) => {
@@ -282,41 +281,51 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
           );
         })}
       </DialogControlsSection>
-      {installed.length > 0 && state.files.length > 0 && (
-        <DialogControlsSection>
-          <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>
-          {state.files.map((file) => {
-            const accepts = file.accepts ?? ["file"];
-            const name = nameOf("file", file.key);
-            return (
-              <Field
-                key={file.key}
-                label={file.required ? name : t("system.optional", { name })}
-                description={lines([
-                  file.path ? t("system.file_present") : t("system.file_missing"),
-                  fileHelp(file.key, file.help),
-                ])}
-              >
-                <Focusable style={{ display: "flex", gap: "8px" }}>
-                  {accepts.includes("file") && (
-                    <DialogButton disabled={busy} onClick={() => addFile(file, false)}>
-                      {t(accepts.length > 1 ? "system.add_file" : file.path ? "system.replace" : "system.add")}
-                    </DialogButton>
-                  )}
-                  {accepts.includes("dir") && (
-                    <DialogButton disabled={busy} onClick={() => addFile(file, true)}>
-                      {t(accepts.length > 1 ? "system.add_folder" : file.path ? "system.replace" : "system.add")}
-                    </DialogButton>
-                  )}
-                </Focusable>
-              </Field>
-            );
-          })}
-        </DialogControlsSection>
-      )}
       {installed.length > 0 && <EmulatorSettings emulator={installed[0]} emulators={state.emulators} />}
       {bootsBios && <ConsoleMenu system="ps2" />}
     </SubPage>
+  );
+}
+
+// One system file of an emulator: whether it has it, and the buttons that add it from a file or a folder. `icon`
+// marks it where it is shown as something to fix.
+export function SystemFileRow(props: { file: SystemFile; emulator: string; actions: Actions; icon?: ReactNode }) {
+  const { file, emulator, actions, icon } = props;
+  const accepts = file.accepts ?? ["file"];
+  const name = nameOf("file", file.key);
+  const add = async (folder: boolean) => {
+    let path: string;
+    try {
+      path = await pickPath(folder ? "folder" : "file");
+    } catch {
+      return; // closed without a choice
+    }
+    await actions.runJob(t("system.adding_file", { name }), (job) =>
+      cli.emulatorsFilesAdd(job, emulator, file.key, path),
+    );
+  };
+  return (
+    <Field
+      icon={icon}
+      label={file.required ? name : t("system.optional", { name })}
+      description={lines([
+        file.path ? t("system.file_present") : t("system.file_missing"),
+        fileHelp(file.key, file.help),
+      ])}
+    >
+      <Focusable style={{ display: "flex", gap: "8px" }}>
+        {accepts.includes("file") && (
+          <DialogButton disabled={actions.busy} onClick={() => add(false)}>
+            {t(accepts.length > 1 ? "system.add_file" : file.path ? "system.replace" : "system.add")}
+          </DialogButton>
+        )}
+        {accepts.includes("dir") && (
+          <DialogButton disabled={actions.busy} onClick={() => add(true)}>
+            {t(accepts.length > 1 ? "system.add_folder" : file.path ? "system.replace" : "system.add")}
+          </DialogButton>
+        )}
+      </Focusable>
+    </Field>
   );
 }
 

@@ -81,7 +81,7 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 |---|---|
 | The platforms with games: how many, the emulator that runs them, what stops them; the device's problems | Steam shortcuts, CLI `doctor` |
 | The platforms without games, in a last section: the emulator that would run them, no state | CLI `doctor` |
-| A platform: the emulator that runs it, changed with a dropdown when there are several; under it, only what it needs: "Install", "Update to X", a problem that opens the emulator's page | CLI `systems list`, `systems use`, `emulators install`, `update` |
+| A platform: the emulator that runs it, changed with a dropdown when there are several; under it, only what it needs: "Install", "Update to X", a required system file it lacks with "Add", any other problem opening the emulator's page | CLI `systems list`, `systems use`, `emulators install`, `update`, `files list`, `files add` |
 | Its emulator's page, for settings and system files | plugin |
 | Its games: how many and their size, opening the list filtered; "Remove these games from the library" | plugin |
 
@@ -96,8 +96,8 @@ so they are one entry.
 | Available: "Install" (its main build) and "Details" | CLI `emulators install` |
 | An emulator: its installed builds (the main one when none is) with install and remove, and "Update to X" only when there is one, with a progress bar; the other builds unfold from "3 more builds" | CLI `emulators install`, `update`, `remove` |
 | "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
-| The platforms it runs, each opening its page | CLI `systems list` |
 | System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |
+| The platforms it runs, each opening its page | CLI `systems list` |
 | Settings from `config specs`; one a platform holds on its own names it ("Language (GameCube)") | CLI `config` |
 | PS2: "Console language" opens the PS2's own menu (see [PS2 language](#ps2-language)) | CLI `run --bios ps2`, plugin |
 
