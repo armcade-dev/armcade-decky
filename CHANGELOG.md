@@ -39,6 +39,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Icons for the classic platforms RetroArch runs (NES to Dreamcast, Atari, PC Engine, Neo Geo Pocket, WonderSwan),
+  and the names of the Mega-CD and the 32X.
 - Steam collections per platform: each platform with games gets a collection in Steam's library, named after it
   and kept as games come and go. Settings → Library turns them off.
 - Receive games over the network: Games → "Receive games over the network" shows an address and its QR code; a phone
