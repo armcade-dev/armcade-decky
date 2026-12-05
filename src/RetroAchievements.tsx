@@ -6,6 +6,7 @@ import * as cli from "./cli";
 import type { CliError, Envelope, RaStatus } from "./cli";
 import { Loading, useCli } from "./common";
 import { EmulatorIcon, State } from "./icons";
+import { PasswordField } from "./PasswordField";
 import { errorText, language, t } from "./i18n";
 
 // One account for every emulator that supports achievements: sign in, see it, sign out.
@@ -53,12 +54,7 @@ export function RetroAchievementsPage() {
         </div>
       </div>
       <TextField label={t("ra.user")} value={user} onChange={(e) => setUser(e.currentTarget.value)} />
-      <TextField
-        label={t("ra.password")}
-        bIsPassword
-        value={password}
-        onChange={(e) => setPassword(e.currentTarget.value)}
-      />
+      <PasswordField label={t("ra.password")} value={password} onChange={(e) => setPassword(e.currentTarget.value)} />
       {error && <Field focusable description={errorText(error)} />}
       <DialogButton
         style={{ marginTop: "8px" }}
