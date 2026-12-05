@@ -10,6 +10,7 @@ import {
   mayLeave,
   needed,
   notAGame,
+  remaining,
   rootOf,
   unknown,
 } from "../src/install.ts";
@@ -93,4 +94,12 @@ test("a copy of several games goes forward by their bytes, not by how many", () 
   assert.equal(copied(0, 1, 1, 4), 0.25);
   assert.equal(copied(1, 3, 0.5, 4), 0.625);
   assert.equal(copied(0, 0, 0, 0), 0);
+});
+
+test("the time left follows the pace so far, and is not guessed from too little", () => {
+  // A quarter in 30 s: three more quarters take 90 s.
+  assert.equal(remaining(30, 0.25), 90);
+  assert.equal(remaining(2, 0.25), undefined); // just started
+  assert.equal(remaining(30, 0.01), undefined); // hardly moved
+  assert.equal(remaining(30, 1), undefined); // done
 });

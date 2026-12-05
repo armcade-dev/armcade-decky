@@ -1,4 +1,16 @@
-import { DialogButton, DropdownItem, Field, Focusable, Navigation, ProgressBarWithInfo, SteamSpinner } from "@decky/ui";
+import {
+  DialogButton,
+  DialogControlsSection,
+  DialogControlsSectionHeader,
+  DropdownItem,
+  Field,
+  Focusable,
+  ModalRoot,
+  Navigation,
+  ProgressBar,
+  showModal,
+  SteamSpinner,
+} from "@decky/ui";
 import { useEffect } from "react";
 import { FaCheckSquare, FaChevronRight, FaFolderOpen, FaRegSquare, FaSearch, FaWifi } from "react-icons/fa";
 import * as cli from "./cli";
@@ -20,6 +32,7 @@ import {
   mayLeave,
   needed,
   notAGame,
+  remaining,
   unknown,
 } from "./install";
 import { sizeText } from "./size";
@@ -39,9 +52,19 @@ type Step =
       roots: Root[]; // the library's: where games can be copied to
       dest: string | null; // the root to copy them to; null: they stay where they are
     }
-  | { kind: "copying"; title: string; done: number; total: number; progress: number; job: string }
+  // `progress` is that of every game being copied, `bytes` their size; `started` (ms) is when the first one began.
+  | {
+      kind: "copying";
+      title: string;
+      done: number;
+      total: number;
+      progress: number;
+      bytes: number;
+      started: number;
+      job: string; // "" until the CLI's job is under way
+    }
   | { kind: "adding"; done: number; total: number }
-  | { kind: "installing"; emulator: string; progress: number }
+  | { kind: "installing"; emulator: string; progress: number; started: number }
   | { kind: "done"; added: number; failed: number; pending: string[] }
   | { kind: "error"; error: CliError };
 
@@ -170,8 +193,8 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
 
   // Copies a game into its system's folder of the root, one at a time: the copy's path, or why there is none.
   // `overall` turns the game's own progress into that of every game being copied, which is what the bar shows.
-  const copy = (game: GameDetail, dest: string, done: number, total: number, overall: (progress: number) => number) => {
-    const copying = { kind: "copying" as const, title: game.title, done, total };
+  type Copying = Extract<Step, { kind: "copying" }>;
+  const copy = (game: GameDetail, dest: string, copying: Copying, overall: (progress: number) => number) => {
     let running = "";
     return withProgress(
       (job) => {
@@ -190,13 +213,29 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     const failures: CliError[] = [];
     const notes: string[] = [];
     const bytes = needed(games);
+    const started = Date.now();
+    const copying = (i: number): Copying => {
+      return {
+        kind: "copying",
+        title: games[i].title,
+        done: i,
+        total: games.length,
+        progress: 0,
+        bytes,
+        started,
+        job: "",
+      };
+    };
+    // The step is set before the modal opens, which closes itself once nothing is under way.
+    setStep(dest ? copying(0) : { kind: "adding", done: 0, total: games.length });
+    showModal(<ProgressModal />);
     let before = 0; // bytes of the games gone through, copied or not
     for (const [i, game] of games.entries()) {
       let path = game.path;
       if (dest) {
         const sofar = before;
         before += game.size;
-        const result = await copy(game, dest, i, games.length, (p) => copied(sofar, game.size, p, bytes));
+        const result = await copy(game, dest, copying(i), (p) => copied(sofar, game.size, p, bytes));
         if (!result.ok) {
           failures.push(result.error);
           if (result.error.code === "cancelled") break;
@@ -220,10 +259,11 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     forgetLibrary();
     const pending = [...failures, ...here.flatMap((g) => g.problems).filter((p) => p.code !== "emulator_missing")];
     for (const emulator of emulatorsMissing(here)) {
-      setStep({ kind: "installing", emulator, progress: 0 });
+      const installing = { kind: "installing" as const, emulator, started: Date.now() };
+      setStep({ ...installing, progress: 0 });
       const result = await withProgress(
         (job) => cli.emulatorsInstall(job, emulator),
-        (progress) => setStep({ kind: "installing", emulator, progress }),
+        (progress) => setStep({ ...installing, progress }),
       );
       if (!result.ok) pending.push(result.error);
     }
@@ -232,6 +272,87 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
   };
 
   return body(step, emulators, fresh.length, { pick, find, add, setStep, onReceive });
+}
+
+type Working = Extract<Step, { kind: "copying" | "adding" | "installing" }>;
+
+const working = (step: Step): step is Working => ["copying", "adding", "installing"].includes(step.kind);
+
+// How long is left of what began at `started` (ms) and is `progress` done; undefined while it cannot be told.
+function remainingText(started: number, progress: number): string | undefined {
+  const seconds = remaining((Date.now() - started) / 1000, progress);
+  if (seconds === undefined) return undefined;
+  return seconds < 60 ? t("import.remaining_soon") : tn("import.remaining", Math.round(seconds / 60));
+}
+
+// An import under way: what it does, how far it is as a whole and, for a copy or a download, how much is left.
+// `focusable` where nothing else on the page takes the focus.
+function ImportProgress(props: { step: Working; emulators: Record<string, string>; focusable?: boolean }) {
+  const { step, emulators, focusable } = props;
+  let text: string;
+  let progress: number;
+  let detail: (string | undefined)[] = [];
+  switch (step.kind) {
+    case "copying":
+      text = t("import.copying", { title: step.title, done: step.done + 1, total: step.total });
+      progress = step.progress;
+      detail = [
+        t("import.copied", { done: sizeText(progress * step.bytes), total: sizeText(step.bytes) }),
+        remainingText(step.started, progress),
+      ];
+      break;
+    case "adding":
+      text = t("import.adding", { done: step.done, total: step.total });
+      progress = step.done / step.total;
+      break;
+    case "installing":
+      text = t("import.installing", { emulator: emulators[step.emulator] ?? step.emulator });
+      progress = step.progress;
+      detail = [remainingText(step.started, progress)];
+      break;
+  }
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "8px", margin: "8px 0 16px" }}>
+      <div>{text}</div>
+      <ProgressBar focusable={focusable} nProgress={100 * progress} indeterminate={progress === 0} />
+      <div style={{ opacity: 0.7, minHeight: "1.3em" }}>{detail.filter(Boolean).join(" · ")}</div>
+    </div>
+  );
+}
+
+// Cancels the copy under way; the games already copied stay added.
+function CancelCopy({ step }: { step: Working }) {
+  if (step.kind !== "copying") return null;
+  return (
+    <DialogButton disabled={!step.job} onClick={() => cli.jobCancel(step.job)}>
+      {t("import.cancel")}
+    </DialogButton>
+  );
+}
+
+// The import under way, over the page that started it. Hidden (its button, or B), the import goes on and the Add
+// games page shows the same progress; it closes by itself when the import ends, leaving the page's result in sight.
+function ProgressModal({ closeModal }: { closeModal?: () => void }) {
+  const step = useStore(importStep);
+  const emulators = useStore(emulatorNames);
+  const going = working(step);
+  useEffect(() => {
+    if (!going) closeModal?.();
+  }, [going]);
+  if (!going) return null;
+  return (
+    <ModalRoot closeModal={closeModal} bHideCloseIcon bDisableBackgroundDismiss>
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("import.progress")}</DialogControlsSectionHeader>
+        <ImportProgress step={step} emulators={emulators} />
+        <Focusable style={{ display: "flex", gap: "8px" }}>
+          <DialogButton onClick={closeModal}>{t("import.hide")}</DialogButton>
+          <CancelCopy step={step} />
+        </Focusable>
+        <div style={{ opacity: 0.7, marginTop: "12px" }}>{t("import.hide_help")}</div>
+      </DialogControlsSection>
+    </ModalRoot>
+  );
 }
 
 interface Actions {
@@ -385,33 +506,13 @@ function body(
       );
     }
     case "copying":
-      return (
-        <>
-          <ProgressBarWithInfo
-            focusable
-            nProgress={100 * step.progress}
-            indeterminate={step.progress === 0}
-            sOperationText={t("import.copying", { title: step.title, done: step.done + 1, total: step.total })}
-          />
-          <DialogButton onClick={() => cli.jobCancel(step.job)}>{t("import.cancel")}</DialogButton>
-        </>
-      );
     case "adding":
-      return (
-        <ProgressBarWithInfo
-          focusable
-          nProgress={(100 * step.done) / step.total}
-          sOperationText={t("import.adding", { done: step.done, total: step.total })}
-        />
-      );
     case "installing":
       return (
-        <ProgressBarWithInfo
-          focusable
-          nProgress={100 * step.progress}
-          indeterminate={step.progress === 0}
-          sOperationText={t("import.installing", { emulator: emulators[step.emulator] ?? step.emulator })}
-        />
+        <>
+          <ImportProgress focusable step={step} emulators={emulators} />
+          <CancelCopy step={step} />
+        </>
       );
     case "done":
       return (

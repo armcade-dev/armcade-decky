@@ -187,6 +187,8 @@ path used, a convenience only).
 4. **Install what is needed**: the emulators the imported games lack (`emulator_missing`), with progress. Always,
    not only on first run: importing the first PS2 folder later would otherwise leave ARMSX2 to the first "Play",
    which downloads it behind gamescope with nothing on screen.
+   Copying, adding and installing show in one modal: what is being done, a bar for the whole of it and, for a
+   copy or a download, how much is left. Hidden ("Hide", or B), the import goes on and the page shows the same.
 
 New games in a folder already imported arrive by importing it again: only they come selected.
 
