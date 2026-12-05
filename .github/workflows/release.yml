@@ -1,7 +1,8 @@
 name: Release
 
 # An annotated tag vX.Y.Z on main publishes a GitHub release with the plugin's zip, ready for Decky's "Install from
-# zip", and the tag's CHANGELOG.md section as notes. The zip bundles the pinned armcade release for each architecture.
+# zip", its SHA256SUMS, and the tag's CHANGELOG.md section as notes. The zip bundles the pinned armcade release for
+# each architecture.
 on:
   push:
     tags: ['v*.*.*']
@@ -61,5 +62,6 @@ jobs:
           cp bin/armcade-linux-* out/armcade/bin/
           cp main.py plugin.json package.json LICENSE LICENSE.decky-plugin-template README.md out/armcade/
           (cd out && zip -r "../armcade-decky-$TAG.zip" armcade)
+          sha256sum "armcade-decky-$TAG.zip" > SHA256SUMS
       - name: Publish
-        run: gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md "armcade-decky-$TAG.zip"
+        run: gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md "armcade-decky-$TAG.zip" SHA256SUMS
