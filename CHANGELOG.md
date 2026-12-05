@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Clearer texts in English and Spanish: they say what each option does, in Steam's own words (library, uninstall,
+  SD card, USB drive), and every error says what to do next.
 - A game's page offers "Play" only when nothing stops the game: what it lacks and Armcade installs (its emulator,
   RetroArch's core) is installed from there, anything else is fixed from its platform's page.
 - Add games: the review says what will happen in plain words ("4.2 GB will be copied to SANDISK", "Do not copy:

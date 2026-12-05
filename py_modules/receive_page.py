@@ -42,21 +42,21 @@ PAGE = r"""<!doctype html>
 <script>
 const lang = navigator.language || "en";
 const T = lang.startsWith("es") ? {
-  hint: "Suelta aquí los juegos: ficheros o carpetas (un juego de PS3 es su carpeta).",
-  files: "Elegir ficheros", folder: "Elegir carpeta", send: "Enviar", retry: "Reintentar los fallidos",
-  free: (n) => `Espacio libre en el dispositivo: ${size(n)}`, full: (a, b) => `No cabe: ${size(a)} para ${size(b)} libres.`,
-  again: "El dispositivo volvió a empezar: escribe en él este código otra vez y envía.",
-  error: "Algo falló al enviar: inténtalo otra vez.", sending: "Enviando…", adding: "Añadiendo los juegos…", added: "Añadidos:", skipped: "No añadidos:",
-  failed: "falló", ask: "Escribe este código en el dispositivo (Armcade → Juegos → Recibir juegos):",
-  busy: "Hay otros navegadores esperando: vuelve a intentarlo en un momento.", plain: "Conexión sin cifrar (HTTP): úsala solo en tu red de casa. Mantén el dispositivo despierto mientras envías.",
+  hint: "Suelta aquí los juegos, como archivos o carpetas. Un juego de PS3 es una carpeta entera.",
+  files: "Elegir archivos", folder: "Elegir carpeta", send: "Enviar", retry: "Reintentar los fallidos",
+  free: (n) => `Espacio libre en el dispositivo: ${size(n)}`, full: (a, b) => `No hay espacio suficiente en el dispositivo: necesitan ${size(a)} y hay ${size(b)} libres. Elige menos juegos.`,
+  again: "Se ha reiniciado la conexión con el dispositivo. Vuelve a introducir este código en él y envía otra vez.",
+  error: "No se ha podido enviar. Vuelve a intentarlo.", sending: "Enviando…", adding: "Añadiendo los juegos a la biblioteca…", added: "Añadidos:", skipped: "No añadidos:",
+  failed: "error", ask: "Introduce este código en el dispositivo:",
+  busy: "Hay otro navegador conectándose. Vuelve a intentarlo en un momento.", plain: "Úsalo solo en tu red de casa: la conexión no está cifrada. Mantén el dispositivo activo hasta que termine el envío.",
 } : {
-  hint: "Drop games here: files or folders (a PS3 game is its folder).",
-  files: "Choose files", folder: "Choose a folder", send: "Send", retry: "Retry the failed ones",
-  free: (n) => `Free space on the device: ${size(n)}`, full: (a, b) => `It does not fit: ${size(a)} for ${size(b)} free.`,
-  again: "The device started again: type this code on it once more and send.",
-  error: "Sending failed: try again.", sending: "Sending…", adding: "Adding the games…", added: "Added:", skipped: "Not added:",
-  failed: "failed", ask: "Type this code on the device (Armcade → Games → Receive games):",
-  busy: "Other browsers are waiting: try again in a moment.", plain: "Plain HTTP: use it on your home network only. Keep the device awake while sending.",
+  hint: "Drop games here, as files or folders. A PS3 game is a whole folder.",
+  files: "Choose files", folder: "Choose a folder", send: "Send", retry: "Retry failed",
+  free: (n) => `Free space on the device: ${size(n)}`, full: (a, b) => `Not enough space on the device: they need ${size(a)} and ${size(b)} is free. Choose fewer games.`,
+  again: "The connection to the device was reset. Enter this code on it again, then send.",
+  error: "Could not send. Try again.", sending: "Sending…", adding: "Adding the games to the library…", added: "Added:", skipped: "Not added:",
+  failed: "failed", ask: "Enter this code on the device:",
+  busy: "Another browser is connecting. Try again in a moment.", plain: "Use this only on your home network: the connection is not encrypted. Keep the device awake until sending finishes.",
 };
 const $ = (id) => document.getElementById(id);
 function size(n) {
