@@ -234,6 +234,7 @@ export const ui: Record<UiKey, string> = {
   "games.select": "Seleccionar varios",
   "games.open": "Abrir",
   "games.menu": "Opciones",
+  "game.in_armcade": "Ajustes de Armcade…",
   "games.selected": "Seleccionados: {count}",
   "games.select_all": "Marcar todos ({count})",
   "games.actions": "Acciones",

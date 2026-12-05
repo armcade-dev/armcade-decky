@@ -139,6 +139,16 @@ export async function armcadeGame(cli: string, appid: number): Promise<Shortcut 
   return path ? { appid, name: app.display_name, path } : undefined;
 }
 
+// Whether an app is one of Armcade's game shortcuts, from what Steam already holds: for a render, which cannot wait.
+// False while Steam has not loaded the app's details.
+export function isArmcadeGameNow(cli: string, appid: number): boolean {
+  const app = window.appStore?.GetAppOverviewByAppID(appid);
+  const d = app?.app_type === SHORTCUT ? window.appDetailsStore?.GetAppDetails(appid) : undefined;
+  return (
+    !!d && unquoted(d.strShortcutExe) === cli && currentPath(appid, d.strShortcutLaunchOptions, moved) !== undefined
+  );
+}
+
 // Adds a shortcut that runs the CLI with these options. Steam ignores AddShortcut's name and quotes its paths: the
 // Set* calls fix both.
 async function addCliShortcut(cli: string, name: string, options: string): Promise<number> {

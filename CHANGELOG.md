@@ -41,6 +41,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- "Armcade settings…" in Steam's menu of an Armcade game (its page's options button, or the game in the
+  library) opens the game's page in Armcade.
 - RetroArch's core: a platform, or a game, that RetroArch runs picks its core from the ones that run it, best
   first; one not installed is installed from there.
 - RetroArch's page: its general settings, then one core at a time, the installed ones first: an installed core
