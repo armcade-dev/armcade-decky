@@ -9,8 +9,8 @@ import re
 import shutil
 from collections.abc import Awaitable, Callable
 
-# Release asset suffix (Go's arch name) for each `platform.machine()`.
-_GO_ARCH = {"aarch64": "arm64", "arm64": "arm64", "x86_64": "amd64", "amd64": "amd64"}
+# The architectures armcade is released for, named as `platform.machine()` (uname -m) names them.
+_ARCHES = ("aarch64", "x86_64")
 
 # Variables Decky's process carries that must not reach armcade or the emulators it installs.
 _DROPPED_ENV = ("LD_LIBRARY_PATH", "LD_PRELOAD")
@@ -54,8 +54,7 @@ def stable_path(home: str) -> str:
 
 def bundled_path(plugin_dir: str, machine: str) -> str | None:
     """The CLI the plugin ships for this machine, or None when it ships none."""
-    arch = _GO_ARCH.get(machine)
-    return os.path.join(plugin_dir, "bin", f"armcade-linux-{arch}") if arch else None
+    return os.path.join(plugin_dir, "bin", f"armcade-linux-{machine}") if machine in _ARCHES else None
 
 
 def _sha256(path: str) -> str:

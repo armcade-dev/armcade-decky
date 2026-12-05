@@ -13,7 +13,7 @@ import armcade_cli  # noqa: E402
 class InstallTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
-        self.src = os.path.join(self.dir.name, "armcade-linux-arm64")
+        self.src = os.path.join(self.dir.name, "armcade-linux-aarch64")
         self.dst = os.path.join(self.dir.name, "share", "bin", "armcade")
         with open(self.src, "wb") as f:
             f.write(b"v1")
@@ -45,8 +45,8 @@ class InstallTest(unittest.TestCase):
 
 class PathsTest(unittest.TestCase):
     def test_bundled_path_per_machine(self):
-        self.assertEqual(armcade_cli.bundled_path("/p", "aarch64"), "/p/bin/armcade-linux-arm64")
-        self.assertEqual(armcade_cli.bundled_path("/p", "x86_64"), "/p/bin/armcade-linux-amd64")
+        self.assertEqual(armcade_cli.bundled_path("/p", "aarch64"), "/p/bin/armcade-linux-aarch64")
+        self.assertEqual(armcade_cli.bundled_path("/p", "x86_64"), "/p/bin/armcade-linux-x86_64")
         self.assertIsNone(armcade_cli.bundled_path("/p", "riscv64"))
 
     def test_stable_path(self):
