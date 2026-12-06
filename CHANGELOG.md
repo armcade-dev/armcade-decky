@@ -17,6 +17,11 @@ All notable changes to this project are documented here. The format follows
 
 - Each release lists its zip's checksum in `SHA256SUMS`.
 
+### Fixed
+
+- Games: a problem fixed (a BIOS added, an emulator installed) leaves the list at once; its warning stayed until
+  Armcade was reloaded.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added

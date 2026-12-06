@@ -7,6 +7,7 @@ import * as cli from "./cli";
 import type { CliError, Envelope } from "./cli";
 import { errorText, t } from "./i18n";
 import { withProgress } from "./jobs";
+import { forgetLibrary } from "./library";
 
 // Loads one CLI result for a section: undefined while loading.
 export function useCli<T>(call: () => Promise<Envelope<T>>): [Envelope<T> | undefined, () => Promise<void>] {
@@ -81,10 +82,10 @@ export interface Actions {
   // The row the last job was started from, when the page has many: its progress and its error show there.
   at?: string;
   busy: boolean;
-  // Runs a CLI call, keeps its error if any, then reloads the page.
-  act: (call: () => Promise<Envelope<unknown>>) => Promise<void>;
+  // Runs a CLI call, keeps its error if any, then reloads the page; returns the call's result.
+  act: (call: () => Promise<Envelope<unknown>>) => Promise<Envelope<unknown>>;
   // The same for a job, showing its progress under `text`, at the row `at` when given.
-  runJob: (text: string, call: (job: string) => Promise<Envelope<unknown>>, at?: string) => Promise<void>;
+  runJob: (text: string, call: (job: string) => Promise<Envelope<unknown>>, at?: string) => Promise<Envelope<unknown>>;
 }
 
 // The job and the last error of each page's actions, by the page's key: a job of minutes (an emulator's download, a
@@ -103,7 +104,10 @@ export function useActions(key: string, refresh: () => Promise<void>): Actions {
     setPageActions(key, { error: undefined });
     const result = await call();
     if (!result.ok && result.error.code !== "cancelled") setPageActions(key, { error: result.error });
+    // What changed (an emulator, a system file, a setting) may change any game's problems or own settings.
+    if (result.ok) forgetLibrary();
     await refresh();
+    return result;
   };
   const runJob = (text: string, call: (job: string) => Promise<Envelope<unknown>>, at?: string) =>
     act(async () => {
