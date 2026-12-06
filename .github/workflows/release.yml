@@ -12,7 +12,7 @@ permissions:
 
 env:
   # The armcade release the plugin ships; its `api` must be the plugin's API_VERSION (src/cli.ts).
-  ARMCADE_CLI: v0.2.0
+  ARMCADE_CLI: v0.3.0
 
 jobs:
   ci:
