@@ -43,6 +43,40 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(os.listdir(os.path.dirname(self.dst)), ["armcade"])
 
 
+class ReplaceTest(unittest.TestCase):
+    def test_nothing_installed_or_unreadable_takes_the_bundled_one(self):
+        self.assertTrue(armcade_cli.should_replace("v0.2.0", None))
+        self.assertTrue(armcade_cli.should_replace("v0.2.0", "garbage"))
+
+    def test_an_older_installed_release_is_replaced(self):
+        self.assertTrue(armcade_cli.should_replace("v0.2.0", "v0.1.9"))
+        self.assertTrue(armcade_cli.should_replace("v0.10.0", "v0.9.0"))
+
+    def test_the_same_or_a_newer_one_installed_by_self_update_stays(self):
+        self.assertFalse(armcade_cli.should_replace("v0.2.0", "v0.2.0"))
+        self.assertFalse(armcade_cli.should_replace("v0.2.0", "v0.3.1"))
+
+    def test_a_development_build_bundled_always_goes_in(self):
+        # `pnpm push` bundles what git describe names: it replaces whatever is there, a release included.
+        self.assertTrue(armcade_cli.should_replace("v0.2.0-3-gabc1234", "v0.2.0"))
+        self.assertTrue(armcade_cli.should_replace("v0.2.0-dirty", "v0.3.0"))
+
+    def test_an_unreadable_bundled_one_leaves_the_installed_one(self):
+        self.assertFalse(armcade_cli.should_replace(None, "v0.2.0"))
+
+
+class VersionOfTest(unittest.TestCase):
+    def test_reads_the_version_or_none(self):
+        with tempfile.TemporaryDirectory() as d:
+            script = os.path.join(d, "armcade")
+            with open(script, "w") as f:
+                f.write('#!/bin/sh\necho \'{"ok":true,"data":{"version":"v0.2.0","api":1}}\'\n')
+            os.chmod(script, 0o755)
+            env = {"PATH": "/usr/bin:/bin"}
+            self.assertEqual(asyncio.run(armcade_cli.version_of(script, env)), "v0.2.0")
+            self.assertIsNone(asyncio.run(armcade_cli.version_of(os.path.join(d, "missing"), env)))
+
+
 class PathsTest(unittest.TestCase):
     def test_bundled_path_per_machine(self):
         self.assertEqual(armcade_cli.bundled_path("/p", "aarch64"), "/p/bin/armcade-linux-aarch64")

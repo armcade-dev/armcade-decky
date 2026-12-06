@@ -44,8 +44,11 @@ pnpm push [user@host]           # build the CLI and the plugin, install on the d
 
 CI runs the same checks and the build on every pushed branch.
 
-`push` asks for the device's password (or takes `ODIN_PASSWORD`) and never stores it. On load, the backend copies
-the bundled `bin/armcade-linux-<arch>` to `~/.local/share/armcade/bin/armcade`, the path every shortcut runs.
+`push` asks for the device's password (or takes `ODIN_PASSWORD`) and never stores it.
+
+On load, the backend puts the bundled `bin/armcade-linux-<arch>` at `~/.local/share/armcade/bin/armcade`, the path
+every shortcut runs, unless the one there is as new; then it runs `armcade self update`, so the CLI's releases reach
+the device without a plugin release. A development build bundled by `push` always goes in and is never updated.
 
 ## Translations
 
