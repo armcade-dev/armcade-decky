@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { gameRows, gamesIn, isPlace, places, trail } from "../src/places.ts";
+import { gameRows, gamesIn, isPlace, places, trail, WINDOW, windowTo } from "../src/places.ts";
 
 const volume = (name: string, path: string | null, usb = true) => ({
   device: `/dev/${name}`,
@@ -68,4 +68,12 @@ test("games are counted in the place they are in: a card inside the home folder 
       ["/home/armada/sd", { count: 1, size: 7 }],
     ],
   );
+});
+
+test("the picker draws whole windows of rows, enough for the one to focus", () => {
+  assert.equal(windowTo(-1), WINDOW);
+  assert.equal(windowTo(0), WINDOW);
+  assert.equal(windowTo(WINDOW - 1), WINDOW);
+  assert.equal(windowTo(WINDOW), 2 * WINDOW);
+  assert.equal(windowTo(5 * WINDOW + 3), 6 * WINDOW);
 });

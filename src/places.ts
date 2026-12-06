@@ -78,3 +78,9 @@ export function gameRows(entries: Folder["entries"], candidates: Candidate[]): R
   }));
   return [...folders, ...found];
 }
+
+// Rows the picker draws at first, and adds each time the list's end comes into view: a folder may hold thousands.
+export const WINDOW = 60;
+
+// How many rows to draw for the one at `index` to be among them: whole windows, as scrolling down adds them.
+export const windowTo = (index: number): number => (Math.floor(Math.max(index, 0) / WINDOW) + 1) * WINDOW;

@@ -21,7 +21,7 @@ import type { CliError, Folder } from "./cli";
 import { errorText, t, tn } from "./i18n";
 import { forgetLibrary } from "./library";
 import type { Row as Entry } from "./places";
-import { gameRows, isPlace, Place, places, trail } from "./places";
+import { gameRows, isPlace, Place, places, trail, WINDOW, windowTo } from "./places";
 import { sizeText } from "./size";
 
 type Kind = "folder" | "file" | "games";
@@ -90,6 +90,9 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
   const [all, setAll] = useState<Place[]>([]);
   const [error, setError] = useState<CliError | undefined>();
   const [busy, setBusy] = useState(false);
+  const [limit, setLimit] = useState(WINDOW);
+  // The row to focus once a folder is drawn: the folder just left, going up; else the first.
+  const focusAt = useRef(0);
 
   const loadPlaces = async () => {
     const [roots, volumes] = await Promise.all([cli.roots(), cli.volumes()]);
@@ -102,9 +105,14 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
   };
   const toPlaces = async () => {
     await loadPlaces();
+    focusAt.current = Math.max(
+      all.findIndex((p) => p.path !== undefined && p.path === folder?.path),
+      0,
+    );
     setFolder(null);
   };
-  const enter = async (path: string) => {
+  // `from`: the folder left, going up from it.
+  const enter = async (path: string, from?: string) => {
     const [result, games] = await Promise.all([
       cli.browse(path, kind === "file"),
       kind === "games" ? withJob((job) => cli.gamesHere(job, path)) : undefined,
@@ -113,11 +121,16 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
     if (games && !games.ok) return setError(games.error);
     setError(undefined);
     setTicked(new Set());
-    setRows(
-      games
-        ? gameRows(result.data.entries, games.data.items ?? [])
-        : result.data.entries.map((e) => ({ kind: e.dir ? "folder" : "file", name: e.name, path: e.path })),
+    const next: Entry[] = games
+      ? gameRows(result.data.entries, games.data.items ?? [])
+      : result.data.entries.map((e) => ({ kind: e.dir ? "folder" : "file", name: e.name, path: e.path }));
+    const at = Math.max(
+      next.findIndex((r) => r.path === from),
+      0,
     );
+    focusAt.current = at;
+    setLimit(windowTo(at));
+    setRows(next);
     setFolder(result.data);
   };
   const tick = (path: string) => {
@@ -146,7 +159,7 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
     onPick({ path, games });
     closeModal?.();
   };
-  const up = () => (folder?.parent && !isPlace(folder.path, all) ? enter(folder.parent) : toPlaces());
+  const up = () => (folder?.parent && !isPlace(folder.path, all) ? enter(folder.parent, folder.path) : toPlaces());
   const note = (p: Place) =>
     p.path === undefined
       ? t("storage.not_mounted")
@@ -154,11 +167,27 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
         ? t("import.free", { size: sizeText(p.free) })
         : undefined;
 
-  // After walking to another folder the button pressed is gone: the first row takes the pad's focus.
+  // After walking to another folder the button pressed is gone: the folder just left, going up, or the first row
+  // takes the pad's focus.
   const list = useRef<HTMLDivElement>(null);
+  const items = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    list.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+    const row = items.current?.children[focusAt.current] ?? items.current;
+    if (!focusAt.current && list.current) list.current.scrollTop = 0;
+    row?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
   }, [folder]);
+  // A folder may hold thousands of entries: a window of rows is drawn, and more each time the list's end comes into
+  // view, as the focus goes down.
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!end.current) return;
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setLimit((n) => n + WINDOW);
+    });
+    seen.observe(end.current);
+    return () => seen.disconnect();
+  });
+  const shown = rows.slice(0, limit);
 
   // Every part keeps its height whatever is shown, so the dialog does not change size while walking folders.
   return (
@@ -192,7 +221,7 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
           )}
         </Focusable>
         <div ref={list} style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-          <Focusable style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+          <Focusable ref={items} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             {folder === null &&
               all.map((p) => (
                 <Focusable key={p.device ?? p.path} flow-children="horizontal" style={{ display: "flex", gap: "4px" }}>
@@ -226,7 +255,7 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
                 </Focusable>
               ))}
             {folder &&
-              rows.map((r) =>
+              shown.map((r) =>
                 r.kind === "game" ? (
                   <Row
                     key={r.path}
@@ -247,6 +276,7 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
               )}
             {folder && rows.length === 0 && <div style={{ padding: "12px", ...dim }}>{t("picker.empty")}</div>}
           </Focusable>
+          {folder && rows.length > limit && <div ref={end} style={{ height: "1px" }} />}
         </div>
         {error && <div style={{ flexShrink: 0, fontSize: "0.85em", ...oneLine }}>{errorText(error)}</div>}
       </Focusable>

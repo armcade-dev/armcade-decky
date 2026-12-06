@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows
   folders stay quick to move through.
 - Games loads faster: it lists the games' folders and asks each platform what it needs, instead of reading every
   game file each time the library changes. Add games reads each game once, not twice.
+- Add games: a folder with thousands of files opens at once in the file picker, which draws its rows as you scroll;
+  going up a folder puts the focus back on the folder you left.
 
 ### Fixed
 
