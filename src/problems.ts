@@ -20,3 +20,10 @@ export function summary(doctor: Doctor, withGames: string[]): Summary {
   if (doctor.device.length > 0) return { count };
   return stopped.length === 1 ? { count, system: stopped[0].system } : { count, platforms: stopped.length };
 }
+
+// The platforms among `systems` that still have problems, each with them: what games just added still need.
+export function blockedPlatforms<T>(doctor: Doctor, systems: Set<string>, text: (p: Doctor["device"][number]) => T) {
+  return doctor.systems
+    .filter((s) => systems.has(s.system) && s.problems.length > 0)
+    .map((s) => ({ system: s.system, problems: s.problems.map(text) }));
+}

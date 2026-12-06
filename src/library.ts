@@ -61,13 +61,13 @@ export function forgetLibrary() {
   for (const listener of listeners) listener();
 }
 
-// The library, loading (undefined) and again after every change.
+// The library, loading (undefined) at first, then again after every change: the last reading stays shown until the
+// next is in, as pages read it again after each of their actions.
 export function useLibrary(): Library | CliError | undefined {
   const [library, setLibrary] = useState<Library | CliError | undefined>();
   useEffect(() => {
     let current = true;
     const read = () => {
-      setLibrary(undefined);
       readLibrary().then((l) => current && setLibrary(l));
     };
     read();

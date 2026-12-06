@@ -8,14 +8,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Each release lists its zip's checksum in `SHA256SUMS`.
+- A system file added (a BIOS, keys) says so in a notification.
+- Add games: when it is done, each platform that still needs something (a BIOS, keys, firmware) says what, with
+  "Fix" to its page; what an emulator installed just then needs shows too.
 - Armcade updates itself: a new release shows under Updates in the quick access panel and in Settings → About,
   and Decky installs it after asking.
 - Armcade's CLI updates itself to its newest release each time the plugin loads, without waiting for a plugin
   release; the one the plugin bundles is the oldest it keeps.
 
-### Added
+### Fixed
 
-- Each release lists its zip's checksum in `SHA256SUMS`.
+- Games: a problem fixed (a BIOS added, an emulator installed) leaves the list at once; its warning stayed until
+  Armcade was reloaded.
 
 ## [0.1.0] - 2026-12-05
 

@@ -1,3 +1,4 @@
+import { toaster } from "@decky/api";
 import {
   ConfirmModal,
   DialogButton,
@@ -426,9 +427,10 @@ export function SystemFileRow(props: {
     } catch {
       return; // closed without a choice
     }
-    await actions.runJob(t("system.adding_file", { name }), (job) =>
+    const result = await actions.runJob(t("system.adding_file", { name }), (job) =>
       cli.emulatorsFilesAdd(job, emulator, file.key, path),
     );
+    if (result.ok) toaster.toast({ title: "Armcade", body: t("system.file_added", { name }) });
   };
   return (
     <Field

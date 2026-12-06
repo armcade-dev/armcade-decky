@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Doctor } from "../src/cli.ts";
-import { summary } from "../src/problems.ts";
+import { blockedPlatforms, summary } from "../src/problems.ts";
 
 const problem = { code: "emulator_missing", message: "" };
 const doctor = (systems: Record<string, number>, device = 0): Doctor => ({
@@ -30,4 +30,23 @@ test("problems are placed on their one platform, on the device, or on how many p
 
 test("problems on the device and on platforms are only counted", () => {
   assert.deepEqual(summary(doctor({ gc: 1 }, 1), ["gc"]), { count: 2 });
+});
+
+test("games just added list what each of their platforms still needs, the rest left out", () => {
+  const missing = (keys: string[]) => ({ code: "system_files_missing", params: { keys }, message: "" });
+  const doctor = {
+    ok: false,
+    device: [],
+    systems: [
+      { system: "ps2", choice: "armsx2", problems: [missing(["bios"])] },
+      { system: "switch", choice: "eden", problems: [missing(["prod_keys"]), missing(["firmware"])] },
+      { system: "gc", choice: "dolphin", problems: [] },
+      { system: "psx", choice: "duckstation", problems: [missing(["bios"])] },
+    ],
+  };
+  const keys = (p: { params?: Record<string, unknown> }) => String(p.params?.keys);
+  assert.deepEqual(blockedPlatforms(doctor, new Set(["ps2", "switch", "gc"]), keys), [
+    { system: "ps2", problems: ["bios"] },
+    { system: "switch", problems: ["prod_keys", "firmware"] },
+  ]);
 });

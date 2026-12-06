@@ -19,7 +19,10 @@ import { withProgress } from "./jobs";
 import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { forgetLibrary } from "./library";
-import { GAMES } from "./navigation";
+import { GAMES, platformRoute } from "./navigation";
+import { ToneIcon } from "./icons";
+import { lines } from "./common";
+import { blockedPlatforms } from "./problems";
 import { pickGames, Row } from "./Picker";
 import {
   bySystem,
@@ -65,7 +68,8 @@ type Step =
     }
   | { kind: "adding"; done: number; total: number }
   | { kind: "installing"; emulator: string; progress: number; started: number }
-  | { kind: "done"; added: number; failed: number; pending: string[] }
+  // pending: what failed and notes; blocked: what each platform of the games added still needs, to fix on its page.
+  | { kind: "done"; added: number; failed: number; pending: string[]; blocked: Blocked[] }
   | { kind: "error"; error: CliError };
 
 // Where an import is and the emulators' names it shows: kept outside the page, so a copy that takes minutes is
@@ -262,8 +266,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     // Artwork takes seconds per game: it goes on in the background, past this page.
     queueArtwork(added);
     forgetLibrary();
-    const installed = (p: CliError) => p.code === "emulator_missing" || p.code === "core_missing";
-    const pending = [...failures, ...here.flatMap((g) => g.problems).filter((p) => !installed(p))];
+    const pending = [...failures];
     for (const [emulator, cores] of toInstall(here)) {
       const installing = { kind: "installing" as const, emulator, started: Date.now() };
       setStep({ ...installing, progress: 0 });
@@ -273,8 +276,15 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
       );
       if (!result.ok) pending.push(result.error);
     }
+    forgetLibrary(); // the emulators just installed take their games' problems away
+    // Asked once the emulators are in: a platform whose emulator was missing only now tells what else it needs.
+    const doctor = await cli.doctor();
+    const systems = new Set(here.map((g) => g.system));
+    const blocked = doctor.ok ? blockedPlatforms(doctor.data, systems, (p) => errorText(p, emulators)) : [];
+    if (doctor.ok) pending.push(...doctor.data.device);
+    else pending.push(doctor.error);
     const texts = [...new Set([...pending.map((p) => errorText(p, emulators)), ...notes])];
-    setStep({ kind: "done", added: added.length, failed: games.length - added.length, pending: texts });
+    setStep({ kind: "done", added: added.length, failed: games.length - added.length, pending: texts, blocked });
   };
 
   return body(step, emulators, fresh.length, { pick, find, add, setStep, onReceive });
@@ -529,15 +539,22 @@ function body(
             description={step.added > 0 ? t("import.artwork_later") : undefined}
           />
           {step.failed > 0 && <Field focusable label={tn("import.not_added", step.failed)} />}
-          {step.pending.length > 0 && (
-            <Field
-              focusable
-              label={t("import.pending")}
-              description={step.pending.map((text) => (
-                <div key={text}>{text}</div>
-              ))}
-            />
+          {(step.blocked.length > 0 || step.pending.length > 0) && (
+            <DialogControlsSectionHeader>{t("import.pending")}</DialogControlsSectionHeader>
           )}
+          {step.blocked.map((b) => (
+            <Field
+              key={b.system}
+              icon={<ToneIcon tone="warn" />}
+              label={nameOf("system", b.system)}
+              description={lines(b.problems)}
+            >
+              <DialogButton onClick={() => Navigation.Navigate(platformRoute(b.system))}>
+                {t("game.fix_button")}
+              </DialogButton>
+            </Field>
+          ))}
+          {step.pending.length > 0 && <Field focusable description={lines(step.pending)} />}
           <Focusable style={{ display: "flex", gap: "8px" }}>
             <DialogButton
               onClick={() => {
@@ -552,6 +569,12 @@ function body(
         </>
       );
   }
+}
+
+// A platform of the games added that still needs something, in the user's words.
+interface Blocked {
+  system: string;
+  problems: string[];
 }
 
 export function rootLabel(root: Root): string {
