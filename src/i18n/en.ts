@@ -197,7 +197,7 @@ export const ui = {
   "remove.help":
     "Removes Armcade's games from your library and uninstalls its emulators and settings. Saved games, emulator settings and keys are kept. Then uninstall the plugin in Decky.",
   "remove.done": "Removed {count} items from your library. Uninstall the plugin in Decky to finish.",
-  "updates.title": "Emulator updates",
+  "updates.title": "Updates",
   "updates.one": "{emulator}: {latest}",
   "settings.page": "Settings",
   "system.no_emulator": "No emulator",

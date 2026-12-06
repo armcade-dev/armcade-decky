@@ -25,6 +25,9 @@ By hand: download `armcade-decky-vX.Y.Z.zip` from the
 [latest release](https://github.com/armcade-dev/armcade-decky/releases/latest) and, in Decky's settings, turn on
 developer mode and use "Install plugin from zip". The zip carries the CLI for aarch64 and x86_64.
 
+Once installed, Armcade offers its new releases in the quick access panel and in Settings → About, and Decky
+installs one after asking (the zip and its sha256 from GitHub, through the route Decky's store uses).
+
 The UI follows Steam's language: English, Spanish, French, German, Brazilian Portuguese, Russian, Simplified Chinese
 and Japanese; any other shows English.
 
