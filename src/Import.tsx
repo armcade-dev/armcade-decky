@@ -58,8 +58,9 @@ import { addShortcut, armcadeShortcuts } from "./steam";
 
 type Step =
   | { kind: "pick" }
-  // found: how many games of each platform so far; job: the search's, to stop it ("" until it is under way).
-  | { kind: "scanning"; dir: string; found: [system: string, count: number][]; job: string }
+  // found: how many games of each platform so far; walking: the folder being searched, shown in place of dir;
+  // job: the search's, to stop it ("" until it is under way).
+  | { kind: "scanning"; dir: string; found: [system: string, count: number][]; walking?: string; job: string }
   | {
       kind: "select";
       dir?: string; // absent: the new games of the library's ROMs folders
@@ -151,15 +152,17 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     } catch {
       return; // closed without a choice
     }
-    // What is found shows as it comes, at most five times a second: a big folder sends hundreds of batches, and
-    // drawing each one would slow the device down.
+    // What is found, and the folder being searched, show as they come, at most five times a second: a big folder
+    // sends hundreds of batches, and drawing each one would slow the device down. The folder shows that a long walk
+    // through folders with no games goes on.
     const found: Game[] = [];
     let counts: [string, number][] = [];
+    let walking: string | undefined;
     let job = "";
     let timer: ReturnType<typeof setTimeout> | undefined;
     const show = () => {
       timer = undefined;
-      if (importStep.get().kind === "scanning") setStep({ kind: "scanning", dir, found: counts, job });
+      if (importStep.get().kind === "scanning") setStep({ kind: "scanning", dir, found: counts, walking, job });
     };
     setStep({ kind: "scanning", dir, found: [], job });
     // The whole folder, subfolders too, or the files picked: recognised, which leaves out what is not a game.
@@ -174,6 +177,10 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
           const games = gamesOf(batch);
           found.push(...games);
           counts = countFound(counts, games);
+          timer ??= setTimeout(show, 200);
+        },
+        onStep: (_, item) => {
+          walking = item;
           timer ??= setTimeout(show, 200);
         },
       },
@@ -451,7 +458,10 @@ function body(
       const total = step.found.reduce((sum, [, count]) => sum + count, 0);
       return (
         <>
-          <Field label={t("import.scanning", { dir: step.dir })} description={tn("import.found", total)}>
+          <Field
+            label={t("import.scanning", { dir: step.walking ?? step.dir })}
+            description={tn("import.found", total)}
+          >
             <DialogButton disabled={!step.job} onClick={() => cli.jobCancel(step.job)}>
               {total > 0 ? t("import.stop") : t("import.cancel")}
             </DialogButton>
