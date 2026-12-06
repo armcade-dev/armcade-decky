@@ -101,10 +101,6 @@ class Plugin:
         """The CLI every shortcut runs."""
         return self.binary
 
-    async def games_list(self, job: str, directory: str) -> dict:
-        """The games in directory, subfolders too, recognised: `data.items`, relayed as they come."""
-        return await self._cli("games", "list", directory, "--long", "--kind", "game", job=job)
-
     def _listing(self, job: str):
         return lambda *args: self._cli(*args, job=job)
 
@@ -114,7 +110,8 @@ class Plugin:
         return await armcade_cli.list_paths(self._listing(job), dirs, ["--long", "--recursive=false"])
 
     async def games_recognise(self, job: str, paths: list[str]) -> dict:
-        """The games among paths, recognised: what a search for new games opens of the candidates it found."""
+        """The games among paths, files or folders (subfolders too), recognised: `data.items`, relayed as they come.
+        What a pick of games, or a search for new games, opens."""
         return await armcade_cli.list_paths(self._listing(job), paths, ["--long", "--kind", "game"])
 
     async def games_extras(self, job: str, directory: str) -> dict:

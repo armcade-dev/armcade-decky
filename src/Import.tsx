@@ -148,7 +148,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     try {
       // The picker gives real paths: /run/media/SANDISK is a link to /run/media/armada/SANDISK, and a game is
       // its path.
-      ({ path: dir, games: paths } = await pickGames());
+      ({ path: dir, search: paths } = await pickGames());
     } catch {
       return; // closed without a choice
     }
@@ -165,12 +165,13 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
       if (importStep.get().kind === "scanning") setStep({ kind: "scanning", dir, found: counts, walking, job });
     };
     setStep({ kind: "scanning", dir, found: [], job });
-    // The whole folder, subfolders too, or the files picked: recognised, which leaves out what is not a game.
+    // The files and folders picked, subfolders too, or else the whole folder: recognised, in one listing, which
+    // leaves out what is not a game. The title names the folder they were picked in.
     const list = await withJob<Envelope<Listing<Game | Unrecognised>>, Game | Unrecognised>(
       (id) => {
         job = id;
         show();
-        return paths.length === 0 ? cli.gamesList(id, dir) : cli.gamesRecognise(id, paths);
+        return cli.gamesRecognise(id, paths);
       },
       {
         onItems: (batch) => {

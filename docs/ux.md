@@ -176,11 +176,13 @@ game's own, "Back to the emulator's value".
 The user adds games on purpose; nothing about where they came from is kept (the file picker may open at the last
 path used, a convenience only).
 
-1. "Choose games": the file picker, from internal storage, a card or a USB disk; games are ticked, or a whole
-   folder taken. A folder's rows are drawn a window at a time (one may hold 11,000 files); going up focuses the
-   folder left. A folder of more than 30 rows has a search field on top, narrowing them by name or file (that
-   folder only, nothing is read from disk). Games copied by hand into a `ROMs` folder since the last time are offered
-   on the same page, when there are some ("3 new games in your ROMs folders"): the page looks for them as it opens.
+1. "Choose games": the file picker, from internal storage, a card or a USB disk; games and folders are ticked
+   alike (X, or the box at their right; A ticks a game and opens a folder), or the whole folder taken. What is
+   ticked is searched in one listing, folders with their subfolders; opening another folder clears the ticks. A
+   folder's rows are drawn a window at a time (one may hold 11,000 files); going up focuses the folder left. A
+   folder of more than 30 rows has a search field on top, narrowing them by name or file (that folder only, nothing
+   is read from disk). Games copied by hand into a `ROMs` folder since the last time are offered on the same page,
+   when there are some ("3 new games in your ROMs folders"): the page looks for them as it opens.
 2. Review, by platform: a row each, ticked whole with A; opening one lists its games, a window at a time, to untick
    some (a folder may hold thousands). Games already in Steam (a shortcut with their path) are counted, not listed;
    the rest come ticked. "Where to keep them": where they are, internal storage or a card. A USB

@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 - Add games: a folder with more than 30 files has a search field at the top of the file picker, which narrows its
   list by name.
+- Add games: games and folders are ticked alike in the file picker, with X or the box at their right, to add
+  several folders and games at once.
 - Switch: find updates and DLC in a folder (a USB drive included) and copy the ones for your games next to them,
   in a folder Eden reads.
 - Each release lists its zip's checksum in `SHA256SUMS`.

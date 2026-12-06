@@ -95,3 +95,16 @@ export function matching(rows: Row[], query: string): Row[] {
   const has = (text: string) => text.toLocaleLowerCase().includes(q);
   return rows.filter((r) => has(r.name) || (r.kind === "game" && has(r.file)));
 }
+
+// What a pick of games searches: the files and folders ticked in a folder, in its order; nothing ticked, the folder.
+export function toSearch(folder: string, rows: Row[], ticked: ReadonlySet<string>): string[] {
+  const picked = rows.filter((r) => ticked.has(r.path)).map((r) => r.path);
+  return picked.length > 0 ? picked : [folder];
+}
+
+// The ticks after one on a row is toggled: a game and a folder alike.
+export function toggle(ticked: ReadonlySet<string>, path: string): Set<string> {
+  const next = new Set(ticked);
+  if (!next.delete(path)) next.add(path);
+  return next;
+}

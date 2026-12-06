@@ -8,6 +8,7 @@ import {
   FaEject,
   FaFile,
   FaFolder,
+  FaGamepad,
   FaHdd,
   FaLevelUpAlt,
   FaPlug,
@@ -18,18 +19,31 @@ import {
 import * as cli from "./cli";
 import { withJob } from "./jobs";
 import type { CliError, Folder } from "./cli";
-import { errorText, t, tn } from "./i18n";
+import { errorText, t } from "./i18n";
 import { forgetLibrary } from "./library";
 import type { Row as Entry } from "./places";
-import { gameRows, isPlace, matching, Place, places, SEARCH_FROM, trail, WINDOW, windowTo } from "./places";
+import {
+  gameRows,
+  isPlace,
+  matching,
+  Place,
+  places,
+  SEARCH_FROM,
+  toSearch,
+  toggle,
+  trail,
+  WINDOW,
+  windowTo,
+} from "./places";
 import { sizeText } from "./size";
 
 type Kind = "folder" | "file" | "games";
 
-// What was chosen: a folder or a file; for games, the folder and the games ticked in it (none: all of the folder).
+// What was chosen: a folder or a file; for games, the folder and what to search for games, the files and folders
+// ticked in it or else the folder itself.
 interface Picked {
   path: string;
-  games: string[];
+  search: string[];
 }
 
 function pick(kind: Kind): Promise<Picked> {
@@ -43,7 +57,8 @@ function pick(kind: Kind): Promise<Picked> {
 // than a handheld's screen and knows nothing of disks left unmounted.
 export const pickPath = async (kind: "folder" | "file") => (await pick(kind)).path;
 
-// Asks for games: a folder shows the ones in it, listed by name alone, to tick some or take the whole folder.
+// Asks for games: a folder shows the ones in it, listed by name alone, and its folders, to tick some or take the
+// whole folder.
 export const pickGames = () => pick("games");
 
 export const placeIcon = { internal: <FaHdd />, card: <FaSdCard />, usb: <FaUsb /> };
@@ -135,11 +150,12 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
     setRows(next);
     setFolder(result.data);
   };
-  const tick = (path: string) => {
-    const next = new Set(ticked);
-    if (!next.delete(path)) next.add(path);
-    setTicked(next);
-  };
+  const tick = (path: string) => setTicked(toggle(ticked, path));
+  // X ticks any row, game or folder, from the row or from the box at its right.
+  const tickAction = (path: string): FooterLegendProps => ({
+    onSecondaryButton: () => tick(path),
+    onSecondaryActionDescription: t(ticked.has(path) ? "picker.unselect" : "picker.select"),
+  });
   // Mounts or ejects a volume, staying at the places.
   const change = async (call: () => Promise<cli.Envelope<unknown>>) => {
     setBusy(true);
@@ -157,8 +173,8 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
     onClosed();
     closeModal?.();
   };
-  const choose = (path: string, games: string[] = []) => {
-    onPick({ path, games });
+  const choose = (path: string, search: string[] = [path]) => {
+    onPick({ path, search });
     closeModal?.();
   };
   const up = () => (folder?.parent && !isPlace(folder.path, all) ? enter(folder.parent, folder.path) : toPlaces());
@@ -222,10 +238,13 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
           {folder && kind !== "file" && (
             <DialogButton
               style={{ width: "auto", minWidth: 0, flexShrink: 0 }}
-              onClick={() => choose(folder.path, [...ticked])}
+              onClick={() => choose(folder.path, toSearch(folder.path, rows, ticked))}
             >
-              {/* Taking a folder of games adds every game in it: the button says so. */}
-              {ticked.size > 0 ? tn("picker.add", ticked.size) : t(kind === "games" ? "picker.add_all" : "picker.use")}
+              {/* Taking a folder of games adds every game in it: the button says so. What is ticked is counted
+                  alike, games and folders: a folder's games are not known yet. */}
+              {ticked.size === 0
+                ? t(kind === "games" ? "picker.add_all" : "picker.use")
+                : t("picker.add_selected", { count: ticked.size })}
             </DialogButton>
           )}
         </Focusable>
@@ -275,14 +294,31 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
               ))}
             {folder &&
               shown.map((r) =>
-                r.kind === "game" ? (
-                  <Row
-                    key={r.path}
-                    icon={ticked.has(r.path) ? <FaCheckSquare /> : <FaRegSquare />}
-                    name={r.name}
-                    note={r.file}
-                    onClick={() => tick(r.path)}
-                  />
+                kind === "games" && r.kind !== "file" ? (
+                  // Games and folders tick alike, with X or the box at their right. A opens a folder; a game, which
+                  // cannot be opened, it ticks.
+                  <Focusable key={r.path} flow-children="horizontal" style={{ display: "flex", gap: "4px" }}>
+                    {r.kind === "game" ? (
+                      <Row
+                        icon={<FaGamepad />}
+                        name={r.name}
+                        note={r.file}
+                        onClick={() => tick(r.path)}
+                        actions={tickAction(r.path)}
+                      />
+                    ) : (
+                      <Row
+                        icon={<FaFolder />}
+                        name={r.name}
+                        end={<FaChevronRight />}
+                        onClick={() => enter(r.path)}
+                        actions={tickAction(r.path)}
+                      />
+                    )}
+                    <DialogButton style={iconButton} onClick={() => tick(r.path)} {...tickAction(r.path)}>
+                      {ticked.has(r.path) ? <FaCheckSquare /> : <FaRegSquare />}
+                    </DialogButton>
+                  </Focusable>
                 ) : (
                   <Row
                     key={r.path}
