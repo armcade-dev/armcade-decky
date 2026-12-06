@@ -92,6 +92,7 @@ export const ui: Record<UiKey, string> = {
   "system.file_missing": "Отсутствует",
   "system.add": "Добавить",
   "system.adding_file": "Установка {name}",
+  "system.file_added": "Установлено: {name}",
   "system.replace": "Заменить",
   "system.add_file": "Выбрать файл",
   "system.add_folder": "Выбрать папку",

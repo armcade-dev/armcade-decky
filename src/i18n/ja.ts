@@ -92,6 +92,7 @@ export const ui: Record<UiKey, string> = {
   "system.file_missing": "未インストール",
   "system.add": "追加",
   "system.adding_file": "{name} をインストール中",
+  "system.file_added": "{name} をインストールしました",
   "system.replace": "置き換え",
   "system.add_file": "ファイルを選択",
   "system.add_folder": "フォルダーを選択",
