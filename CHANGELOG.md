@@ -21,6 +21,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Add games: while a folder is searched, the games found so far show by platform, and "Stop and choose" offers
+  them without waiting for the rest.
 - Games loads faster: it lists the games' folders and asks each platform what it needs, instead of reading every
   game file each time the library changes. Add games reads each game once, not twice.
 

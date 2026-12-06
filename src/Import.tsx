@@ -9,12 +9,11 @@ import {
   Navigation,
   ProgressBar,
   showModal,
-  SteamSpinner,
 } from "@decky/ui";
 import { useEffect } from "react";
 import { FaCheckSquare, FaChevronRight, FaFolderOpen, FaRegSquare, FaSearch, FaWifi } from "react-icons/fa";
 import * as cli from "./cli";
-import type { CliError, Game, Root, Unrecognised } from "./cli";
+import type { CliError, Envelope, Game, Listing, Root, Unrecognised } from "./cli";
 import { withJob, withProgress } from "./jobs";
 import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t, tn } from "./i18n";
@@ -40,6 +39,8 @@ import {
   unknown,
 } from "./install";
 import { withPlatform } from "./filter";
+import { inPlatformOrder } from "./platforms";
+import { countFound } from "./review";
 import { sizeText } from "./size";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -47,7 +48,8 @@ import { addShortcut, armcadeShortcuts } from "./steam";
 
 type Step =
   | { kind: "pick" }
-  | { kind: "scanning"; dir: string }
+  // found: how many games of each platform so far; job: the search's, to stop it ("" until it is under way).
+  | { kind: "scanning"; dir: string; found: [system: string, count: number][]; job: string }
   | {
       kind: "select";
       dir?: string; // absent: the new games of the library's ROMs folders
@@ -137,13 +139,39 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     } catch {
       return; // closed without a choice
     }
-    setStep({ kind: "scanning", dir });
+    // What is found shows as it comes, at most five times a second: a big folder sends hundreds of batches, and
+    // drawing each one would slow the device down.
+    const found: Game[] = [];
+    let counts: [string, number][] = [];
+    let job = "";
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const show = () => {
+      timer = undefined;
+      if (importStep.get().kind === "scanning") setStep({ kind: "scanning", dir, found: counts, job });
+    };
+    setStep({ kind: "scanning", dir, found: [], job });
     // The whole folder, subfolders too, or the files picked: recognised, which leaves out what is not a game.
-    const list = await withJob((job) =>
-      paths.length === 0 ? cli.gamesList(job, dir) : cli.gamesRecognise(job, paths),
+    const list = await withJob<Envelope<Listing<Game | Unrecognised>>, Game | Unrecognised>(
+      (id) => {
+        job = id;
+        show();
+        return paths.length === 0 ? cli.gamesList(id, dir) : cli.gamesRecognise(id, paths);
+      },
+      {
+        onItems: (batch) => {
+          const games = gamesOf(batch);
+          found.push(...games);
+          counts = countFound(counts, games);
+          timer ??= setTimeout(show, 200);
+        },
+      },
     );
-    if (!list.ok) return setStep({ kind: "error", error: list.error });
-    const games = gamesOf(list.data.items);
+    clearTimeout(timer);
+    // Stopped, the games found so far are the ones to choose from; with none, back to where games come from.
+    const stopped = !list.ok && list.error.code === "cancelled";
+    if (stopped && found.length === 0) return setStep({ kind: "pick" });
+    if (!list.ok && !stopped) return setStep({ kind: "error", error: list.error });
+    const games = list.ok ? gamesOf(list.data.items) : found;
     const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
     await review(games, inLibrary, await library(), dir);
   };
@@ -404,12 +432,25 @@ function body(
           />
         </Focusable>
       );
-    case "scanning":
+    case "scanning": {
+      const counts = new Map(step.found);
+      const total = step.found.reduce((sum, [, count]) => sum + count, 0);
       return (
-        <Field label={t("import.scanning", { dir: step.dir })} focusable>
-          <SteamSpinner />
-        </Field>
+        <>
+          <Field label={t("import.scanning", { dir: step.dir })} description={tn("import.found", total)}>
+            <DialogButton disabled={!step.job} onClick={() => cli.jobCancel(step.job)}>
+              {total > 0 ? t("import.stop") : t("import.cancel")}
+            </DialogButton>
+          </Field>
+          <ProgressBar indeterminate nProgress={0} />
+          {inPlatformOrder([...counts.keys()]).map((system) => (
+            <Field key={system} label={nameOf("system", system)}>
+              {counts.get(system)}
+            </Field>
+          ))}
+        </>
       );
+    }
     case "error":
       return (
         <>
