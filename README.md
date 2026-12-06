@@ -6,11 +6,24 @@ library of SteamOS-like ARM handhelds.
 The plugin is the UI. All the work (scanning games, emulators, configs, launching) is done by the `armcade` CLI,
 which the plugin bundles and calls.
 
+[armcade.dev](https://armcade.dev) · [CLI reference](https://armcade.dev/cli) ·
+[Discord](https://discord.gg/xChZfWQVYz)
+
 ## Install
 
-Download `armcade-decky-vX.Y.Z.zip` from the [latest release](https://github.com/armcade-dev/armcade-decky/releases)
-and, in Decky's settings, turn on developer mode and use "Install plugin from zip". The zip carries the CLI for
-aarch64 and x86_64.
+On the handheld, in desktop mode or over SSH:
+
+```sh
+curl -fsS https://armcade.dev | sh
+```
+
+It installs the latest release, checked against its `SHA256SUMS`, and restarts Decky. If Steam has no Decky Loader,
+it offers to install it first, with Decky's own installer. [Read the script](https://armcade.dev/install) first if you
+like.
+
+By hand: download `armcade-decky-vX.Y.Z.zip` from the
+[latest release](https://github.com/armcade-dev/armcade-decky/releases/latest) and, in Decky's settings, turn on
+developer mode and use "Install plugin from zip". The zip carries the CLI for aarch64 and x86_64.
 
 The UI follows Steam's language: English, Spanish, French, German, Brazilian Portuguese, Russian, Simplified Chinese
 and Japanese; any other shows English.
