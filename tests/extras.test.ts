@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Extra, matchExtras, release, ticked } from "../src/extras.ts";
+import { type Extra, extrasIn, matchExtras, release, ticked } from "../src/extras.ts";
 
 const zelda = "switch:01007EF00011E000";
 const mario = "switch:0100152000022000";
@@ -94,4 +94,17 @@ test("the offers ticked by default are those to copy at first", () => {
     "/usb/mario-dlc.nsp",
     "/usb/zelda-v3.nsp",
   ]);
+});
+
+test("a listing's updates and DLC are told from its games and the files not recognised", () => {
+  const items = [
+    { path: "/usb/zelda.nsp", kind: "game" },
+    extra("/usb/zelda-v1.nsp", "update", zelda, "switch:01007EF00011E800", 65536),
+    { path: "/usb/notes.txt", reason: "unknown" },
+    extra("/usb/zelda-dlc.nsp", "dlc", zelda, "switch:01007EF00011F001"),
+  ];
+  assert.deepEqual(
+    extrasIn(items).map((e) => e.path),
+    ["/usb/zelda-v1.nsp", "/usb/zelda-dlc.nsp"],
+  );
 });

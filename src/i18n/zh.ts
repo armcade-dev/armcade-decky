@@ -80,6 +80,8 @@ export const ui: Record<UiKey, string> = {
   "import.remaining.other": "大约还剩 {count} 分钟",
   "import.remaining_soon": "剩余不到 1 分钟",
   "import.finish": "完成",
+  "import.extras": "找到了适用于您游戏的更新和 DLC",
+  "import.skip": "跳过",
   "system.emulator": "模拟器",
   "system.not_installed": "未安装",
   "system.version": "版本 {version}",

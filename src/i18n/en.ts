@@ -81,6 +81,8 @@ export const ui = {
   "import.remaining.other": "About {count} minutes left",
   "import.remaining_soon": "Less than a minute left",
   "import.finish": "Done",
+  "import.extras": "Updates and DLC found for your games",
+  "import.skip": "Skip",
   "system.emulator": "Emulator",
   "system.not_installed": "Not installed",
   "system.version": "Version {version}",

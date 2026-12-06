@@ -152,10 +152,11 @@ export const gamesLibrary = callable<[job: string, dirs: string[]], Envelope<Lis
   "games_library",
 );
 // The games among paths, files or folders (subfolders too), recognised: what a pick of games, or a search for new
-// games, opens.
-export const gamesRecognise = callable<[job: string, paths: string[]], Envelope<Listing<Game | Unrecognised>>>(
-  "games_recognise",
-);
+// games, opens. With extras, their updates and DLC too.
+export const gamesRecognise = callable<
+  [job: string, paths: string[], extras: boolean],
+  Envelope<Listing<Game | Unrecognised>>
+>("games_recognise");
 // The updates and DLC in a folder (Switch), each with its game's identity: to match games kept elsewhere.
 export const gamesExtras = callable<[job: string, dir: string], Envelope<Listing<Extra>>>("games_extras");
 // Copies a game, whole, into a folder: a job, with progress by bytes. The copy's path is a new game.

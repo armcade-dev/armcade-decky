@@ -14,6 +14,8 @@ import { sizeText } from "./size";
 
 // The emulator setting that names the folder its updates and DLC are read from.
 export const UPDATES_DIR = "updates.dir";
+// The platform whose updates and DLC are files of their own, copied next to its games.
+export const EXTRAS_SYSTEM = "switch";
 
 // Where this platform's updates are read from and where Armcade copies them.
 export interface Place {
@@ -138,7 +140,9 @@ export function ExtrasReview({ games, picked, onPick, place, copy, children }: R
                   ? t("extras.update", { version: extra.version !== undefined ? release(extra.version) : "" }).trim()
                   : t("extras.dlc")
               }
-              note={present ? t("extras.present") : `${extra.path.slice(extra.path.lastIndexOf("/") + 1)}`}
+              note={[extra.path.slice(extra.path.lastIndexOf("/") + 1), present && t("extras.present")]
+                .filter(Boolean)
+                .join(" · ")}
               end={sizeText(extra.size)}
               onClick={present ? undefined : () => toggle(extra.path)}
             />

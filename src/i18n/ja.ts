@@ -82,6 +82,8 @@ export const ui: Record<UiKey, string> = {
   "import.remaining.other": "残り約 {count} 分",
   "import.remaining_soon": "残り 1 分未満",
   "import.finish": "完了",
+  "import.extras": "お持ちのゲームのアップデートと DLC が見つかりました",
+  "import.skip": "スキップ",
   "system.emulator": "エミュレーター",
   "system.not_installed": "未インストール",
   "system.version": "バージョン {version}",

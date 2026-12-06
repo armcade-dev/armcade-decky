@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
   several folders and games at once.
 - Switch: find updates and DLC in a folder (a USB drive included) and copy the ones for your games next to them,
   in a folder Eden reads.
+- Add games: the updates and DLC found with the games, for them or for games already in your library, are offered
+  once the games are added, by game, with the newest update and the DLC you lack ticked; "Skip" leaves them. Picking
+  only updates or DLC goes straight to them.
 - Each release lists its zip's checksum in `SHA256SUMS`.
 - A system file added (a BIOS, keys) says so in a notification.
 - Add games: when it is done, each platform that still needs something (a BIOS, keys, firmware) says what, with
