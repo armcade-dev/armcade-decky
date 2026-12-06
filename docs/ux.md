@@ -178,8 +178,9 @@ path used, a convenience only).
 
 1. "Choose games": the file picker, from internal storage, a card or a USB disk; games are ticked, or a whole
    folder taken. A folder's rows are drawn a window at a time (one may hold 11,000 files); going up focuses the
-   folder left. Games copied by hand into a `ROMs` folder since the last time are offered on the same page, when
-   there are some ("3 new games in your ROMs folders"): the page looks for them as it opens.
+   folder left. A folder of more than 30 rows has a search field on top, narrowing them by name or file (that
+   folder only, nothing is read from disk). Games copied by hand into a `ROMs` folder since the last time are offered
+   on the same page, when there are some ("3 new games in your ROMs folders"): the page looks for them as it opens.
 2. Review, by platform: a row each, ticked whole with A; opening one lists its games, a window at a time, to untick
    some (a folder may hold thousands). Games already in Steam (a shortcut with their path) are counted, not listed;
    the rest come ticked. "Where to keep them": where they are, internal storage or a card. A USB

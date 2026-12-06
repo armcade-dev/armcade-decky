@@ -1,4 +1,4 @@
-import { DialogButton, Focusable, ModalRoot, showModal } from "@decky/ui";
+import { DialogButton, Focusable, ModalRoot, showModal, TextField } from "@decky/ui";
 import type { FooterLegendProps } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -21,7 +21,7 @@ import type { CliError, Folder } from "./cli";
 import { errorText, t, tn } from "./i18n";
 import { forgetLibrary } from "./library";
 import type { Row as Entry } from "./places";
-import { gameRows, isPlace, Place, places, trail, WINDOW, windowTo } from "./places";
+import { gameRows, isPlace, matching, Place, places, SEARCH_FROM, trail, WINDOW, windowTo } from "./places";
 import { sizeText } from "./size";
 
 type Kind = "folder" | "file" | "games";
@@ -91,6 +91,7 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
   const [error, setError] = useState<CliError | undefined>();
   const [busy, setBusy] = useState(false);
   const [limit, setLimit] = useState(WINDOW);
+  const [query, setQuery] = useState("");
   // The row to focus once a folder is drawn: the folder just left, going up; else the first.
   const focusAt = useRef(0);
 
@@ -121,6 +122,7 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
     if (games && !games.ok) return setError(games.error);
     setError(undefined);
     setTicked(new Set());
+    setQuery("");
     const next: Entry[] = games
       ? gameRows(result.data.entries, games.data.items ?? [])
       : result.data.entries.map((e) => ({ kind: e.dir ? "folder" : "file", name: e.name, path: e.path }));
@@ -187,7 +189,14 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
     seen.observe(end.current);
     return () => seen.disconnect();
   });
-  const shown = rows.slice(0, limit);
+  // A search narrows the folder's rows, from their top; what is ticked stays ticked while it is hidden.
+  const search = (text: string) => {
+    setQuery(text);
+    setLimit(WINDOW);
+    if (list.current) list.current.scrollTop = 0;
+  };
+  const found = matching(rows, query);
+  const shown = found.slice(0, limit);
 
   // Every part keeps its height whatever is shown, so the dialog does not change size while walking folders.
   return (
@@ -220,6 +229,16 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
             </DialogButton>
           )}
         </Focusable>
+        {/* A long folder is searched by name, as the Games list is: scrolling to a game among thousands takes long. */}
+        {folder && rows.length > SEARCH_FROM && (
+          <div style={{ flexShrink: 0 }}>
+            <TextField
+              {...({ placeholder: t("filter.search") } as object)}
+              value={query}
+              onChange={(e) => search(e.currentTarget.value)}
+            />
+          </div>
+        )}
         <div ref={list} style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
           <Focusable ref={items} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             {folder === null &&
@@ -274,9 +293,11 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
                   />
                 ),
               )}
-            {folder && rows.length === 0 && <div style={{ padding: "12px", ...dim }}>{t("picker.empty")}</div>}
+            {folder && found.length === 0 && (
+              <div style={{ padding: "12px", ...dim }}>{t(rows.length === 0 ? "picker.empty" : "picker.no_match")}</div>
+            )}
           </Focusable>
-          {folder && rows.length > limit && <div ref={end} style={{ height: "1px" }} />}
+          {folder && found.length > limit && <div ref={end} style={{ height: "1px" }} />}
         </div>
         {error && <div style={{ flexShrink: 0, fontSize: "0.85em", ...oneLine }}>{errorText(error)}</div>}
       </Focusable>

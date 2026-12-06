@@ -84,3 +84,14 @@ export const WINDOW = 60;
 
 // How many rows to draw for the one at `index` to be among them: whole windows, as scrolling down adds them.
 export const windowTo = (index: number): number => (Math.floor(Math.max(index, 0) / WINDOW) + 1) * WINDOW;
+
+// A folder with more rows than this has a search field: fewer fit a screen or two.
+export const SEARCH_FROM = 30;
+
+// The rows whose name, or file, has the query in it, whatever the case. An empty query leaves every row.
+export function matching(rows: Row[], query: string): Row[] {
+  const q = query.trim().toLocaleLowerCase();
+  if (!q) return rows;
+  const has = (text: string) => text.toLocaleLowerCase().includes(q);
+  return rows.filter((r) => has(r.name) || (r.kind === "game" && has(r.file)));
+}

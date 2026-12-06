@@ -255,6 +255,7 @@ export const ui: Record<UiKey, string> = {
   "picker.add.other": "{count} 本を追加",
   "picker.add_all": "すべて追加",
   "picker.empty": "何もありません",
+  "picker.no_match": "検索に一致するものはありません",
   "games.to_fix": "問題あり",
   "games.all": "すべて",
   "games.select": "複数選択",

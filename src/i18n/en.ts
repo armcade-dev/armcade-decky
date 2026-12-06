@@ -232,6 +232,7 @@ export const ui = {
   "picker.add.other": "Add {count} games",
   "picker.add_all": "Add all",
   "picker.empty": "Nothing here",
+  "picker.no_match": "Nothing here matches this search",
   "games.to_fix": "With problems",
   "games.all": "All",
   "games.select": "Select several",

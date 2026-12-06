@@ -237,6 +237,7 @@ export const ui: Record<UiKey, string> = {
   "picker.add.other": "{count} Spiele hinzufügen",
   "picker.add_all": "Alle hinzufügen",
   "picker.empty": "Hier ist nichts",
+  "picker.no_match": "Nichts hier passt zu dieser Suche",
   "games.to_fix": "Mit Problemen",
   "games.all": "Alle",
   "games.select": "Mehrere auswählen",

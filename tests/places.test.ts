@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { gameRows, gamesIn, isPlace, places, trail, WINDOW, windowTo } from "../src/places.ts";
+import { gameRows, gamesIn, isPlace, matching, places, trail, WINDOW, windowTo } from "../src/places.ts";
 
 const volume = (name: string, path: string | null, usb = true) => ({
   device: `/dev/${name}`,
@@ -76,4 +76,16 @@ test("the picker draws whole windows of rows, enough for the one to focus", () =
   assert.equal(windowTo(WINDOW - 1), WINDOW);
   assert.equal(windowTo(WINDOW), 2 * WINDOW);
   assert.equal(windowTo(5 * WINDOW + 3), 6 * WINDOW);
+});
+
+test("the picker's search keeps the rows with the query in their name or file, whatever the case", () => {
+  const rows = [
+    { kind: "folder" as const, name: "Mario hacks", path: "/r/Mario hacks" },
+    { kind: "game" as const, name: "Super Mario Bros.", path: "/r/smb.zip", file: "smb.zip" },
+    { kind: "game" as const, name: "Zelda", path: "/r/Zelda (USA).zip", file: "Zelda (USA).zip" },
+  ];
+  assert.deepEqual(matching(rows, "  "), rows);
+  assert.deepEqual(matching(rows, "MARIO"), rows.slice(0, 2));
+  assert.deepEqual(matching(rows, "(usa)"), [rows[2]]);
+  assert.deepEqual(matching(rows, "metroid"), []);
 });

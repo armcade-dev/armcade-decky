@@ -231,6 +231,7 @@ export const ui: Record<UiKey, string> = {
   "picker.add.other": "添加 {count} 款游戏",
   "picker.add_all": "全部添加",
   "picker.empty": "此处没有内容",
+  "picker.no_match": "没有符合搜索的内容",
   "games.to_fix": "有问题",
   "games.all": "全部",
   "games.select": "多选",
