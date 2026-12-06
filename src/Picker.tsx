@@ -15,6 +15,7 @@ import {
   FaUsb,
 } from "react-icons/fa";
 import * as cli from "./cli";
+import { withJob } from "./jobs";
 import type { CliError, Folder } from "./cli";
 import { errorText, t, tn } from "./i18n";
 import { forgetLibrary } from "./library";
@@ -97,7 +98,7 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
   const enter = async (path: string) => {
     const [result, games] = await Promise.all([
       cli.browse(path, kind === "file"),
-      kind === "games" ? cli.gamesHere(path) : undefined,
+      kind === "games" ? withJob((job) => cli.gamesHere(job, path)) : undefined,
     ]);
     if (!result.ok) return setError(result.error);
     if (games && !games.ok) return setError(games.error);
@@ -105,7 +106,7 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
     setTicked(new Set());
     setRows(
       games
-        ? gameRows(result.data.entries, games.data.games)
+        ? gameRows(result.data.entries, games.data.items ?? [])
         : result.data.entries.map((e) => ({ kind: e.dir ? "folder" : "file", name: e.name, path: e.path })),
     );
     setFolder(result.data);

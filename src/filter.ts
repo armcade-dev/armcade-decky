@@ -1,12 +1,12 @@
 // The library's games and what the Games list does with them: pure, so it is tested without Steam or the CLI.
-import type { CliError, Emulator, GameDetail } from "./cli";
+import type { CliError, Emulator, Game, SystemStatus } from "./cli";
 import type { Shortcut } from "./steam";
 
 // A game of the library: its Steam shortcut and what the CLI says of its file.
 export interface LibraryGame {
   shortcut: Shortcut;
   hidden: boolean;
-  game?: GameDetail; // absent: the CLI cannot show it, `error` says why
+  game?: Game; // absent: the CLI cannot read it, `error` says why; its problems are its platform's and its own
   error?: CliError;
 }
 
@@ -18,8 +18,38 @@ export interface Library {
 export const problemsOf = (g: LibraryGame): CliError[] => (g.error ? [g.error] : (g.game?.problems ?? []));
 
 // A game with settings or an emulator of its own.
-export const hasOwn = (g: LibraryGame): boolean =>
-  !!g.game && (g.game.emulator_choice === "game" || g.game.settings.some((s) => s.from === "game"));
+export const hasOwn = (g: LibraryGame): boolean => !!g.game?.own;
+
+const parent = (path: string) => path.slice(0, path.lastIndexOf("/")) || "/";
+
+// The folders to list for a library: each shortcut's, once. Listed alone (not their subfolders), they hold every
+// game of the library and little else, in a few listings however many games there are.
+export const libraryDirs = (paths: string[]): string[] => [...new Set(paths.map(parent))];
+
+// Games with their platform's problems (doctor's: an emulator, a BIOS or keys missing) before their own.
+export function withPlatform(games: Game[], systems: SystemStatus[]): Game[] {
+  const platform = new Map(systems.map((s) => [s.system, s.problems]));
+  return games.map((g) => ({ ...g, problems: [...(platform.get(g.system) ?? []), ...(g.problems ?? [])] }));
+}
+
+// Each shortcut with what the listing says of its file: the game, with its platform's problems (doctor's) before
+// its own; or why there is none (the file is gone, or is no game).
+export function joinLibrary(
+  shortcuts: Shortcut[],
+  hidden: (appid: number) => boolean,
+  items: (Game | { path: string; reason: string })[],
+  systems: SystemStatus[],
+): LibraryGame[] {
+  const byPath = new Map(items.map((i) => [i.path, i]));
+  return shortcuts.map((shortcut) => {
+    const item = byPath.get(shortcut.path);
+    const entry = { shortcut, hidden: hidden(shortcut.appid) };
+    if (!item) return { ...entry, error: { code: "game_missing", params: { path: shortcut.path }, message: "" } };
+    if (!("system" in item) || item.kind !== "game")
+      return { ...entry, error: { code: "game_unknown", params: { path: shortcut.path }, message: "" } };
+    return { ...entry, game: withPlatform([item], systems)[0] };
+  });
+}
 
 export interface Filter {
   system?: string;

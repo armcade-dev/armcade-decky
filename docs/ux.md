@@ -71,7 +71,7 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | Feature | Source |
 |---|---|
 | Import (see [Import](#import)) | plugin, CLI `games list` |
-| The list: every Armcade game with its platform, file and state (own settings, problems); an icon at the row's end when it is hidden in Steam or something stops it | Steam shortcuts, CLI `games show` with every path |
+| The list: every Armcade game with its platform, file and state (own settings, problems); an icon at the row's end when it is hidden in Steam or something stops it | Steam shortcuts, CLI `doctor` and `games list --long` over the shortcuts' folders |
 | A tab per platform and, while there are some, one for the games with problems (L1/R1); search | plugin |
 | A game: A opens its page, X hides or shows it in Steam, Y starts selecting | plugin |
 | Several games: select all the filtered ones; hide or show, remove from the library, choose their emulator | plugin, CLI `games use` |
@@ -129,7 +129,7 @@ so they are one entry.
 
 | Feature | Source |
 |---|---|
-| Internal storage, cards and USB disks, each in the same words: a bar (Armcade's games, the rest, free), free space of the total, the games on it and what they take | plugin (`roots`, `volumes`), CLI `games show` |
+| Internal storage, cards and USB disks, each in the same words: a bar (Armcade's games, the rest, free), free space of the total, the games on it and what they take | plugin (`roots`, `volumes`), CLI `games list --long` |
 | Mount a USB disk (read-only), unmount a disk to unplug it | plugin (`udisksctl`) |
 | Read again every 3 s while the page is open, so a card put in shows by itself | plugin (`lsblk`) |
 

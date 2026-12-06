@@ -9,9 +9,10 @@ import {
   libraryRoots,
   mayLeave,
   needed,
-  notAGame,
+  notGames,
   remaining,
   rootOf,
+  toInstall,
   unknown,
   updatesDest,
 } from "../src/install.ts";
@@ -39,10 +40,33 @@ test("unknown candidates are the ones neither in the library nor rejected before
 });
 
 test("only what the CLI says is not a game is rejected for good", () => {
-  assert.equal(notAGame("game_unknown"), true);
-  assert.equal(notAGame("not_a_game"), true);
-  assert.equal(notAGame("io_failed"), false);
-  assert.equal(notAGame("game_missing"), false);
+  const items = [
+    { path: "/r/a.chd", kind: "game" },
+    { path: "/r/b.nsp", kind: "update" },
+    { path: "/r/c.iso", reason: "unreadable" },
+    { path: "/r/d.iso", reason: "missing" },
+    { path: "/r/e.bin", reason: "unknown" },
+  ];
+  const paths = ["/r/a.chd", "/r/b.nsp", "/r/c.iso", "/r/d.iso", "/r/e.bin", "/r/f.cue"];
+  assert.deepEqual(notGames(paths, items), ["/r/b.nsp", "/r/e.bin", "/r/f.cue"]);
+});
+
+test("what is installed is each wanted platform's missing emulator, or a frontend's missing cores", () => {
+  const missing = (code: string, core?: string) => ({ code, params: core ? { core } : {}, message: "" });
+  const systems = [
+    { system: "switch", emulator: "eden", choice: "default", problems: [missing("emulator_missing")] },
+    { system: "psx", emulator: "retroarch", choice: "default", problems: [missing("core_missing", "pcsx")] },
+    { system: "n64", emulator: "retroarch", choice: "default", problems: [missing("core_missing", "mupen")] },
+    { system: "gc", emulator: "dolphin", choice: "default", problems: [missing("system_files_missing")] },
+    { system: "ps2", emulator: "armsx2", choice: "default", problems: [missing("emulator_missing")] },
+  ];
+  assert.deepEqual(
+    [...toInstall(systems, new Set(["switch", "psx", "n64", "gc"]))],
+    [
+      ["eden", []],
+      ["retroarch", ["pcsx", "mupen"]],
+    ],
+  );
 });
 
 test("games are grouped by platform, in the order they come", () => {

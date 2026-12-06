@@ -1,3 +1,5 @@
+import type { SystemStatus } from "./cli";
+
 // Where the plugin keeps the games it manages: `<root>/ROMs/<system>`, the folder names ES-DE uses. The CLI knows
 // nothing of this layout: it lists, copies and moves in the folders it is given.
 export function libraryDir(root: string): string {
@@ -59,10 +61,27 @@ export function defaultDest(paths: string[], library: { path: string; free: numb
   return [...library].sort((a, b) => b.free - a.free)[0]?.path ?? null;
 }
 
-// What the CLI answers for a file that is not a game (an update, a file of another kind). Any other error (a
-// disk that failed to read) may be gone next time: the file is asked about again.
-export function notAGame(code: string): boolean {
-  return code === "game_unknown" || code === "not_a_game";
+// The candidates the CLI did not recognise as games, given the items it listed for them: rejected for good, so a
+// search for new games does not read them again. One it could not read, or did not find, may be there next time.
+export function notGames(paths: string[], items: { path: string; kind?: string; reason?: string }[]): string[] {
+  const kept = new Set(
+    items.filter((i) => i.kind === "game" || i.reason === "unreadable" || i.reason === "missing").map((i) => i.path),
+  );
+  return paths.filter((p) => !kept.has(p));
+}
+
+// What a platform lacks that armcade installs, for the systems wanted: each emulator missing, or a frontend whose
+// core is, with those cores. From doctor's status of each system.
+export function toInstall(systems: SystemStatus[], wanted: Set<string>): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const s of systems) {
+    if (!wanted.has(s.system) || !s.emulator) continue;
+    const missing = s.problems.some((p) => p.code === "emulator_missing");
+    const cores = s.problems.filter((p) => p.code === "core_missing").map((p) => String(p.params?.core));
+    if (!missing && cores.length === 0) continue;
+    out.set(s.emulator, [...new Set([...(out.get(s.emulator) ?? []), ...cores])]);
+  }
+  return out;
 }
 
 // The candidates worth recognising: not a game of the library, nor one the CLI already said is not a game.
