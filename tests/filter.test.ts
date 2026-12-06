@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { programs } from "../src/emulators.ts";
-import { filtered, hasOwn, platformCounts } from "../src/filter.ts";
+import { filtered, hasOwn, joinLibrary, libraryDirs, platformCounts } from "../src/filter.ts";
 import type { Filter, LibraryGame } from "../src/filter.ts";
 
 function game(name: string, system: string, more: Partial<LibraryGame> & { own?: boolean; identity?: string } = {}) {
@@ -14,10 +14,9 @@ function game(name: string, system: string, more: Partial<LibraryGame> & { own?:
       system,
       title: name,
       identity,
+      kind: "game",
       problems: [],
-      extras: [],
-      emulator_choice: "default",
-      settings: [{ key: "render_scale", value: "2", from: own ? "game" : "emulator" }],
+      own,
     },
     ...rest,
   } as LibraryGame;
@@ -46,11 +45,49 @@ test("each filter narrows the list, and they combine", () => {
   assert.deepEqual(names({ system: "switch", problems: true }), []);
 });
 
-test("a game with its own emulator has settings of its own", () => {
-  const g = game("x", "gc");
-  g.game!.emulator_choice = "game";
-  assert.equal(hasOwn(g), true);
+test("a game the CLI says has an emulator or settings of its own has its own", () => {
+  assert.equal(hasOwn(library[1]), true);
   assert.equal(hasOwn(library[0]), false);
+});
+
+test("a library lists each shortcut's folder once", () => {
+  assert.deepEqual(libraryDirs(["/roms/gc/a.rvz", "/roms/ps2/b.chd", "/roms/gc/c.rvz", "/d.iso"]), [
+    "/roms/gc",
+    "/roms/ps2",
+    "/",
+  ]);
+});
+
+test("shortcuts are joined to the listing by path, with their platform's problems before their own", () => {
+  const shortcut = (appid: number, path: string) => ({ appid, name: path, path });
+  const item = (path: string, kind: "game" | "update", problems: { code: string; message: string }[] = []) => ({
+    path,
+    system: "ps3",
+    systems: ["ps3"],
+    title: path,
+    kind,
+    files: [path],
+    size: 1,
+    problems,
+  });
+  const key = { code: "disc_key_missing", message: "" };
+  const firmware = { code: "system_files_missing", message: "" };
+  const joined = joinLibrary(
+    [shortcut(1, "/r/a.iso"), shortcut(2, "/r/gone.iso"), shortcut(3, "/r/x.txt"), shortcut(4, "/r/u.pkg")],
+    (appid) => appid === 1,
+    [item("/r/a.iso", "game", [key]), { path: "/r/x.txt", reason: "unknown" }, item("/r/u.pkg", "update")],
+    [{ system: "ps3", choice: "default", problems: [firmware] }],
+  );
+  assert.deepEqual(joined[0].game?.problems, [firmware, key]);
+  assert.equal(joined[0].hidden, true);
+  assert.deepEqual(
+    joined.slice(1).map((g) => [g.hidden, g.game, g.error?.code]),
+    [
+      [false, undefined, "game_missing"],
+      [false, undefined, "game_unknown"],
+      [false, undefined, "game_unknown"],
+    ],
+  );
 });
 
 test("platforms with games are counted, in the systems' order; a game the CLI cannot show has none", () => {

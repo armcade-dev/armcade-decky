@@ -73,11 +73,12 @@ are removed several at once. Renaming a shortcut to the CLI's title went with it
 
 The pages as [`ux.md`](ux.md) describes them: Platforms, Emulators, Games, RetroAchievements, Settings.
 
-- [x] Games: the list with its filters, pages, hide, and actions on several games (`games show` with every path).
+- [x] Games: the list with its filters, pages, hide, and actions on several games (`doctor` plus a streamed
+  `games list` over the shortcuts' folders).
 - [x] Platforms: the ones with games; a platform's emulator, installing another, its games.
 - [x] Emulators: installed and available; an emulator's builds, system files and settings.
 - [x] RetroAchievements on its own page.
-- [ ] Bundle a CLI release that has `games show` with several paths.
+- [ ] Bundle a CLI release that streams `games list` (v0.3.0).
 - [x] Checked on the Odin: every page with the real library; hiding and showing a game from the list
   (`collectionStore.SetAppsAsHidden`, read back with `BIsHidden`).
 - [ ] Check on the Odin, with the pad: L1/R1 turning pages, X and Y on a game's row; the list with a library of

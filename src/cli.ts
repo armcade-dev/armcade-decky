@@ -102,16 +102,32 @@ export const version = callable<[], Envelope<Version>>("version");
 export const doctor = callable<[], Envelope<Doctor>>("doctor");
 export const emulatorsList = callable<[], Envelope<{ emulators: Emulator[] }>>("emulators_list");
 
-// A game as `games list --long` recognises it: what the file is, not what runs it.
+// A file as `games list --long` recognises it: what it is, not what runs it.
 export interface Game {
   path: string;
   system: string;
   systems: string[]; // the systems its name allows
   title: string;
+  kind: "game" | "update" | "dlc";
   identity?: string;
-  extras: string[]; // Switch updates and DLC found next to it
+  base?: string; // an update's or DLC's game identity
+  version?: number; // an update's or DLC's
   files: string[]; // every file of the game, path first
   size: number; // bytes of files
+  problems: CliError[]; // what stops this game itself (a missing disc key); its platform's are doctor's
+  own?: boolean; // it has an emulator or settings of its own
+}
+
+// A file `games list --all` lists without recognising it.
+export interface Unrecognised {
+  path: string;
+  reason: "unknown" | "unreadable" | "missing"; // missing: a path given that is not there
+}
+
+// What a listing ends with: its items, which also come one batch at a time as `items` events while it runs.
+export interface Listing<T> {
+  count: number;
+  items?: T[]; // absent when there are none
 }
 
 // A job's progress line, relayed by the backend as a `progress` event with the job ID the frontend gave.
@@ -130,9 +146,18 @@ export interface Installed {
 export const cliPath = callable<[], string>("cli_path");
 // An icon file `emulators list` names, as a data URI the page can draw; null when it is not an image.
 export const emulatorIcon = callable<[path: string], string | null>("emulator_icon");
-export const gamesList = callable<[dir: string], Envelope<{ games: Game[] }>>("games_list");
+// Listings are jobs: their items come as they are found (see jobs.ts's withJob), and the job can be cancelled.
+export const gamesList = callable<[job: string, dir: string], Envelope<Listing<Game>>>("games_list");
+// Every file in folders, alone (not their subfolders), whatever its kind: what the library joins its shortcuts to.
+export const gamesLibrary = callable<[job: string, dirs: string[]], Envelope<Listing<Game | Unrecognised>>>(
+  "games_library",
+);
+// The games among files, recognised: what a search for new games opens of the candidates it found.
+export const gamesRecognise = callable<[job: string, paths: string[]], Envelope<Listing<Game | Unrecognised>>>(
+  "games_recognise",
+);
 // The updates and DLC in a folder (Switch), each with its game's identity: to match games kept elsewhere.
-export const gamesExtras = callable<[dir: string], Envelope<{ games: Extra[] }>>("games_extras");
+export const gamesExtras = callable<[job: string, dir: string], Envelope<Listing<Extra>>>("games_extras");
 // Copies a game, whole, into a folder: a job, with progress by bytes. The copy's path is a new game.
 export const gamesCopy = callable<
   [job: string, path: string, dir: string],
@@ -149,9 +174,9 @@ export interface Candidate {
   title: string;
   systems: string[];
 }
-export const gamesCandidates = callable<[dir: string], Envelope<{ games: Candidate[] }>>("games_candidates");
+export const gamesCandidates = callable<[job: string, dir: string], Envelope<Listing<Candidate>>>("games_candidates");
 // The same for dir alone, without its subfolders.
-export const gamesHere = callable<[dir: string], Envelope<{ games: Candidate[] }>>("games_here");
+export const gamesHere = callable<[job: string, dir: string], Envelope<Listing<Candidate>>>("games_here");
 // Deletes a game's files, every one of them, and forgets the emulator chosen for it.
 export const gamesRemove = callable<[path: string], Envelope<{ path: string }>>("games_remove");
 // Stops a running job, which then answers `cancelled`.
@@ -227,8 +252,9 @@ export const gamesUse = callable<
   Envelope<{ emulator: string }>
 >("games_use");
 
-// A game as `games show` gives it: also what runs it on this device, and what stops it.
+// A game as `games show` gives it: also its updates and DLC, what runs it on this device, and what stops it.
 export interface GameDetail extends Game {
+  extras: string[]; // Switch updates and DLC found next to it
   emulator?: string;
   problems: CliError[];
   emulator_choice: "game" | "system" | "default";
@@ -239,9 +265,6 @@ export interface GameDetail extends Game {
 
 export const gamesShow = callable<[path: string], Envelope<GameDetail>>("games_show");
 
-// A game of a library, or its path and why the CLI cannot show it (file gone, disk unplugged, not a game).
-export type GameEntry = GameDetail | { path: string; error: CliError };
-export const gamesShowMany = callable<[paths: string[]], Envelope<{ games: GameEntry[] }>>("games_show_many");
 // A place games can be installed to: the home folder (no name) or a disk the user can write to.
 export interface Root {
   path: string;

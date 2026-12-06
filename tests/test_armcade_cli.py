@@ -95,21 +95,6 @@ class EnvironmentTest(unittest.TestCase):
         self.assertEqual(env, {"PATH": "/usr/bin", "HOME": "/home/armada", "XDG_RUNTIME_DIR": "/run/user/1000"})
 
 
-class EnvelopeTest(unittest.TestCase):
-    def test_takes_the_last_line_after_progress(self):
-        out = b'{"type":"progress","step":"download","progress":0.5}\n{"ok":true,"data":{"a":1}}\n'
-        self.assertEqual(armcade_cli.envelope(out, b"", 0), {"ok": True, "data": {"a": 1}})
-
-    def test_passes_cli_errors_through(self):
-        out = b'{"ok":false,"error":{"code":"game_missing","params":{"path":"/x"},"message":"m"}}\n'
-        self.assertEqual(armcade_cli.envelope(out, b"", 1)["error"]["code"], "game_missing")
-
-    def test_no_envelope_is_cli_failed(self):
-        result = armcade_cli.envelope(b"panic\n", b"goroutine 1\n", 2)
-        self.assertEqual(result["error"]["code"], "cli_failed")
-        self.assertEqual(result["error"]["params"], {"exit": 2, "stderr": "goroutine 1"})
-
-
 class RunTest(unittest.TestCase):
     def test_missing_binary_is_cli_missing(self):
         result = asyncio.run(armcade_cli.run("/nonexistent/armcade", ["version"], {}))
@@ -141,6 +126,39 @@ class RunTest(unittest.TestCase):
             result = asyncio.run(armcade_cli.run(script, ["emulators", "install", "eden"], {}, on_progress))
         self.assertEqual(result, {"ok": True, "data": {}})
         self.assertEqual(seen, [{"type": "progress", "step": "download", "item": "eden", "progress": 0.5}])
+
+    def run_script(self, body, on_item=None):
+        with tempfile.TemporaryDirectory() as d:
+            script = os.path.join(d, "armcade")
+            with open(script, "w") as f:
+                f.write("#!/bin/sh\n" + body)
+            os.chmod(script, 0o755)
+            return asyncio.run(armcade_cli.run(script, ["games", "list"], {}, on_item=on_item))
+
+    def test_items_come_one_by_one_and_with_the_envelope(self):
+        seen = []
+
+        async def on_item(msg):
+            seen.append(msg)
+
+        result = self.run_script(
+            "echo '{\"path\":\"/a\"}'\necho '{\"type\":\"progress\",\"progress\":0.5}'\n"
+            "echo '{\"path\":\"/b\"}'\necho '{\"ok\":true,\"data\":{\"count\":2}}'\n",
+            on_item,
+        )
+        self.assertEqual(seen, [{"path": "/a"}, {"path": "/b"}])
+        self.assertEqual(result, {"ok": True, "data": {"count": 2, "items": [{"path": "/a"}, {"path": "/b"}]}})
+
+    def test_an_error_after_items_is_the_result(self):
+        result = self.run_script(
+            "echo '{\"path\":\"/a\"}'\necho '{\"ok\":false,\"error\":{\"code\":\"io_failed\"}}'\nexit 1\n"
+        )
+        self.assertEqual(result, {"ok": False, "error": {"code": "io_failed"}})
+
+    def test_no_envelope_is_cli_failed(self):
+        result = self.run_script("echo panic\necho goroutine 1 >&2\nexit 2\n")
+        self.assertEqual(result["error"]["code"], "cli_failed")
+        self.assertEqual(result["error"]["params"], {"exit": 2, "stderr": "goroutine 1"})
 
     def test_passes_stdin(self):
         with tempfile.TemporaryDirectory() as d:
@@ -283,42 +301,53 @@ class RootsTest(unittest.TestCase):
         self.assertEqual([r["path"] for r in roots], ["/home/armada"])
 
 
-class ShowManyTest(unittest.TestCase):
+class BatchesTest(unittest.TestCase):
+    def test_a_batch_goes_when_full_or_late_and_the_rest_on_flush(self):
+        sent, now = [], [0.0]
+
+        async def send(batch):
+            sent.append([i["n"] for i in batch])
+
+        async def go():
+            batches = armcade_cli.Batches(send, size=2, seconds=1, clock=lambda: now[0])
+            for n in range(3):
+                await batches.add({"n": n})
+            now[0] = 2.0
+            await batches.add({"n": 3})
+            await batches.add({"n": 4})
+            await batches.flush()
+            await batches.flush()
+
+        asyncio.run(go())
+        self.assertEqual(sent, [[0, 1], [2, 3], [4]])
+
+
+class ListPathsTest(unittest.TestCase):
     def run_with(self, paths, answer, at_once=500):
         calls = []
 
         async def cli(*args):
             calls.append(args)
-            return answer(args[2:])
+            return answer(args)
 
-        return asyncio.run(armcade_cli.show_many(cli, paths, at_once)), calls
+        return asyncio.run(armcade_cli.list_paths(cli, paths, ["--long"], at_once)), calls
 
-    def test_several_paths_in_chunks_keep_their_order(self):
-        result, calls = self.run_with(
-            ["a", "b", "c", "d", "e"],
-            lambda paths: {"ok": True, "data": {"games": [{"path": p} for p in paths]}},
-            at_once=2,
-        )
-        self.assertEqual([len(c) - 2 for c in calls], [2, 2, 1])
-        self.assertEqual([g["path"] for g in result["data"]["games"][:4]], ["a", "b", "c", "d"])
+    def test_paths_go_in_chunks_and_items_keep_their_order(self):
+        def listed(args):
+            return {"ok": True, "data": {"count": 1, "items": [{"path": p} for p in args[2:-1]]}}
 
-    def test_a_lone_path_is_an_entry_like_the_others(self):
-        game = {"path": "a", "system": "gc"}
-        result, _ = self.run_with(["a"], lambda _: {"ok": True, "data": game})
-        self.assertEqual(result["data"]["games"], [game])
-        gone = {"code": "game_missing", "params": {"path": "a"}, "message": ""}
-        result, _ = self.run_with(["a"], lambda _: {"ok": False, "error": gone})
-        self.assertEqual(result["data"]["games"], [{"path": "a", "error": gone}])
+        result, calls = self.run_with(["a", "b", "c"], listed, at_once=2)
+        self.assertEqual(calls, [("games", "list", "a", "b", "--long"), ("games", "list", "c", "--long")])
+        self.assertEqual(result, {"ok": True, "data": {"count": 3, "items": [{"path": p} for p in "abc"]}})
 
-    def test_a_failing_cli_is_not_a_game_problem(self):
-        failed = {"ok": False, "error": {"code": "cli_missing", "params": {}, "message": ""}}
-        for paths in (["a"], ["a", "b"]):
-            result, _ = self.run_with(paths, lambda _: failed)
-            self.assertEqual(result, failed)
+    def test_an_error_stops_the_listing(self):
+        failed = {"ok": False, "error": {"code": "cli_failed", "params": {}, "message": ""}}
+        result, calls = self.run_with(["a", "b"], lambda _: failed, at_once=1)
+        self.assertEqual((result, len(calls)), (failed, 1))
 
     def test_no_paths_run_nothing(self):
         result, calls = self.run_with([], lambda _: None)
-        self.assertEqual((result["data"]["games"], calls), ([], []))
+        self.assertEqual((result["data"], calls), ({"count": 0, "items": []}, []))
 
 
 class IconDataTest(unittest.TestCase):

@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { CliError } from "./cli";
 import { syncCollections } from "./collectionsSync";
+import { joinLibrary, libraryDirs } from "./filter";
 import type { Library } from "./filter";
+import { withJob } from "./jobs";
 import { armcadeShortcuts, isHidden, removeShortcuts } from "./steam";
 import type { Shortcut } from "./steam";
 
@@ -22,22 +24,20 @@ export async function deleteGame(shortcut: Shortcut): Promise<CliError | "unplug
   return undefined;
 }
 
-// Steam's shortcuts are the library; the CLI is asked about all of them in one go. Kept until something changes it
-// (an import, a removal, a rename), as asking again reads every game file.
+// Steam's shortcuts are the library. The CLI lists their folders, a few listings, and says per platform what stops
+// its games (doctor). Kept until something changes it (an import, a removal, a rename).
 let cached: Promise<Library | CliError> | undefined;
 const listeners = new Set<() => void>();
 
 async function load(): Promise<Library | CliError> {
-  const list = await cli.emulatorsList();
+  const [list, doctor] = [await cli.emulatorsList(), await cli.doctor()];
   if (!list.ok) return list.error;
+  if (!doctor.ok) return doctor.error;
   const shortcuts = await armcadeShortcuts(await cli.cliPath());
-  const shown = await cli.gamesShowMany(shortcuts.map((s) => s.path));
-  if (!shown.ok) return shown.error;
-  const games = shortcuts.map((shortcut, i) => {
-    const entry = shown.data.games[i];
-    const hidden = isHidden(shortcut.appid);
-    return "error" in entry ? { shortcut, hidden, error: entry.error } : { shortcut, hidden, game: entry };
-  });
+  const dirs = libraryDirs(shortcuts.map((s) => s.path));
+  const listed = dirs.length > 0 ? await withJob((job) => cli.gamesLibrary(job, dirs)) : null;
+  if (listed && !listed.ok) return listed.error;
+  const games = joinLibrary(shortcuts, isHidden, listed?.data.items ?? [], doctor.data.systems);
   return { games, emulators: list.data.emulators };
 }
 

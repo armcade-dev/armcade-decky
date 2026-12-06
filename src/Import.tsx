@@ -14,8 +14,8 @@ import {
 import { useEffect } from "react";
 import { FaCheckSquare, FaChevronRight, FaFolderOpen, FaRegSquare, FaSearch, FaWifi } from "react-icons/fa";
 import * as cli from "./cli";
-import type { CliError, GameDetail, Root } from "./cli";
-import { withProgress } from "./jobs";
+import type { CliError, Game, Root, Unrecognised } from "./cli";
+import { withJob, withProgress } from "./jobs";
 import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { forgetLibrary } from "./library";
@@ -34,10 +34,12 @@ import {
   libraryRoots,
   mayLeave,
   needed,
-  notAGame,
+  notGames,
   remaining,
+  toInstall,
   unknown,
 } from "./install";
+import { withPlatform } from "./filter";
 import { sizeText } from "./size";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -49,7 +51,7 @@ type Step =
   | {
       kind: "select";
       dir?: string; // absent: the new games of the library's ROMs folders
-      games: GameDetail[];
+      games: Game[];
       inLibrary: Set<string>;
       selected: Set<string>;
       roots: Root[]; // the library's: where games can be copied to
@@ -78,7 +80,7 @@ const importStep = createStore<Step>({ kind: "pick" });
 const emulatorNames = createStore<Record<string, string>>({});
 // The games copied by hand into the library's ROMs folders that the library does not have: looked for each time
 // the page opens, and offered when there are some.
-const newGames = createStore<GameDetail[]>([]);
+const newGames = createStore<Game[]>([]);
 
 // Where games are kept: internal storage and the cards.
 const library = async () => libraryRoots(await cli.roots(), await cli.volumes());
@@ -87,17 +89,9 @@ const library = async () => libraryRoots(await cli.roots(), await cli.volumes())
 // them again; forgotten when the plugin reloads.
 const rejected = new Set<string>();
 
-// What the games lack and armcade installs: each emulator missing, or a frontend whose core is, with those cores.
-function toInstall(games: GameDetail[]): Map<string, string[]> {
-  const out = new Map<string, string[]>();
-  for (const g of games) {
-    const missing = g.problems.some((p) => p.code === "emulator_missing");
-    const cores = g.problems.filter((p) => p.code === "core_missing").map((p) => String(p.params?.core));
-    if (!g.emulator || (!missing && cores.length === 0)) continue;
-    out.set(g.emulator, [...new Set([...(out.get(g.emulator) ?? []), ...cores])]);
-  }
-  return out;
-}
+// The games of a listing: what is no game (an update, a file not recognised) is left out.
+const gamesOf = (items: (Game | Unrecognised)[] = []): Game[] =>
+  items.filter((i): i is Game => "kind" in i && i.kind === "game");
 
 // What an import is doing right now, for the Games page to show while it goes on; undefined when it does nothing.
 export function useImportActivity(): string | undefined {
@@ -144,23 +138,21 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
       return; // closed without a choice
     }
     setStep({ kind: "scanning", dir });
-    if (paths.length === 0) {
-      // The whole folder, subfolders too: recognised, which leaves out what is not a game.
-      const list = await cli.gamesList(dir);
-      if (!list.ok) return setStep({ kind: "error", error: list.error });
-      paths = list.data.games.map((g) => g.path);
-    }
-    // What runs each game, and what stops it, is games show's: the listing says what the files are.
-    const shown = paths.length > 0 ? await cli.gamesShowMany(paths) : null;
-    if (shown && !shown.ok) return setStep({ kind: "error", error: shown.error });
-    const games = (shown?.data.games ?? []).filter((g): g is GameDetail => !("error" in g));
+    // The whole folder, subfolders too, or the files picked: recognised, which leaves out what is not a game.
+    const list = await withJob((job) =>
+      paths.length === 0 ? cli.gamesList(job, dir) : cli.gamesRecognise(job, paths),
+    );
+    if (!list.ok) return setStep({ kind: "error", error: list.error });
+    const games = gamesOf(list.data.items);
     const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
     await review(games, inLibrary, await library(), dir);
   };
 
-  const review = async (games: GameDetail[], inLibrary: Set<string>, roots: Root[], dir?: string) => {
-    const known = await cli.emulatorsList();
+  // What stops each game is its platform's (doctor's) and its own.
+  const review = async (listed: Game[], inLibrary: Set<string>, roots: Root[], dir?: string) => {
+    const [known, doctor] = [await cli.emulatorsList(), await cli.doctor()];
     if (known.ok) setEmulators(Object.fromEntries(known.data.emulators.map((e) => [e.id, e.name])));
+    const games = doctor.ok ? withPlatform(listed, doctor.data.systems) : listed;
     const selected = new Set(games.map((g) => g.path).filter((p) => !inLibrary.has(p)));
     setStep({ kind: "select", dir, games, inLibrary, selected, roots, dest: defaultDest([...selected], roots) });
   };
@@ -171,17 +163,15 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
     const candidates: string[] = [];
     for (const root of await library()) {
-      const list = await cli.gamesCandidates(libraryDir(root.path));
-      if (list.ok) candidates.push(...list.data.games.map((g) => g.path));
+      const list = await withJob((job) => cli.gamesCandidates(job, libraryDir(root.path)));
+      if (list.ok) candidates.push(...(list.data.items ?? []).map((g) => g.path));
     }
     const fresh = unknown(candidates, inLibrary, rejected);
-    const shown = fresh.length > 0 ? await cli.gamesShowMany(fresh) : null;
-    const games: GameDetail[] = [];
-    for (const g of (shown?.ok && shown.data.games) || []) {
-      if (!("error" in g)) games.push(g);
-      else if (notAGame(g.error.code)) rejected.add(g.path);
-    }
-    newGames.set(games);
+    if (fresh.length === 0) return newGames.set([]);
+    const list = await withJob((job) => cli.gamesRecognise(job, fresh));
+    if (!list.ok) return newGames.set([]);
+    for (const path of notGames(fresh, list.data.items ?? [])) rejected.add(path);
+    newGames.set(gamesOf(list.data.items));
   };
   const fresh = useStore(newGames);
   useEffect(() => {
@@ -203,7 +193,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
   // Copies a game into its system's folder of the root, one at a time: the copy's path, or why there is none.
   // `overall` turns the game's own progress into that of every game being copied, which is what the bar shows.
   type Copying = Extract<Step, { kind: "copying" }>;
-  const copy = (game: GameDetail, dest: string, copying: Copying, overall: (progress: number) => number) => {
+  const copy = (game: Game, dest: string, copying: Copying, overall: (progress: number) => number) => {
     let running = "";
     return withProgress(
       (job) => {
@@ -215,10 +205,10 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     );
   };
 
-  const add = async (games: GameDetail[], dest: string | null) => {
+  const add = async (games: Game[], dest: string | null) => {
     const exe = await cli.cliPath();
     const added: { appid: number; title: string }[] = [];
-    const here: GameDetail[] = []; // the games that made it: what they still need is asked of these only
+    const here: Game[] = []; // the games that made it: what they still need is asked of these only
     const failures: CliError[] = [];
     const bytes = needed(games);
     const started = Date.now();
@@ -264,7 +254,10 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     queueArtwork(added);
     forgetLibrary();
     const pending = [...failures];
-    for (const [emulator, cores] of toInstall(here)) {
+    const systems = new Set(here.map((g) => g.system));
+    const platforms = await cli.doctor();
+    if (!platforms.ok) pending.push(platforms.error);
+    for (const [emulator, cores] of platforms.ok ? toInstall(platforms.data.systems, systems) : []) {
       const installing = { kind: "installing" as const, emulator, started: Date.now() };
       setStep({ ...installing, progress: 0 });
       const result = await withProgress(
@@ -276,7 +269,6 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     forgetLibrary(); // the emulators just installed take their games' problems away
     // Asked once the emulators are in: a platform whose emulator was missing only now tells what else it needs.
     const doctor = await cli.doctor();
-    const systems = new Set(here.map((g) => g.system));
     const blocked = doctor.ok ? blockedPlatforms(doctor.data, systems, (p) => errorText(p, emulators)) : [];
     if (doctor.ok) pending.push(...doctor.data.device);
     else pending.push(doctor.error);
@@ -371,7 +363,7 @@ function ProgressModal({ closeModal }: { closeModal?: () => void }) {
 interface Actions {
   pick: () => void;
   find: () => void;
-  add: (games: GameDetail[], dest: string | null) => void;
+  add: (games: Game[], dest: string | null) => void;
   setStep: (step: Step) => void;
   onReceive: () => void;
 }
@@ -579,6 +571,6 @@ export function rootLabel(root: Root): string {
 }
 
 // What a game still needs, or that it needs nothing.
-function status(game: GameDetail, emulators: Record<string, string>): string {
+function status(game: Game, emulators: Record<string, string>): string {
   return game.problems.length === 0 ? t("import.ready") : game.problems.map((p) => errorText(p, emulators)).join(" · ");
 }

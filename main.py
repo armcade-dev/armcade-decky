@@ -65,16 +65,23 @@ class Plugin:
             decky.logger.info(f"armcade updated from {result['data']['current']} to {result['data']['latest']}")
 
     async def _cli(self, *args: str, job: str | None = None, stdin: bytes | None = None) -> dict:
-        """Runs armcade; with a job ID, relays its progress lines to the frontend as `progress` events."""
+        """Runs armcade; with a job ID, relays its progress lines to the frontend as `progress` events, and a
+        listing's items as `items` events, a batch at a time."""
         await self.ready.wait()
 
         async def relay(msg: dict):
             await decky.emit("progress", job, msg)
 
+        async def send(batch: list[dict]):
+            await decky.emit("items", job, batch)
+
+        items = armcade_cli.Batches(send)
         try:
             result = await armcade_cli.run(
-                self.binary, list(args), self.env, relay if job else None, stdin, self.jobs.started(job)
+                self.binary, list(args), self.env, relay if job else None, stdin, self.jobs.started(job),
+                items.add if job else None,
             )
+            await items.flush()
         finally:
             self.jobs.finished(job)
         if not result.get("ok"):
@@ -94,25 +101,37 @@ class Plugin:
         """The CLI every shortcut runs."""
         return self.binary
 
-    async def games_list(self, directory: str) -> dict:
-        """The games in directory, recognised: what runs them is games_show_many's."""
-        return await self._cli("games", "list", directory, "--long")
+    async def games_list(self, job: str, directory: str) -> dict:
+        """The games in directory, subfolders too, recognised: `data.items`, relayed as they come."""
+        return await self._cli("games", "list", directory, "--long", "--kind", "game", job=job)
 
-    async def games_extras(self, directory: str) -> dict:
+    def _listing(self, job: str):
+        return lambda *args: self._cli(*args, job=job)
+
+    async def games_library(self, job: str, dirs: list[str]) -> dict:
+        """Every file in dirs, alone (not their subfolders), recognised whatever its kind: what the library joins
+        its shortcuts to."""
+        return await armcade_cli.list_paths(self._listing(job), dirs, ["--long", "--recursive=false"])
+
+    async def games_recognise(self, job: str, paths: list[str]) -> dict:
+        """The games among paths, recognised: what a search for new games opens of the candidates it found."""
+        return await armcade_cli.list_paths(self._listing(job), paths, ["--long", "--kind", "game"])
+
+    async def games_extras(self, job: str, directory: str) -> dict:
         """The updates and DLC in directory, each with its game's identity, whatever games are with them."""
-        return await self._cli("games", "list", directory, "--long", "--kind", "update,dlc")
+        return await self._cli("games", "list", directory, "--long", "--kind", "update,dlc", job=job)
 
     async def games_copy(self, job: str, path: str, directory: str) -> dict:
         """Copies a game, whole, into directory: the copy's path and files."""
         return await self.jobs.in_turn(job, lambda: self._cli("games", "copy", path, directory, job=job))
 
-    async def games_candidates(self, directory: str) -> dict:
+    async def games_candidates(self, job: str, directory: str) -> dict:
         """The files in directory that may be games, by name alone: nothing is opened."""
-        return await self._cli("games", "list", directory)
+        return await self._cli("games", "list", directory, job=job)
 
-    async def games_here(self, directory: str) -> dict:
+    async def games_here(self, job: str, directory: str) -> dict:
         """The same for directory alone, without its subfolders: what the picker shows of a folder."""
-        return await self._cli("games", "list", directory, "--recursive=false")
+        return await self._cli("games", "list", directory, "--recursive=false", job=job)
 
     async def games_move(self, job: str, path: str, directory: str) -> dict:
         """Moves a game, whole, into directory, with the emulator chosen for it: its new path and files."""
@@ -179,10 +198,6 @@ class Plugin:
 
     async def games_show(self, path: str) -> dict:
         return await self._cli("games", "show", path)
-
-    async def games_show_many(self, paths: list[str]) -> dict:
-        """One entry per path, in order: a game, or its path and why it cannot be shown."""
-        return await armcade_cli.show_many(self._cli, paths)
 
     async def emulator_icon(self, path: str) -> str | None:
         """The icon file `emulators list` names, as a data URI."""

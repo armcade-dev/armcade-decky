@@ -19,6 +19,11 @@ All notable changes to this project are documented here. The format follows
 - Armcade's CLI updates itself to its newest release each time the plugin loads, without waiting for a plugin
   release; the one the plugin bundles is the oldest it keeps.
 
+### Changed
+
+- Games loads faster: it lists the games' folders and asks each platform what it needs, instead of reading every
+  game file each time the library changes. Add games reads each game once, not twice.
+
 ### Fixed
 
 - Games: a problem fixed (a BIOS added, an emulator installed) leaves the list at once; its warning stayed until

@@ -15,7 +15,7 @@ import { lines, Loading, SubPage } from "./common";
 import { type GameExtras, matchExtras, type Offer, release } from "./extras";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { libraryRoots, needed, updatesDest } from "./install";
-import { withProgress } from "./jobs";
+import { withJob, withProgress } from "./jobs";
 import { useLibrary } from "./library";
 import { pickPath, Row } from "./Picker";
 import { sizeText } from "./size";
@@ -79,9 +79,10 @@ export function SwitchExtrasPage({ system }: { system: string }) {
   const scan = async (dir: string) => {
     if (!games || !place || typeof place === "string") return;
     extrasStep.set({ kind: "scanning", dir });
-    const [found, there] = [await cli.gamesExtras(dir), await cli.gamesExtras(place.dest.dir)];
+    const list = (dir: string) => withJob((job) => cli.gamesExtras(job, dir));
+    const [found, there] = [await list(dir), await list(place.dest.dir)];
     if (!found.ok) return extrasStep.set({ kind: "error", text: errorText(found.error) });
-    const matched = matchExtras(found.data.games, games, there.ok ? there.data.games : []);
+    const matched = matchExtras(found.data.items ?? [], games, there.ok ? (there.data.items ?? []) : []);
     const picked = new Set(matched.games.flatMap((g) => g.offers.filter((o) => o.picked).map((o) => o.extra.path)));
     extrasStep.set({ kind: "review", dir, ...matched, picked });
   };
