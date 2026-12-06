@@ -275,14 +275,13 @@ class ReceiveGamesTest(unittest.TestCase):
     def test_moves_each_game_into_its_systems_folder_and_reports_the_rest(self):
         calls = []
         session = "/sd/ROMs/.incoming/s1"
-        listing = {"ok": True, "data": {
-            "games": [
-                {"path": f"{session}/psx/Crash.chd", "system": "psx", "title": "Crash", "extras": []},
-                {"path": f"{session}/MK8.nsp", "system": "switch", "title": "MK8", "extras": [f"{session}/MK8 Update.nsp"]},
-                {"path": f"{session}/Blur", "system": "ps3", "title": "Blur", "extras": []},
-            ],
-            "skipped": [{"path": f"{session}/notes.txt", "reason": "unknown"}],
-        }}
+        listing = {"ok": True, "data": {"count": 5, "items": [
+            {"path": f"{session}/psx/Crash.chd", "system": "psx", "title": "Crash", "kind": "game"},
+            {"path": f"{session}/MK8.nsp", "system": "switch", "title": "MK8", "kind": "game"},
+            {"path": f"{session}/MK8 Update.nsp", "system": "switch", "title": "MK8", "kind": "update"},
+            {"path": f"{session}/Blur", "system": "ps3", "title": "Blur", "kind": "game"},
+            {"path": f"{session}/notes.txt", "reason": "unknown"},
+        ]}}
 
         async def cli(*args):
             calls.append(args)
@@ -304,8 +303,8 @@ class ReceiveGamesTest(unittest.TestCase):
             {"path": "/sd/ROMs/switch/MK8.nsp", "title": "MK8", "system": "switch"},
         ])
         self.assertEqual(result["skipped"], [
-            {"path": "notes.txt", "reason": "unknown"},
             {"path": "MK8 Update.nsp", "reason": "update_or_dlc"},
+            {"path": "notes.txt", "reason": "unknown"},
             {"path": "Blur", "reason": "already_exists"},
         ])
 

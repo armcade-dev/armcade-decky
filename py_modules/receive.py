@@ -307,11 +307,15 @@ async def receive_games(
     if not listing.get("ok"):
         return {"added": [], "skipped": [{"path": "", "reason": listing["error"]["code"]}]}
     rel = lambda path: os.path.relpath(path, session_dir)  # noqa: E731
-    data = listing["data"]
-    skipped = [{"path": rel(s["path"]), "reason": s["reason"]} for s in data.get("skipped", [])]
-    skipped += [{"path": rel(x), "reason": "update_or_dlc"} for g in data["games"] for x in g.get("extras", [])]
+    items = listing["data"].get("items", [])
+    games = [i for i in items if i.get("kind") == "game"]
+    skipped = [
+        {"path": rel(i["path"]), "reason": i["reason"] if "reason" in i else "update_or_dlc"}
+        for i in items
+        if i.get("kind") != "game"
+    ]
     added = []
-    for game in data["games"]:
+    for game in games:
         moved = await move(game["path"], os.path.join(root, "ROMs", game["system"]))
         if moved.get("ok"):
             added.append({"path": moved["data"]["path"], "title": game["title"], "system": game["system"]})

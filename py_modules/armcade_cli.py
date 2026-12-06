@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import time
 from collections.abc import Awaitable, Callable
 
 # The architectures armcade is released for, named as `platform.machine()` (uname -m) names them.
@@ -142,33 +143,44 @@ def error(code: str, params: dict, message: str) -> dict:
     return {"ok": False, "error": {"code": code, "params": params, "message": message}}
 
 
-def envelope(stdout: bytes, stderr: bytes, returncode: int) -> dict:
-    """The CLI's envelope: the last stdout line (jobs print progress lines first)."""
-    lines = [line for line in stdout.decode(errors="replace").splitlines() if line.strip()]
-    if lines:
-        try:
-            result = json.loads(lines[-1])
-        except json.JSONDecodeError:
-            result = None
-        if isinstance(result, dict) and "ok" in result:
-            return result
-    tail = stderr.decode(errors="replace").strip()[-500:]
-    return error("cli_failed", {"exit": returncode, "stderr": tail}, f"armcade exited {returncode} without a result")
-
-
-def progress(line: bytes) -> dict | None:
-    """A job's progress line (`{"type": "progress", …}`), or None for anything else."""
+def parse(line: bytes) -> dict | None:
+    """One stdout line as JSON, or None for anything else (a stray print)."""
     try:
         msg = json.loads(line)
     except (json.JSONDecodeError, UnicodeDecodeError):
         return None
-    return msg if isinstance(msg, dict) and msg.get("type") == "progress" else None
+    return msg if isinstance(msg, dict) else None
 
 
-# A games list over a big folder is one long line: well over asyncio's 64 KiB default.
-_LINE_LIMIT = 64 * 1024 * 1024
+def no_envelope(stderr: bytes, returncode: int) -> dict:
+    """What a run that ended without an envelope returns: the tail of its stderr, to tell why."""
+    tail = stderr.decode(errors="replace").strip()[-500:]
+    return error("cli_failed", {"exit": returncode, "stderr": tail}, f"armcade exited {returncode} without a result")
+
 
 ProgressHandler = Callable[[dict], Awaitable[None]]
+ItemHandler = Callable[[dict], Awaitable[None]]
+
+
+class Batches:
+    """Passes items on a batch at a time: every `size` items, or once `seconds` have gone by since the last batch,
+    whichever comes first. `flush` sends what is left."""
+
+    def __init__(self, send: Callable[[list[dict]], Awaitable[None]], size: int = 100, seconds: float = 0.2,
+                 clock: Callable[[], float] = time.monotonic):
+        self.send, self.size, self.seconds, self.clock = send, size, seconds, clock
+        self.batch: list[dict] = []
+        self.sent = clock()
+
+    async def add(self, item: dict) -> None:
+        self.batch.append(item)
+        if len(self.batch) >= self.size or self.clock() - self.sent >= self.seconds:
+            await self.flush()
+
+    async def flush(self) -> None:
+        if self.batch:
+            await self.send(self.batch)
+        self.batch, self.sent = [], self.clock()
 
 
 async def run(
@@ -178,9 +190,13 @@ async def run(
     on_progress: ProgressHandler | None = None,
     stdin: bytes | None = None,
     started: Callable[[asyncio.subprocess.Process], None] | None = None,
+    on_item: ItemHandler | None = None,
 ) -> dict:
-    """Run `armcade <args> --json` and return its envelope; never raises. Jobs' progress lines go to on_progress
-    as they come; stdin carries secrets, which never go in arguments; started gets the process, to cancel it."""
+    """Run `armcade <args> --json` and return its envelope; never raises.
+
+    stdout is JSON lines, the envelope (`ok`) last. Before it come progress lines (`type`), passed to on_progress,
+    and items (a listing's files, one per line), passed to on_item and returned too, as the envelope's
+    `data.items`. stdin carries secrets, which never go in arguments; started gets the process, to cancel it."""
     if not os.access(binary, os.X_OK):
         return error("cli_missing", {"path": binary}, f"armcade not found at {binary}")
     try:
@@ -188,7 +204,7 @@ async def run(
             binary, *args, "--json",
             stdin=asyncio.subprocess.DEVNULL if stdin is None else asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-            env=env, limit=_LINE_LIMIT,
+            env=env,
         )
         assert proc.stdout and proc.stderr
         if started:
@@ -199,14 +215,28 @@ async def run(
             await proc.stdin.drain()
             proc.stdin.close()
         stderr = asyncio.ensure_future(proc.stderr.read())
-        stdout = b""
+        result: dict | None = None
+        items: list[dict] = []
         async for line in proc.stdout:
-            stdout += line
-            msg = progress(line) if on_progress else None
-            if msg and on_progress:
-                await on_progress(msg)
+            msg = parse(line)
+            if msg is None:
+                continue
+            if "ok" in msg:
+                result = msg
+            elif "type" in msg:
+                if msg["type"] == "progress" and on_progress:
+                    await on_progress(msg)
+            else:
+                items.append(msg)
+                if on_item:
+                    await on_item(msg)
         await proc.wait()
-        return envelope(stdout, await stderr, -1 if proc.returncode is None else proc.returncode)
+        if result is None:
+            return no_envelope(await stderr, -1 if proc.returncode is None else proc.returncode)
+        await stderr
+        if result.get("ok") and items:
+            result["data"] = {**result.get("data", {}), "items": items}
+        return result
     except (OSError, ValueError) as e:
         return error("cli_failed", {"exit": -1, "stderr": str(e)}, f"armcade could not run: {e}")
 
@@ -275,31 +305,16 @@ class Jobs:
                 self.dropped.discard(job)
 
 
-# Errors about the CLI itself, not about the game it was asked for.
-_NOT_THE_GAME = ("cli_missing", "cli_failed", "usage", "internal")
-
-
-async def show_many(cli, paths: list[str], at_once: int = 500) -> dict:
-    """`games show` for a library: one entry per path, in order. `cli` runs armcade with the arguments given.
-
-    Paths go a few hundred per process, well under the kernel's limit on arguments. The CLI gives a lone path its
-    own shape, a game or an error: it is wrapped as the entry several paths would give.
-    """
-    games: list[dict] = []
+async def list_paths(cli, paths: list[str], flags: list[str], at_once: int = 500) -> dict:
+    """`games list <paths…> <flags>` over any number of paths: a few hundred per process, well under the kernel's
+    limit on arguments. `cli` runs armcade with the arguments given. One envelope with every item, in order."""
+    items: list[dict] = []
     for i in range(0, len(paths), at_once):
-        chunk = paths[i : i + at_once]
-        result = await cli("games", "show", *chunk)
-        if len(chunk) > 1:
-            if not result.get("ok"):
-                return result
-            games += result["data"]["games"]
-        elif result.get("ok"):
-            games.append(result["data"])
-        elif result["error"]["code"] in _NOT_THE_GAME:
+        result = await cli("games", "list", *paths[i : i + at_once], *flags)
+        if not result.get("ok"):
             return result
-        else:
-            games.append({"path": chunk[0], "error": result["error"]})
-    return {"ok": True, "data": {"games": games}}
+        items += result["data"].get("items", [])
+    return {"ok": True, "data": {"count": len(items), "items": items}}
 
 
 def mount_root(path: str) -> str | None:
