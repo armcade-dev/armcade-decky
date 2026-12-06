@@ -200,7 +200,7 @@ export const ui: Record<UiKey, string> = {
   "remove.help":
     "Retire les jeux d’Armcade de votre bibliothèque et désinstalle ses émulateurs et ses paramètres. Les sauvegardes, les paramètres des émulateurs et les clés sont conservés. Désinstallez ensuite le plugin dans Decky.",
   "remove.done": "{count} éléments retirés de votre bibliothèque. Désinstallez le plugin dans Decky pour terminer.",
-  "updates.title": "Mises à jour des émulateurs",
+  "updates.title": "Mises à jour",
   "updates.one": "{emulator} : {latest}",
   "settings.page": "Paramètres",
   "system.no_emulator": "Aucun émulateur",

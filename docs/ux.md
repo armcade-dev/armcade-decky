@@ -64,6 +64,7 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | Status summary | CLI `doctor` |
 | Import games (see [Import](#import)) | plugin, CLI `games list` |
 | Emulator updates available | CLI `emulators update --check` |
+| Armcade update: the newest release, installed by Decky after its own prompt (also in Settings → About) | GitHub releases, Decky's `utilities/install_plugin` |
 
 ### Games
 

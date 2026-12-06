@@ -199,7 +199,7 @@ export const ui: Record<UiKey, string> = {
   "remove.help":
     "Игры Armcade будут убраны из библиотеки, а его эмуляторы и настройки — удалены. Сохранения, настройки эмуляторов и ключи останутся. Затем удалите плагин в Decky.",
   "remove.done": "Убрано из библиотеки элементов: {count}. Чтобы завершить, удалите плагин в Decky.",
-  "updates.title": "Обновления эмуляторов",
+  "updates.title": "Обновления",
   "updates.one": "{emulator}: {latest}",
   "settings.page": "Настройки",
   "system.no_emulator": "Нет эмулятора",

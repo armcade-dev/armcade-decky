@@ -196,7 +196,7 @@ export const ui: Record<UiKey, string> = {
   "remove.help":
     "将从库中移除 Armcade 的游戏，并卸载其模拟器和设置。存档、模拟器设置和密钥会保留。之后请在 Decky 中卸载此插件。",
   "remove.done": "已从库中移除 {count} 个项目。请在 Decky 中卸载此插件以完成移除。",
-  "updates.title": "模拟器更新",
+  "updates.title": "更新",
   "updates.one": "{emulator}：{latest}",
   "settings.page": "设置",
   "system.no_emulator": "无模拟器",

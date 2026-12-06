@@ -199,7 +199,7 @@ export const ui: Record<UiKey, string> = {
     "Armcade のゲームをライブラリから削除し、Armcade のエミュレーターと設定をアンインストールします。セーブデータ、エミュレーターの設定、キーは残ります。その後、Decky でプラグインをアンインストールしてください。",
   "remove.done":
     "ライブラリから {count} 件の項目を削除しました。最後に Decky でプラグインをアンインストールしてください。",
-  "updates.title": "エミュレーターのアップデート",
+  "updates.title": "アップデート",
   "updates.one": "{emulator}：{latest}",
   "settings.page": "設定",
   "system.no_emulator": "エミュレーターなし",
