@@ -13,6 +13,7 @@ import { subPage } from "./routes";
 import type { Sub } from "./routes";
 import { RetroAchievementsPage } from "./RetroAchievements";
 import { SettingsPage } from "./Settings";
+import { SwitchExtrasPage } from "./SwitchExtras";
 import { StoragePage } from "./Storage";
 
 const sections = (): SidebarNavigationPage[] => [
@@ -38,6 +39,8 @@ function page(sub: Sub) {
       return <ArtworkPage key={sub.appid} appid={sub.appid} />;
     case "platform":
       return <PlatformPage key={sub.system} system={sub.system} />;
+    case "extras":
+      return <SwitchExtrasPage key={sub.system} system={sub.system} />;
     case "emulator":
       return <EmulatorPage key={sub.adapter} adapter={sub.adapter} />;
   }

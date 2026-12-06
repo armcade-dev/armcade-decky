@@ -4,15 +4,16 @@ import {
   bySystem,
   copied,
   defaultDest,
-  libraryRoots,
   installDir,
   kept,
+  libraryRoots,
   mayLeave,
   needed,
   notAGame,
   remaining,
   rootOf,
   unknown,
+  updatesDest,
 } from "../src/install.ts";
 
 test("a game is installed into its system's folder of the root", () => {
@@ -102,4 +103,25 @@ test("the time left follows the pace so far, and is not guessed from too little"
   assert.equal(remaining(2, 0.25), undefined); // just started
   assert.equal(remaining(30, 0.01), undefined); // hardly moved
   assert.equal(remaining(30, 1), undefined); // done
+});
+
+test("updates go to the emulator's folder when it can be written, else next to most of the games", () => {
+  const home = { path: "/home/armada" };
+  const sd = { path: "/run/media/armada/SD" };
+  const usb = { path: "/run/media/armada/USB" };
+  const games = [
+    "/run/media/armada/SD/ROMs/switch/a.nsp",
+    "/run/media/armada/SD/ROMs/switch/b.nsp",
+    "/home/armada/c.nsp",
+  ];
+  assert.deepEqual(updatesDest("/run/media/armada/USB/updates", [home, sd, usb], [home, sd], games), {
+    dir: "/run/media/armada/USB/updates",
+    set: false,
+  });
+  // A read-only disk is not among the writable roots.
+  assert.deepEqual(updatesDest("/run/media/armada/RO/updates", [home, sd], [home, sd], games), {
+    dir: "/run/media/armada/SD/ROMs/switch_updates",
+    set: true,
+  });
+  assert.deepEqual(updatesDest("", [home, sd], [home, sd], []), { dir: "/home/armada/ROMs/switch_updates", set: true });
 });

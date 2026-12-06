@@ -1,4 +1,5 @@
 import { callable } from "@decky/api";
+import type { Extra } from "./extras";
 
 // The CLI contract this plugin speaks (`api` in `armcade version --json`).
 export const API_VERSION = 1;
@@ -130,6 +131,8 @@ export const cliPath = callable<[], string>("cli_path");
 // An icon file `emulators list` names, as a data URI the page can draw; null when it is not an image.
 export const emulatorIcon = callable<[path: string], string | null>("emulator_icon");
 export const gamesList = callable<[dir: string], Envelope<{ games: Game[] }>>("games_list");
+// The updates and DLC in a folder (Switch), each with its game's identity: to match games kept elsewhere.
+export const gamesExtras = callable<[dir: string], Envelope<{ games: Extra[] }>>("games_extras");
 // Copies a game, whole, into a folder: a job, with progress by bytes. The copy's path is a new game.
 export const gamesCopy = callable<
   [job: string, path: string, dir: string],

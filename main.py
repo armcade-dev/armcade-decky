@@ -98,6 +98,10 @@ class Plugin:
         """The games in directory, recognised: what runs them is games_show_many's."""
         return await self._cli("games", "list", directory, "--long")
 
+    async def games_extras(self, directory: str) -> dict:
+        """The updates and DLC in directory, each with its game's identity, whatever games are with them."""
+        return await self._cli("games", "list", directory, "--long", "--kind", "update,dlc")
+
     async def games_copy(self, job: str, path: str, directory: str) -> dict:
         """Copies a game, whole, into directory: the copy's path and files."""
         return await self.jobs.in_turn(job, lambda: self._cli("games", "copy", path, directory, job=job))

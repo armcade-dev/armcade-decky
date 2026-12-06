@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Switch: find updates and DLC in a folder (a USB drive included) and copy the ones for your games next to them,
+  in a folder Eden reads.
 - Each release lists its zip's checksum in `SHA256SUMS`.
 - A system file added (a BIOS, keys) says so in a notification.
 - Add games: when it is done, each platform that still needs something (a BIOS, keys, firmware) says what, with

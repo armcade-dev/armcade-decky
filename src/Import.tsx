@@ -68,7 +68,7 @@ type Step =
     }
   | { kind: "adding"; done: number; total: number }
   | { kind: "installing"; emulator: string; progress: number; started: number }
-  // pending: what failed and notes; blocked: what each platform of the games added still needs, to fix on its page.
+  // pending: what failed; blocked: what each platform of the games added still needs, to fix on its page.
   | { kind: "done"; added: number; failed: number; pending: string[]; blocked: Blocked[] }
   | { kind: "error"; error: CliError };
 
@@ -220,7 +220,6 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     const added: { appid: number; title: string }[] = [];
     const here: GameDetail[] = []; // the games that made it: what they still need is asked of these only
     const failures: CliError[] = [];
-    const notes: string[] = [];
     const bytes = needed(games);
     const started = Date.now();
     const copying = (i: number): Copying => {
@@ -251,8 +250,6 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
           continue;
         }
         path = result.data.path;
-        // Eden reads updates from one folder, which cannot follow games kept in several places.
-        if (game.extras.length > 0) notes.push(t("import.extras_not_copied", { title: game.title }));
       }
       // A shortcut takes no time: between two copies the bar stays the copy's.
       if (!dest) setStep({ kind: "adding", done: added.length, total: games.length });
@@ -283,7 +280,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     const blocked = doctor.ok ? blockedPlatforms(doctor.data, systems, (p) => errorText(p, emulators)) : [];
     if (doctor.ok) pending.push(...doctor.data.device);
     else pending.push(doctor.error);
-    const texts = [...new Set([...pending.map((p) => errorText(p, emulators)), ...notes])];
+    const texts = [...new Set(pending.map((p) => errorText(p, emulators)))];
     setStep({ kind: "done", added: added.length, failed: games.length - added.length, pending: texts, blocked });
   };
 
