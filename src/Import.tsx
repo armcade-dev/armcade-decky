@@ -9,23 +9,35 @@ import {
   Navigation,
   ProgressBar,
   showModal,
-  SteamSpinner,
 } from "@decky/ui";
-import { useEffect } from "react";
-import { FaCheckSquare, FaChevronRight, FaFolderOpen, FaRegSquare, FaSearch, FaWifi } from "react-icons/fa";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import {
+  FaCheckSquare,
+  FaChevronLeft,
+  FaChevronRight,
+  FaFolderOpen,
+  FaMinusSquare,
+  FaRegSquare,
+  FaSearch,
+  FaWifi,
+} from "react-icons/fa";
 import * as cli from "./cli";
-import type { CliError, Game, Root, Unrecognised } from "./cli";
+import type { CliError, Envelope, Game, Listing, Root, Unrecognised } from "./cli";
 import { withJob, withProgress } from "./jobs";
 import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t, tn } from "./i18n";
-import { forgetLibrary } from "./library";
+import { forgetLibrary, readLibrary } from "./library";
 import { GAMES, platformRoute } from "./navigation";
 import { ToneIcon } from "./icons";
 import { lines } from "./common";
 import { blockedPlatforms } from "./problems";
+import { copyExtras, EXTRAS_SYSTEM, ExtrasReview, findPlace, listExtras } from "./ExtrasReview";
+import type { Place } from "./ExtrasReview";
+import { extrasIn, matchExtras, ticked } from "./extras";
+import type { Extra, GameExtras, Offer } from "./extras";
 import { pickGames, Row } from "./Picker";
 import {
-  bySystem,
   copied,
   defaultDest,
   installDir,
@@ -40,6 +52,9 @@ import {
   unknown,
 } from "./install";
 import { withPlatform } from "./filter";
+import { inPlatformOrder } from "./platforms";
+import { countFound, platforms, toggleAll, toggleOne } from "./review";
+import type { Check, Platform } from "./review";
 import { sizeText } from "./size";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -47,7 +62,9 @@ import { addShortcut, armcadeShortcuts } from "./steam";
 
 type Step =
   | { kind: "pick" }
-  | { kind: "scanning"; dir: string }
+  // found: how many games of each platform so far; walking: the folder being searched, shown in place of dir;
+  // job: the search's, to stop it ("" until it is under way).
+  | { kind: "scanning"; dir: string; found: [system: string, count: number][]; walking?: string; job: string }
   | {
       kind: "select";
       dir?: string; // absent: the new games of the library's ROMs folders
@@ -56,6 +73,9 @@ type Step =
       selected: Set<string>;
       roots: Root[]; // the library's: where games can be copied to
       dest: string | null; // the root to copy them to; null: they stay where they are
+      needs: Record<string, CliError[]>; // what each platform still needs, from doctor
+      platform?: string; // the platform whose games are listed; none: every platform
+      extras: Extra[]; // the updates and DLC found with the games, offered once these are added
     }
   // `progress` is that of every game being copied, `bytes` their size; `started` (ms) is when the first one began.
   | {
@@ -70,8 +90,19 @@ type Step =
     }
   | { kind: "adding"; done: number; total: number }
   | { kind: "installing"; emulator: string; progress: number; started: number }
+  // The updates and DLC found for the games added and those of the library, to tick the ones to copy; then done.
+  | { kind: "extras"; games: GameExtras[]; picked: Set<string>; place: Place; done: Done }
   // pending: what failed; blocked: what each platform of the games added still needs, to fix on its page.
-  | { kind: "done"; added: number; failed: number; pending: string[]; blocked: Blocked[] }
+  // copied: how many updates and DLC were copied; extrasOnly: no game was to add, only those.
+  | {
+      kind: "done";
+      added: number;
+      failed: number;
+      pending: string[];
+      blocked: Blocked[];
+      copied?: number;
+      extrasOnly?: boolean;
+    }
   | { kind: "error"; error: CliError };
 
 // Where an import is and the emulators' names it shows: kept outside the page, so a copy that takes minutes is
@@ -92,6 +123,13 @@ const rejected = new Set<string>();
 // The games of a listing: what is no game (an update, a file not recognised) is left out.
 const gamesOf = (items: (Game | Unrecognised)[] = []): Game[] =>
   items.filter((i): i is Game => "kind" in i && i.kind === "game");
+
+// The library's games, with their identity: whose updates and DLC an import also offers.
+async function libraryGames(): Promise<Game[]> {
+  const library = await readLibrary();
+  if ("code" in library) return [];
+  return library.games.flatMap((g) => (g.game ? [{ ...g.game, title: g.shortcut.name }] : []));
+}
 
 // What an import is doing right now, for the Games page to show while it goes on; undefined when it does nothing.
 export function useImportActivity(): string | undefined {
@@ -133,28 +171,68 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     try {
       // The picker gives real paths: /run/media/SANDISK is a link to /run/media/armada/SANDISK, and a game is
       // its path.
-      ({ path: dir, games: paths } = await pickGames());
+      ({ path: dir, search: paths } = await pickGames());
     } catch {
       return; // closed without a choice
     }
-    setStep({ kind: "scanning", dir });
-    // The whole folder, subfolders too, or the files picked: recognised, which leaves out what is not a game.
-    const list = await withJob((job) =>
-      paths.length === 0 ? cli.gamesList(job, dir) : cli.gamesRecognise(job, paths),
+    // What is found, and the folder being searched, show as they come, at most five times a second: a big folder
+    // sends hundreds of batches, and drawing each one would slow the device down. The folder shows that a long walk
+    // through folders with no games goes on.
+    const found: Game[] = [];
+    const extras: Extra[] = [];
+    let counts: [string, number][] = [];
+    let walking: string | undefined;
+    let job = "";
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const show = () => {
+      timer = undefined;
+      if (importStep.get().kind === "scanning") setStep({ kind: "scanning", dir, found: counts, walking, job });
+    };
+    setStep({ kind: "scanning", dir, found: [], job });
+    // The files and folders picked, subfolders too, or else the whole folder: recognised, in one listing, which
+    // leaves out what is not a game. The title names the folder they were picked in.
+    const list = await withJob<Envelope<Listing<Game | Unrecognised>>, Game | Unrecognised>(
+      (id) => {
+        job = id;
+        show();
+        return cli.gamesRecognise(id, paths, true);
+      },
+      {
+        onItems: (batch) => {
+          const games = gamesOf(batch);
+          found.push(...games);
+          extras.push(...extrasIn(batch));
+          counts = countFound(counts, games);
+          timer ??= setTimeout(show, 200);
+        },
+        onStep: (_, item) => {
+          walking = item;
+          timer ??= setTimeout(show, 200);
+        },
+      },
     );
-    if (!list.ok) return setStep({ kind: "error", error: list.error });
-    const games = gamesOf(list.data.items);
+    clearTimeout(timer);
+    // Stopped, what was found so far is what to choose from; with nothing, back to where games come from.
+    const stopped = !list.ok && list.error.code === "cancelled";
+    if (stopped && found.length === 0 && extras.length === 0) return setStep({ kind: "pick" });
+    if (!list.ok && !stopped) return setStep({ kind: "error", error: list.error });
+    const games = list.ok ? gamesOf(list.data.items) : found;
+    const extrasFound = list.ok ? extrasIn(list.data.items ?? []) : extras;
     const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
-    await review(games, inLibrary, await library(), dir);
+    // Only updates and DLC of games the library has (picked alone, or with games it has): straight to them.
+    if (games.every((g) => inLibrary.has(g.path)) && (await offerExtras(extrasFound, []))) return;
+    await review(games, inLibrary, await library(), dir, extrasFound);
   };
 
   // What stops each game is its platform's (doctor's) and its own.
-  const review = async (listed: Game[], inLibrary: Set<string>, roots: Root[], dir?: string) => {
+  const review = async (listed: Game[], inLibrary: Set<string>, roots: Root[], dir?: string, extras: Extra[] = []) => {
     const [known, doctor] = [await cli.emulatorsList(), await cli.doctor()];
     if (known.ok) setEmulators(Object.fromEntries(known.data.emulators.map((e) => [e.id, e.name])));
     const games = doctor.ok ? withPlatform(listed, doctor.data.systems) : listed;
     const selected = new Set(games.map((g) => g.path).filter((p) => !inLibrary.has(p)));
-    setStep({ kind: "select", dir, games, inLibrary, selected, roots, dest: defaultDest([...selected], roots) });
+    const needs = doctor.ok ? Object.fromEntries(doctor.data.systems.map((s) => [s.system, s.problems])) : {};
+    const dest = defaultDest([...selected], roots);
+    setStep({ kind: "select", dir, games, inLibrary, selected, roots, dest, needs, extras });
   };
 
   // The games in the library's ROMs folders that the library does not have. Files are listed by name, which costs
@@ -168,7 +246,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     }
     const fresh = unknown(candidates, inLibrary, rejected);
     if (fresh.length === 0) return newGames.set([]);
-    const list = await withJob((job) => cli.gamesRecognise(job, fresh));
+    const list = await withJob((job) => cli.gamesRecognise(job, fresh, false));
     if (!list.ok) return newGames.set([]);
     for (const path of notGames(fresh, list.data.items ?? [])) rejected.add(path);
     newGames.set(gamesOf(list.data.items));
@@ -205,7 +283,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     );
   };
 
-  const add = async (games: Game[], dest: string | null) => {
+  const add = async (games: Game[], dest: string | null, extras: Extra[]) => {
     const exe = await cli.cliPath();
     const added: { appid: number; title: string }[] = [];
     const here: Game[] = []; // the games that made it: what they still need is asked of these only
@@ -245,7 +323,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
       if (!dest) setStep({ kind: "adding", done: added.length, total: games.length });
       try {
         added.push({ appid: await addShortcut(exe, game.title, path), title: game.title });
-        here.push(game);
+        here.push({ ...game, path });
       } catch (e) {
         console.error("Armcade: adding a shortcut for", path, e);
       }
@@ -273,10 +351,59 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     if (doctor.ok) pending.push(...doctor.data.device);
     else pending.push(doctor.error);
     const texts = [...new Set(pending.map((p) => errorText(p, emulators)))];
-    setStep({ kind: "done", added: added.length, failed: games.length - added.length, pending: texts, blocked });
+    const done: Done = {
+      kind: "done",
+      added: added.length,
+      failed: games.length - added.length,
+      pending: texts,
+      blocked,
+    };
+    await offerExtras(extras, here, done);
   };
 
-  return body(step, emulators, fresh.length, { pick, find, add, setStep, onReceive });
+  // The updates and DLC found for the games just added or those of the library: offered, to copy where the emulator
+  // reads them; without any, done (whether there is anything to offer, when there is no `done` to go to).
+  const offerExtras = async (extras: Extra[], added: Game[], done?: Done): Promise<boolean> => {
+    const finish = done ?? { kind: "done", added: 0, failed: 0, pending: [], blocked: [], extrasOnly: true };
+    const games = extras.length > 0 ? [...added, ...(await libraryGames())] : [];
+    const wanted = extras.filter((e) => games.some((g) => g.identity !== undefined && g.identity === e.base));
+    if (wanted.length === 0) {
+      if (done) setStep(done);
+      return false;
+    }
+    const place = await findPlace(
+      EXTRAS_SYSTEM,
+      games.filter((g) => g.system === EXTRAS_SYSTEM).map((g) => g.path),
+    );
+    if (typeof place === "string") {
+      setStep({ ...finish, pending: [...finish.pending, place] });
+      return true;
+    }
+    const there = await listExtras(place.dest.dir);
+    const matched = matchExtras(wanted, games, there.ok ? (there.data.items ?? []) : []);
+    setStep({ kind: "extras", games: matched.games, picked: ticked(matched.games), place, done: finish });
+    return true;
+  };
+
+  // Copies the updates and DLC ticked, in the same modal as the games, with their bytes as the bar's.
+  const copyAll = async (offers: Offer[], place: Place, done: Done) => {
+    const bytes = needed(offers.map((o) => o.extra));
+    const started = Date.now();
+    const copying = (i: number): Copying => {
+      const title = offers[i].extra.title;
+      return { kind: "copying", title, done: i, total: offers.length, progress: 0, bytes, started, job: "" };
+    };
+    setStep(copying(0));
+    showModal(<ProgressModal />);
+    const { copied: count, failed } = await copyExtras(offers, place, (at) => {
+      const before = needed(offers.slice(0, at.done).map((o) => o.extra));
+      const progress = copied(before, at.extra.size, at.progress, bytes);
+      setStep({ ...copying(at.done), progress, job: at.job });
+    });
+    setStep({ ...done, copied: count, pending: [...done.pending, ...failed] });
+  };
+
+  return body(step, emulators, fresh.length, { pick, find, add, copyAll, setStep, onReceive });
 }
 
 type Working = Extract<Step, { kind: "copying" | "adding" | "installing" }>;
@@ -363,7 +490,8 @@ function ProgressModal({ closeModal }: { closeModal?: () => void }) {
 interface Actions {
   pick: () => void;
   find: () => void;
-  add: (games: Game[], dest: string | null) => void;
+  add: (games: Game[], dest: string | null, extras: Extra[]) => void;
+  copyAll: (offers: Offer[], place: Place, done: Done) => void;
   setStep: (step: Step) => void;
   onReceive: () => void;
 }
@@ -372,7 +500,7 @@ function body(
   step: Step,
   emulators: Record<string, string>,
   fresh: number,
-  { pick, find, add, setStep, onReceive }: Actions,
+  { pick, find, add, copyAll, setStep, onReceive }: Actions,
 ) {
   const sources = () => setStep({ kind: "pick" });
   switch (step.kind) {
@@ -404,12 +532,28 @@ function body(
           />
         </Focusable>
       );
-    case "scanning":
+    case "scanning": {
+      const counts = new Map(step.found);
+      const total = step.found.reduce((sum, [, count]) => sum + count, 0);
       return (
-        <Field label={t("import.scanning", { dir: step.dir })} focusable>
-          <SteamSpinner />
-        </Field>
+        <>
+          <Field
+            label={t("import.scanning", { dir: step.walking ?? step.dir })}
+            description={tn("import.found", total)}
+          >
+            <DialogButton disabled={!step.job} onClick={() => cli.jobCancel(step.job)}>
+              {total > 0 ? t("import.stop") : t("import.cancel")}
+            </DialogButton>
+          </Field>
+          <ProgressBar indeterminate nProgress={0} />
+          {inPlatformOrder([...counts.keys()]).map((system) => (
+            <Field key={system} label={nameOf("system", system)}>
+              {counts.get(system)}
+            </Field>
+          ))}
+        </>
       );
+    }
     case "error":
       return (
         <>
@@ -437,78 +581,7 @@ function body(
           </>
         );
       }
-      const chosen = fresh.filter((g) => step.selected.has(g.path));
-      const toggle = (path: string) => {
-        const selected = new Set(step.selected);
-        if (!selected.delete(path)) selected.add(path);
-        setStep({ ...step, selected });
-      };
-      const toggleAll = () =>
-        setStep({ ...step, selected: new Set(chosen.length === fresh.length ? [] : fresh.map((g) => g.path)) });
-      const root = step.roots.find((r) => r.path === step.dest);
-      const size = sizeText(needed(chosen));
-      const tooBig = root !== undefined && needed(chosen) > root.free;
-      const ready = chosen.length > 0 && !tooBig;
-      const go = () => add(chosen, step.dest);
-      const action = tn(root ? "import.copy" : "import.add", chosen.length);
-      // What the choice of a place means, said before it is taken.
-      const place = root && (root.name || t("import.internal"));
-      const outcome = root
-        ? tooBig
-          ? t("import.no_space", { size, place, free: sizeText(root.free) })
-          : t("import.needed", { size, place })
-        : chosen.some((g) => mayLeave(g.path, step.roots))
-          ? t("import.stay_away")
-          : t("import.stay");
-      // The action is one press away from any row (X), not only on its button above the list.
-      return (
-        <Focusable
-          onOptionsButton={toggleAll}
-          onOptionsActionDescription={t("import.toggle_all")}
-          onSecondaryButton={ready ? go : undefined}
-          onSecondaryActionDescription={ready ? action : undefined}
-        >
-          <Field
-            label={t("import.selected", { count: chosen.length, total: fresh.length, size })}
-            description={step.dir ?? t("import.new")}
-          >
-            <DialogButton disabled={!ready} onClick={go}>
-              {action}
-            </DialogButton>
-          </Field>
-          {/* Games in a ROMs folder are where they are kept: nothing to choose. */}
-          {step.roots.length > 0 && fresh.some((g) => !kept(g.path, step.roots)) && (
-            <DropdownItem
-              label={t("import.destination")}
-              menuLabel={t("import.destination")}
-              description={outcome}
-              rgOptions={[
-                ...step.roots.map((r) => ({ data: r.path, label: rootLabel(r) })),
-                { data: null, label: t("import.in_place") },
-              ]}
-              selectedOption={step.dest}
-              onChange={(option) => setStep({ ...step, dest: option.data })}
-            />
-          )}
-          {bySystem(fresh).map(([system, games]) => (
-            <Focusable key={system} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-              <div style={{ margin: "14px 0 4px", fontSize: "0.8em", fontWeight: "bold", opacity: 0.7 }}>
-                {nameOf("system", system)} ({games.length})
-              </div>
-              {games.map((game) => (
-                <Row
-                  key={game.path}
-                  icon={step.selected.has(game.path) ? <FaCheckSquare /> : <FaRegSquare />}
-                  name={game.title}
-                  note={`${sizeText(game.size)} · ${status(game, emulators)}`}
-                  onClick={() => toggle(game.path)}
-                />
-              ))}
-            </Focusable>
-          ))}
-          {known > 0 && <Field focusable description={tn("import.known", known)} />}
-        </Focusable>
-      );
+      return <Review step={step} fresh={fresh} known={known} emulators={emulators} add={add} setStep={setStep} />;
     }
     case "copying":
     case "adding":
@@ -519,14 +592,32 @@ function body(
           <CancelCopy step={step} />
         </>
       );
+    case "extras":
+      return (
+        <>
+          <DialogControlsSectionHeader>{t("import.extras")}</DialogControlsSectionHeader>
+          <ExtrasReview
+            games={step.games}
+            picked={step.picked}
+            onPick={(picked) => setStep({ ...step, picked })}
+            place={step.place}
+            copy={(offers) => copyAll(offers, step.place, step.done)}
+          >
+            <DialogButton onClick={() => setStep(step.done)}>{t("import.skip")}</DialogButton>
+          </ExtrasReview>
+        </>
+      );
     case "done":
       return (
         <>
-          <Field
-            focusable
-            label={tn("import.added", step.added)}
-            description={step.added > 0 ? t("import.artwork_later") : undefined}
-          />
+          {!step.extrasOnly && (
+            <Field
+              focusable
+              label={tn("import.added", step.added)}
+              description={step.added > 0 ? t("import.artwork_later") : undefined}
+            />
+          )}
+          {step.copied !== undefined && <Field focusable label={tn("extras.copied", step.copied)} />}
           {step.failed > 0 && <Field focusable label={tn("import.not_added", step.failed)} />}
           {(step.blocked.length > 0 || step.pending.length > 0) && (
             <DialogControlsSectionHeader>{t("import.pending")}</DialogControlsSectionHeader>
@@ -560,6 +651,176 @@ function body(
   }
 }
 
+type Select = Extract<Step, { kind: "select" }>;
+type Done = Extract<Step, { kind: "done" }>;
+
+// Rows of a platform's games drawn at first, and added each time the list's end comes into view, as on the Games
+// page: a folder may hold thousands of games.
+const WINDOW = 60;
+
+const column: CSSProperties = { display: "flex", flexDirection: "column", gap: "4px" };
+const checkIcon: Record<Check, ReactNode> = {
+  all: <FaCheckSquare />,
+  none: <FaRegSquare />,
+  some: <FaMinusSquare />,
+};
+
+interface ReviewProps {
+  step: Select;
+  fresh: Game[]; // the games the library does not have
+  known: number; // how many it has
+  emulators: Record<string, string>;
+  add: Actions["add"];
+  setStep: (step: Step) => void;
+}
+
+// Choosing the games to add: a row per platform, ticked whole with A. A platform opened (its arrow, or the Menu
+// button) lists its games, to untick some.
+function Review({ step, fresh, known, emulators, add, setStep }: ReviewProps) {
+  const [limit, setLimit] = useState(WINDOW);
+  const end = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!end.current) return;
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setLimit((n) => n + WINDOW);
+    });
+    seen.observe(end.current);
+    return () => seen.disconnect();
+  });
+  // Opening a platform or leaving it takes away the row in focus, and Steam would send the focus off to the
+  // sidebar: it goes to the first row, or back to the platform's.
+  const refocus = useRef(false);
+  const left = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    const within = step.platform ? list.current : list.current?.querySelector(`[data-system="${left.current}"]`);
+    within?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+  }, [step.platform]);
+  const open = (system: string | undefined) => {
+    refocus.current = true;
+    left.current = step.platform;
+    setLimit(WINDOW);
+    setStep({ ...step, platform: system });
+  };
+
+  const groups = platforms(fresh, step.selected);
+  const order = inPlatformOrder(groups.map((p) => p.system));
+  groups.sort((a, b) => order.indexOf(a.system) - order.indexOf(b.system));
+  const group = groups.find((p) => p.system === step.platform);
+  // How many of its games are ticked and what they take, and what the platform still needs.
+  const platformNote = (p: Platform<Game>) => {
+    const ticked = t("import.selected", { count: p.chosen, total: p.games.length, size: sizeText(p.size) });
+    return `${ticked} · ${status(step.needs[p.system] ?? [], emulators)}`;
+  };
+  const chosen = fresh.filter((g) => step.selected.has(g.path));
+  const tick = (paths: string[]) => setStep({ ...step, selected: toggleAll(step.selected, paths) });
+  const root = step.roots.find((r) => r.path === step.dest);
+  const size = sizeText(needed(chosen));
+  const tooBig = root !== undefined && needed(chosen) > root.free;
+  const ready = chosen.length > 0 && !tooBig;
+  const go = () => add(chosen, step.dest, step.extras);
+  const action = tn(root ? "import.copy" : "import.add", chosen.length);
+  // What the choice of a place means, said before it is taken.
+  const place = root && (root.name || t("import.internal"));
+  const outcome = root
+    ? tooBig
+      ? t("import.no_space", { size, place, free: sizeText(root.free) })
+      : t("import.needed", { size, place })
+    : chosen.some((g) => mayLeave(g.path, step.roots))
+      ? t("import.stay_away")
+      : t("import.stay");
+  // The action is one press away from any row (X), not only on its button above the list.
+  return (
+    <Focusable
+      onOptionsButton={() => tick(fresh.map((g) => g.path))}
+      onOptionsActionDescription={t("import.toggle_all")}
+      onSecondaryButton={ready ? go : undefined}
+      onSecondaryActionDescription={ready ? action : undefined}
+    >
+      <Field
+        label={t("import.selected", { count: chosen.length, total: fresh.length, size })}
+        description={step.dir ?? t("import.new")}
+      >
+        <DialogButton disabled={!ready} onClick={go}>
+          {action}
+        </DialogButton>
+      </Field>
+      {/* Games in a ROMs folder are where they are kept: nothing to choose. */}
+      {step.roots.length > 0 && fresh.some((g) => !kept(g.path, step.roots)) && (
+        <DropdownItem
+          label={t("import.destination")}
+          menuLabel={t("import.destination")}
+          description={outcome}
+          rgOptions={[
+            ...step.roots.map((r) => ({ data: r.path, label: rootLabel(r) })),
+            { data: null, label: t("import.in_place") },
+          ]}
+          selectedOption={step.dest}
+          onChange={(option) => setStep({ ...step, dest: option.data })}
+        />
+      )}
+      <div ref={list}>
+        {group ? (
+          // B, like the row at the top, goes back to every platform; Y ticks this one's games.
+          <Focusable
+            style={column}
+            onCancelButton={() => open(undefined)}
+            onCancelActionDescription={t("import.all_platforms")}
+            onOptionsButton={() => tick(group.games.map((g) => g.path))}
+            onOptionsActionDescription={t("import.toggle_all")}
+          >
+            <Row icon={<FaChevronLeft />} name={t("import.all_platforms")} onClick={() => open(undefined)} />
+            <Row
+              icon={checkIcon[group.check]}
+              name={nameOf("system", group.system)}
+              note={platformNote(group)}
+              onClick={() => tick(group.games.map((g) => g.path))}
+            />
+            {group.games.slice(0, limit).map((game) => (
+              <Row
+                key={game.path}
+                icon={step.selected.has(game.path) ? <FaCheckSquare /> : <FaRegSquare />}
+                name={game.title}
+                note={`${sizeText(game.size)} · ${status(game.problems, emulators)}`}
+                onClick={() => setStep({ ...step, selected: toggleOne(step.selected, game.path) })}
+              />
+            ))}
+            <div ref={end} style={{ height: "1px" }} />
+          </Focusable>
+        ) : (
+          <Focusable style={column}>
+            {groups.map((p) => (
+              <div key={p.system} data-system={p.system}>
+                <Focusable flow-children="horizontal" style={{ display: "flex", gap: "4px" }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Row
+                      icon={checkIcon[p.check]}
+                      name={nameOf("system", p.system)}
+                      note={platformNote(p)}
+                      onClick={() => tick(p.games.map((g) => g.path))}
+                      actions={{ onMenuButton: () => open(p.system), onMenuActionDescription: t("import.choose") }}
+                    />
+                  </div>
+                  <DialogButton
+                    style={{ minWidth: 0, width: "56px", flexShrink: 0 }}
+                    onClick={() => open(p.system)}
+                    onOKActionDescription={t("import.choose")}
+                  >
+                    <FaChevronRight />
+                  </DialogButton>
+                </Focusable>
+              </div>
+            ))}
+          </Focusable>
+        )}
+      </div>
+      {known > 0 && <Field focusable description={tn("import.known", known)} />}
+    </Focusable>
+  );
+}
+
 // A platform of the games added that still needs something, in the user's words.
 interface Blocked {
   system: string;
@@ -570,7 +831,7 @@ export function rootLabel(root: Root): string {
   return `${root.name || t("import.internal")} · ${t("import.free", { size: sizeText(root.free) })}`;
 }
 
-// What a game still needs, or that it needs nothing.
-function status(game: Game, emulators: Record<string, string>): string {
-  return game.problems.length === 0 ? t("import.ready") : game.problems.map((p) => errorText(p, emulators)).join(" · ");
+// What a game or a platform still needs, or that it needs nothing.
+function status(problems: CliError[], emulators: Record<string, string>): string {
+  return problems.length === 0 ? t("import.ready") : problems.map((p) => errorText(p, emulators)).join(" · ");
 }

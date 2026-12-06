@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  bySystem,
   copied,
   defaultDest,
   installDir,
@@ -67,19 +66,6 @@ test("what is installed is each wanted platform's missing emulator, or a fronten
       ["retroarch", ["pcsx", "mupen"]],
     ],
   );
-});
-
-test("games are grouped by platform, in the order they come", () => {
-  const games = [
-    { system: "ps2", title: "Ico" },
-    { system: "gc", title: "Pikmin" },
-    { system: "ps2", title: "Okami" },
-  ];
-  assert.deepEqual(bySystem(games), [
-    ["ps2", [games[0], games[2]]],
-    ["gc", [games[1]]],
-  ]);
-  assert.deepEqual(bySystem([]), []);
 });
 
 test("a game is kept by the plugin when it is in a root's ROMs folder", () => {

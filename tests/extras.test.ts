@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Extra, matchExtras, release } from "../src/extras.ts";
+import { type Extra, extrasIn, matchExtras, release, ticked } from "../src/extras.ts";
 
 const zelda = "switch:01007EF00011E000";
 const mario = "switch:0100152000022000";
@@ -82,4 +82,29 @@ test("an update's release number is its version over 65536", () => {
   assert.equal(release(0), 0);
   assert.equal(release(65536), 1);
   assert.equal(release(1507328), 23);
+});
+
+test("the offers ticked by default are those to copy at first", () => {
+  const found = [
+    extra("/usb/zelda-v1.nsp", "update", zelda, "switch:01007EF00011E800", 65536),
+    extra("/usb/zelda-v3.nsp", "update", zelda, "switch:01007EF00011E800", 196608),
+    extra("/usb/mario-dlc.nsp", "dlc", mario, "switch:0100152000023001"),
+  ];
+  assert.deepEqual([...ticked(matchExtras(found, games, []).games)].sort(), [
+    "/usb/mario-dlc.nsp",
+    "/usb/zelda-v3.nsp",
+  ]);
+});
+
+test("a listing's updates and DLC are told from its games and the files not recognised", () => {
+  const items = [
+    { path: "/usb/zelda.nsp", kind: "game" },
+    extra("/usb/zelda-v1.nsp", "update", zelda, "switch:01007EF00011E800", 65536),
+    { path: "/usb/notes.txt", reason: "unknown" },
+    extra("/usb/zelda-dlc.nsp", "dlc", zelda, "switch:01007EF00011F001"),
+  ];
+  assert.deepEqual(
+    extrasIn(items).map((e) => e.path),
+    ["/usb/zelda-v1.nsp", "/usb/zelda-dlc.nsp"],
+  );
 });

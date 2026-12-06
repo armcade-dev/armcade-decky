@@ -176,11 +176,16 @@ game's own, "Back to the emulator's value".
 The user adds games on purpose; nothing about where they came from is kept (the file picker may open at the last
 path used, a convenience only).
 
-1. "Choose games": the file picker, from internal storage, a card or a USB disk; games are ticked, or a whole
-   folder taken. Games copied by hand into a `ROMs` folder since the last time are offered on the same page, when
-   there are some ("3 new games in your ROMs folders"): the page looks for them as it opens.
-2. Review, by platform. Games already in Steam (a shortcut with their path) are counted, not listed; the rest are
-   ticked and the user can untick some. "Where to keep them": where they are, internal storage or a card. A USB
+1. "Choose games": the file picker, from internal storage, a card or a USB disk; games and folders are ticked
+   alike (X, or the box at their right; A ticks a game and opens a folder), or the whole folder taken. What is
+   ticked is searched in one listing, folders with their subfolders; opening another folder clears the ticks. A
+   folder's rows are drawn a window at a time (one may hold 11,000 files); going up focuses the folder left. A
+   folder of more than 30 rows has a search field on top, narrowing them by name or file (that folder only, nothing
+   is read from disk). Games copied by hand into a `ROMs` folder since the last time are offered on the same page,
+   when there are some ("3 new games in your ROMs folders"): the page looks for them as it opens.
+2. Review, by platform: a row each, ticked whole with A; opening one lists its games, a window at a time, to untick
+   some (a folder may hold thousands). Games already in Steam (a shortcut with their path) are counted, not listed;
+   the rest come ticked. "Where to keep them": where they are, internal storage or a card. A USB
    disk is a place to bring games from, not to keep them on: games on one are copied by default, to the roomiest
    disk, and kept where they are the page says they play only while it is connected. Games in a `ROMs` folder are
    not asked about. X adds from any row.
@@ -188,6 +193,11 @@ path used, a convenience only).
 4. **Install what is needed**: the emulators the imported games lack (`emulator_missing`), with progress. Always,
    not only on first run: importing the first PS2 folder later would otherwise leave ARMSX2 to the first "Play",
    which downloads it behind gamescope with nothing on screen.
+5. **Updates and DLC** found in the same search (Switch), for the games added or ones the library has: by game,
+   each with its release ("Update 23", the number the file carries; the version players see is not in it), size and
+   file name; the newest update and the DLC not already in the emulator's updates folder come ticked. They are
+   copied to that folder, which the emulator is pointed at when it was unset; "Skip" leaves them. A pick of only
+   updates or DLC goes straight here.
    Copying, adding and installing show in one modal: what is being done, a bar for the whole of it and, for a
    copy or a download, how much is left. Hidden ("Hide", or B), the import goes on and the page shows the same.
 

@@ -22,7 +22,7 @@ import { platformCounts } from "./filter";
 import { byMaker, inPlatformOrder } from "./platforms";
 import { forgetLibrary, useLibrary } from "./library";
 import { ADD_ROUTE, emulatorRoute, extrasRoute, openGamesOf, platformRoute } from "./navigation";
-import { UPDATES_DIR } from "./SwitchExtras";
+import { UPDATES_DIR } from "./ExtrasReview";
 import { sizeText } from "./size";
 import { emulatorUpdates, forgetUpdates, Update } from "./updates";
 

@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { gameRows, gamesIn, isPlace, places, trail } from "../src/places.ts";
+import {
+  gameRows,
+  gamesIn,
+  isPlace,
+  matching,
+  places,
+  toSearch,
+  toggle,
+  trail,
+  WINDOW,
+  windowTo,
+} from "../src/places.ts";
 
 const volume = (name: string, path: string | null, usb = true) => ({
   device: `/dev/${name}`,
@@ -68,4 +79,46 @@ test("games are counted in the place they are in: a card inside the home folder 
       ["/home/armada/sd", { count: 1, size: 7 }],
     ],
   );
+});
+
+test("the picker draws whole windows of rows, enough for the one to focus", () => {
+  assert.equal(windowTo(-1), WINDOW);
+  assert.equal(windowTo(0), WINDOW);
+  assert.equal(windowTo(WINDOW - 1), WINDOW);
+  assert.equal(windowTo(WINDOW), 2 * WINDOW);
+  assert.equal(windowTo(5 * WINDOW + 3), 6 * WINDOW);
+});
+
+test("the picker's search keeps the rows with the query in their name or file, whatever the case", () => {
+  const rows = [
+    { kind: "folder" as const, name: "Mario hacks", path: "/r/Mario hacks" },
+    { kind: "game" as const, name: "Super Mario Bros.", path: "/r/smb.zip", file: "smb.zip" },
+    { kind: "game" as const, name: "Zelda", path: "/r/Zelda (USA).zip", file: "Zelda (USA).zip" },
+  ];
+  assert.deepEqual(matching(rows, "  "), rows);
+  assert.deepEqual(matching(rows, "MARIO"), rows.slice(0, 2));
+  assert.deepEqual(matching(rows, "(usa)"), [rows[2]]);
+  assert.deepEqual(matching(rows, "metroid"), []);
+});
+
+test("a pick of games searches the files and folders ticked, in the folder's order, or else the whole folder", () => {
+  const rows = [
+    { kind: "folder" as const, name: "gb", path: "/r/gb" },
+    { kind: "folder" as const, name: "nes", path: "/r/nes" },
+    { kind: "game" as const, name: "Tetris", path: "/r/tetris.zip", file: "tetris.zip" },
+  ];
+  assert.deepEqual(toSearch("/r", rows, new Set(["/r/tetris.zip", "/r/gb"])), ["/r/gb", "/r/tetris.zip"]);
+  assert.deepEqual(toSearch("/r", rows, new Set()), ["/r"]);
+});
+
+test("a tick toggles the same on a game and a folder, and a mixed pick searches both", () => {
+  const rows = [
+    { kind: "folder" as const, name: "gb", path: "/r/gb" },
+    { kind: "game" as const, name: "Tetris", path: "/r/tetris.zip", file: "tetris.zip" },
+  ];
+  const before = new Set<string>();
+  const ticked = toggle(toggle(before, "/r/tetris.zip"), "/r/gb");
+  assert.deepEqual(before, new Set());
+  assert.deepEqual(toSearch("/r", rows, ticked), ["/r/gb", "/r/tetris.zip"]);
+  assert.deepEqual(toSearch("/r", rows, toggle(ticked, "/r/gb")), ["/r/tetris.zip"]);
 });

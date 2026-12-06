@@ -78,3 +78,33 @@ export function gameRows(entries: Folder["entries"], candidates: Candidate[]): R
   }));
   return [...folders, ...found];
 }
+
+// Rows the picker draws at first, and adds each time the list's end comes into view: a folder may hold thousands.
+export const WINDOW = 60;
+
+// How many rows to draw for the one at `index` to be among them: whole windows, as scrolling down adds them.
+export const windowTo = (index: number): number => (Math.floor(Math.max(index, 0) / WINDOW) + 1) * WINDOW;
+
+// A folder with more rows than this has a search field: fewer fit a screen or two.
+export const SEARCH_FROM = 30;
+
+// The rows whose name, or file, has the query in it, whatever the case. An empty query leaves every row.
+export function matching(rows: Row[], query: string): Row[] {
+  const q = query.trim().toLocaleLowerCase();
+  if (!q) return rows;
+  const has = (text: string) => text.toLocaleLowerCase().includes(q);
+  return rows.filter((r) => has(r.name) || (r.kind === "game" && has(r.file)));
+}
+
+// What a pick of games searches: the files and folders ticked in a folder, in its order; nothing ticked, the folder.
+export function toSearch(folder: string, rows: Row[], ticked: ReadonlySet<string>): string[] {
+  const picked = rows.filter((r) => ticked.has(r.path)).map((r) => r.path);
+  return picked.length > 0 ? picked : [folder];
+}
+
+// The ticks after one on a row is toggled: a game and a folder alike.
+export function toggle(ticked: ReadonlySet<string>, path: string): Set<string> {
+  const next = new Set(ticked);
+  if (!next.delete(path)) next.add(path);
+  return next;
+}

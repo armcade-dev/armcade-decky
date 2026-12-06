@@ -89,13 +89,6 @@ export function unknown(candidates: string[], inLibrary: Set<string>, rejected: 
   return candidates.filter((path) => !inLibrary.has(path) && !rejected.has(path));
 }
 
-// Games by platform, platforms and games in the order they come: what a review of many games is read by.
-export function bySystem<T extends { system: string }>(games: T[]): [system: string, games: T[]][] {
-  const groups = new Map<string, T[]>();
-  for (const game of games) groups.set(game.system, [...(groups.get(game.system) ?? []), game]);
-  return [...groups];
-}
-
 // Where the updates go: the emulator's folder when it is set and on a disk Armcade can write to; else
 // `<root>/ROMs/switch_updates` on the library's root holding most of the platform's games (the first root, internal
 // storage, when none does), which the emulator's setting is then pointed at.

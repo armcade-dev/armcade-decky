@@ -147,15 +147,16 @@ export const cliPath = callable<[], string>("cli_path");
 // An icon file `emulators list` names, as a data URI the page can draw; null when it is not an image.
 export const emulatorIcon = callable<[path: string], string | null>("emulator_icon");
 // Listings are jobs: their items come as they are found (see jobs.ts's withJob), and the job can be cancelled.
-export const gamesList = callable<[job: string, dir: string], Envelope<Listing<Game>>>("games_list");
 // Every file in folders, alone (not their subfolders), whatever its kind: what the library joins its shortcuts to.
 export const gamesLibrary = callable<[job: string, dirs: string[]], Envelope<Listing<Game | Unrecognised>>>(
   "games_library",
 );
-// The games among files, recognised: what a search for new games opens of the candidates it found.
-export const gamesRecognise = callable<[job: string, paths: string[]], Envelope<Listing<Game | Unrecognised>>>(
-  "games_recognise",
-);
+// The games among paths, files or folders (subfolders too), recognised: what a pick of games, or a search for new
+// games, opens. With extras, their updates and DLC too.
+export const gamesRecognise = callable<
+  [job: string, paths: string[], extras: boolean],
+  Envelope<Listing<Game | Unrecognised>>
+>("games_recognise");
 // The updates and DLC in a folder (Switch), each with its game's identity: to match games kept elsewhere.
 export const gamesExtras = callable<[job: string, dir: string], Envelope<Listing<Extra>>>("games_extras");
 // Copies a game, whole, into a folder: a job, with progress by bytes. The copy's path is a new game.

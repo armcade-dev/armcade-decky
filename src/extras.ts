@@ -30,6 +30,11 @@ export interface GameExtras {
 // is release 23. The version shown in game ("1.2.0") is not in the file.
 export const release = (version: number): number => Math.floor(version / 65536);
 
+// The updates and DLC among the items of a listing.
+export function extrasIn(items: object[]): Extra[] {
+  return items.filter((i) => "kind" in i && (i.kind === "update" || i.kind === "dlc")) as Extra[];
+}
+
 const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 // The extras found that belong to games of the library, by game; and how many belong to none. An extra is present
@@ -70,4 +75,9 @@ export function matchExtras(
     entry.offers = [...updates, ...dlc];
   }
   return { games: out, others };
+}
+
+// The paths of the offers ticked by default.
+export function ticked(games: GameExtras[]): Set<string> {
+  return new Set(games.flatMap((g) => g.offers.filter((o) => o.picked).map((o) => o.extra.path)));
 }

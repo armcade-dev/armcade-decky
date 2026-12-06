@@ -8,8 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Add games: a folder with more than 30 files has a search field at the top of the file picker, which narrows its
+  list by name.
+- Add games: games and folders are ticked alike in the file picker, with X or the box at their right, to add
+  several folders and games at once.
 - Switch: find updates and DLC in a folder (a USB drive included) and copy the ones for your games next to them,
   in a folder Eden reads.
+- Add games: the updates and DLC found with the games, for them or for games already in your library, are offered
+  once the games are added, by game, with the newest update and the DLC you lack ticked; "Skip" leaves them. Picking
+  only updates or DLC goes straight to them.
 - Each release lists its zip's checksum in `SHA256SUMS`.
 - A system file added (a BIOS, keys) says so in a notification.
 - Add games: when it is done, each platform that still needs something (a BIOS, keys, firmware) says what, with
@@ -21,8 +28,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Add games: while a folder is searched, the games found so far show by platform, and "Stop and choose" offers
+  them without waiting for the rest; the folder being searched shows too, so a long search does not look stuck.
+- Add games: games are chosen by platform, a row each with how many are ticked, their size and what the platform
+  still needs; A ticks a whole platform, and its arrow (or the Menu button) opens its games to untick some. Big
+  folders stay quick to move through.
 - Games loads faster: it lists the games' folders and asks each platform what it needs, instead of reading every
   game file each time the library changes. Add games reads each game once, not twice.
+- Add games: a folder with thousands of files opens at once in the file picker, which draws its rows as you scroll;
+  going up a folder puts the focus back on the folder you left.
 
 ### Fixed
 
