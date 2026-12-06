@@ -71,3 +71,8 @@ export function matchExtras(
   }
   return { games: out, others };
 }
+
+// The paths of the offers ticked by default.
+export function ticked(games: GameExtras[]): Set<string> {
+  return new Set(games.flatMap((g) => g.offers.filter((o) => o.picked).map((o) => o.extra.path)));
+}
