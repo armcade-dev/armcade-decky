@@ -57,6 +57,42 @@ def bundled_path(plugin_dir: str, machine: str) -> str | None:
     return os.path.join(plugin_dir, "bin", f"armcade-linux-{machine}") if machine in _ARCHES else None
 
 
+_RELEASE = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
+
+
+def _release_numbers(version: str | None) -> tuple[int, int, int] | None:
+    """vX.Y.Z's numbers, ignoring what git describe appends ("-3-gabc1234", "-dirty"), as `self update` reads them."""
+    m = _RELEASE.match(version or "")
+    return (int(m[1]), int(m[2]), int(m[3])) if m else None
+
+
+def is_release(version: str | None) -> bool:
+    """Whether version names a release (vX.Y.Z), not a development build."""
+    return bool(version and _RELEASE.fullmatch(version))
+
+
+def should_replace(bundled: str | None, installed: str | None) -> bool:
+    """Whether the bundled armcade goes in place of the installed one, by their versions: when none is installed
+    or it cannot be read, or the bundled one is newer. A newer one `self update` installed stays. A development
+    build bundled (`pnpm push`) always goes in; install() still skips it when the contents are the same."""
+    current = _release_numbers(installed)
+    if current is None:
+        return True
+    if bundled is None:
+        return False
+    if not is_release(bundled):
+        return True
+    ours = _release_numbers(bundled)
+    return ours is not None and ours > current
+
+
+async def version_of(binary: str, env: dict[str, str]) -> str | None:
+    """The version an armcade binary reports, or None when it is missing or does not answer."""
+    result = await run(binary, ["version"], env)
+    version = result.get("data", {}).get("version") if result.get("ok") else None
+    return version if isinstance(version, str) else None
+
+
 def _sha256(path: str) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:

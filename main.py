@@ -29,21 +29,40 @@ class Plugin:
         self.binary = armcade_cli.stable_path(decky.DECKY_USER_HOME)
         self.env = armcade_cli.environment(dict(os.environ), decky.DECKY_USER_HOME, os.getuid())
         self.settings_file = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "settings.json")
+        bundled: str | None = None
         try:
-            self._install_cli()
+            bundled = await self._install_cli()
         finally:
             self.ready.set()
+        # Releases of armcade reach the device between the plugin's own; a development build is left alone.
+        if armcade_cli.is_release(bundled):
+            self.self_update = asyncio.create_task(self._self_update())
 
-    def _install_cli(self):
+    async def _install_cli(self) -> str | None:
+        """Puts the bundled armcade in place unless the installed one is as new; returns the bundled one's version."""
         src = armcade_cli.bundled_path(decky.DECKY_PLUGIN_DIR, platform.machine())
         if src is None or not os.path.exists(src):
             decky.logger.warning(f"no bundled armcade for {platform.machine()}; keeping {self.binary}")
-            return
+            return None
+        bundled = await armcade_cli.version_of(src, self.env)
+        installed = await armcade_cli.version_of(self.binary, self.env)
+        if not armcade_cli.should_replace(bundled, installed):
+            decky.logger.info(f"keeping armcade {installed}; the plugin bundles {bundled}")
+            return bundled
         try:
             if armcade_cli.install(src, self.binary):
-                decky.logger.info(f"installed {src} to {self.binary}")
+                decky.logger.info(f"installed armcade {bundled} to {self.binary}, replacing {installed}")
         except OSError as e:
             decky.logger.error(f"installing {src} to {self.binary}: {e}")
+        return bundled
+
+    async def _self_update(self):
+        """Installs armcade's newest release, once per load; offline, it waits for the next one."""
+        result = await armcade_cli.run(self.binary, ["self", "update"], self.env)
+        if not result.get("ok"):
+            decky.logger.warning(f"armcade self update: {result.get('error', {}).get('message')}")
+        elif result["data"].get("updated"):
+            decky.logger.info(f"armcade updated from {result['data']['current']} to {result['data']['latest']}")
 
     async def _cli(self, *args: str, job: str | None = None, stdin: bytes | None = None) -> dict:
         """Runs armcade; with a job ID, relays its progress lines to the frontend as `progress` events."""
@@ -318,6 +337,8 @@ class Plugin:
             self.receiver = None
 
     async def _unload(self):
+        if task := getattr(self, "self_update", None):
+            task.cancel()
         # A copy or a move left running would end with no frontend to add or repoint its shortcut.
         self.jobs.cancel_all()
         await self.receive_stop()
