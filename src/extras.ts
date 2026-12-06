@@ -1,0 +1,73 @@
+// Switch updates and DLC: which of those found in a folder belong to games of the library, and which to copy. Pure,
+// so it is tested without Steam or the CLI. Where they go is install.ts's `updatesDest`.
+
+// An update or DLC as `games list --long --kind update,dlc` gives it.
+export interface Extra {
+  path: string;
+  kind: "update" | "dlc";
+  identity?: string; // its own ("switch:0100152000022800")
+  base?: string; // its game's ("switch:0100152000022000")
+  version?: number; // 65536 per release: see `release`
+  title: string;
+  files: string[];
+  size: number;
+}
+
+// One extra in the review: whether the updates folder has it already, and whether it is ticked to copy.
+export interface Offer {
+  extra: Extra;
+  present: boolean;
+  picked: boolean;
+}
+
+export interface GameExtras {
+  identity: string;
+  title: string;
+  offers: Offer[]; // the updates, newest first, then the DLC
+}
+
+// The release number of an update, the one players know it by: its version counts 65536 per release, so v1507328
+// is release 23. The version shown in game ("1.2.0") is not in the file.
+export const release = (version: number): number => Math.floor(version / 65536);
+
+const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
+// The extras found that belong to games of the library, by game; and how many belong to none. An extra is present
+// when the updates folder has a file of its name, or the same content (identity, and version for an update). Ticked:
+// the newest update, unless one as new is there, and every DLC that is not.
+export function matchExtras(
+  found: Extra[],
+  games: { identity?: string; title: string }[],
+  present: Extra[],
+): { games: GameExtras[]; others: number } {
+  const names = new Set(present.map((e) => fileName(e.path)));
+  const isPresent = (e: Extra) =>
+    names.has(fileName(e.path)) ||
+    present.some((p) => p.identity === e.identity && p.identity !== undefined && p.version === e.version);
+  const newestThere = (base: string) =>
+    Math.max(-1, ...present.filter((p) => p.kind === "update" && p.base === base).map((p) => p.version ?? 0));
+
+  const out: GameExtras[] = [];
+  let others = 0;
+  for (const extra of found) {
+    const game = extra.base ? games.find((g) => g.identity === extra.base) : undefined;
+    if (!game || !extra.base) {
+      others++;
+      continue;
+    }
+    let entry = out.find((g) => g.identity === extra.base);
+    if (!entry) out.push((entry = { identity: extra.base, title: game.title, offers: [] }));
+    entry.offers.push({ extra, present: isPresent(extra), picked: false });
+  }
+  for (const entry of out) {
+    const updates = entry.offers
+      .filter((o) => o.extra.kind === "update")
+      .sort((a, b) => (b.extra.version ?? 0) - (a.extra.version ?? 0));
+    const dlc = entry.offers.filter((o) => o.extra.kind === "dlc");
+    const newest = updates[0];
+    if (newest && !newest.present && (newest.extra.version ?? 0) > newestThere(entry.identity)) newest.picked = true;
+    for (const o of dlc) o.picked = !o.present;
+    entry.offers = [...updates, ...dlc];
+  }
+  return { games: out, others };
+}

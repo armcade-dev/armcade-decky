@@ -21,7 +21,8 @@ import { errorText, nameOf, t, tn } from "./i18n";
 import { platformCounts } from "./filter";
 import { byMaker, inPlatformOrder } from "./platforms";
 import { forgetLibrary, useLibrary } from "./library";
-import { ADD_ROUTE, emulatorRoute, openGamesOf, platformRoute } from "./navigation";
+import { ADD_ROUTE, emulatorRoute, extrasRoute, openGamesOf, platformRoute } from "./navigation";
+import { UPDATES_DIR } from "./SwitchExtras";
 import { sizeText } from "./size";
 import { emulatorUpdates, forgetUpdates, Update } from "./updates";
 
@@ -124,6 +125,7 @@ interface State {
   emulators: Emulator[];
   files: SystemFile[]; // of the emulator that runs the platform's games
   updates: Update[];
+  extrasDir?: string; // the folder its emulator reads updates and DLC from ("" unset); absent when it reads none
 }
 
 async function load(system: string): Promise<State | CliError> {
@@ -134,7 +136,16 @@ async function load(system: string): Promise<State | CliError> {
   const choice = systems.data.systems.find((s) => s.system === system) ?? { system, choice: "default" as const };
   const files = choice.emulator ? await cli.emulatorsFilesList(choice.emulator) : undefined;
   if (files && !files.ok) return files.error;
-  return { choice, emulators: list.data.emulators, files: files?.data.files ?? [], updates: await emulatorUpdates() };
+  // Updates and DLC are the emulator's to read from a folder when it has that setting (Eden's `updates.dir`).
+  const specs = choice.emulator ? await cli.configSpecs(choice.emulator, null) : undefined;
+  const extrasDir = specs?.ok ? specs.data.settings.find((s) => s.key === UPDATES_DIR)?.value : undefined;
+  return {
+    choice,
+    emulators: list.data.emulators,
+    files: files?.data.files ?? [],
+    updates: await emulatorUpdates(),
+    extrasDir,
+  };
 }
 
 // One platform: the emulator that runs its games, changed here, with what it needs (an install, an update, system
@@ -298,6 +309,20 @@ export function PlatformPage({ system }: { system: string }) {
           </Field>
         )}
       </DialogControlsSection>
+      {current?.installed && state.extrasDir !== undefined && (
+        <DialogControlsSection>
+          <DialogControlsSectionHeader>{t("game.extras")}</DialogControlsSectionHeader>
+          <Field
+            focusable
+            label={t("extras.add")}
+            description={state.extrasDir || t("extras.help")}
+            {...tappable}
+            onActivate={() => Navigation.Navigate(extrasRoute(system))}
+          >
+            <FaChevronRight />
+          </Field>
+        </DialogControlsSection>
+      )}
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("nav.games")}</DialogControlsSectionHeader>
         {library === undefined && <Loading />}

@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Extra, matchExtras, release } from "../src/extras.ts";
+
+const zelda = "switch:01007EF00011E000";
+const mario = "switch:0100152000022000";
+const extra = (path: string, kind: Extra["kind"], base: string, own: string, version?: number): Extra => ({
+  path,
+  kind,
+  base,
+  identity: own,
+  version,
+  title: path,
+  files: [path],
+  size: 1,
+});
+const games = [
+  { identity: zelda, title: "Zelda" },
+  { identity: mario, title: "Mario" },
+];
+
+test("extras go to their game of the library; the rest are counted", () => {
+  const found = [
+    extra("/usb/zelda-v1.nsp", "update", zelda, "switch:01007EF00011E800", 65536),
+    extra("/usb/other-v1.nsp", "update", "switch:0100AAAA00000000", "switch:0100AAAA00000800", 65536),
+  ];
+  const { games: matched, others } = matchExtras(found, games, []);
+  assert.deepEqual(
+    matched.map((g) => [g.title, g.offers.map((o) => o.extra.path)]),
+    [["Zelda", ["/usb/zelda-v1.nsp"]]],
+  );
+  assert.equal(others, 1);
+});
+
+test("the newest update and every DLC are ticked, newest first", () => {
+  const found = [
+    extra("/usb/zelda-v1.nsp", "update", zelda, "switch:01007EF00011E800", 65536),
+    extra("/usb/zelda-dlc.nsp", "dlc", zelda, "switch:01007EF00011F001"),
+    extra("/usb/zelda-v3.nsp", "update", zelda, "switch:01007EF00011E800", 196608),
+  ];
+  const [entry] = matchExtras(found, games, []).games;
+  assert.deepEqual(
+    entry.offers.map((o) => [o.extra.path, o.picked]),
+    [
+      ["/usb/zelda-v3.nsp", true],
+      ["/usb/zelda-v1.nsp", false],
+      ["/usb/zelda-dlc.nsp", true],
+    ],
+  );
+});
+
+test("what the updates folder has is shown as there and left unticked", () => {
+  const found = [
+    extra("/usb/zelda-v3.nsp", "update", zelda, "switch:01007EF00011E800", 196608),
+    extra("/usb/zelda-dlc.nsp", "dlc", zelda, "switch:01007EF00011F001"),
+  ];
+  const present = [
+    extra("/sd/ROMs/switch_updates/renamed.nsp", "update", zelda, "switch:01007EF00011E800", 196608),
+    extra("/sd/ROMs/switch_updates/zelda-dlc.nsp", "dlc", zelda, "switch:01007EF00011F001"),
+  ];
+  const [entry] = matchExtras(found, games, present).games;
+  assert.deepEqual(
+    entry.offers.map((o) => [o.present, o.picked]),
+    [
+      [true, false],
+      [true, false],
+    ],
+  );
+});
+
+test("an update older than the one there is not ticked", () => {
+  const found = [extra("/usb/mario-v1.nsp", "update", mario, "switch:0100152000022800", 65536)];
+  const present = [extra("/sd/u/mario-v2.nsp", "update", mario, "switch:0100152000022800", 131072)];
+  const [entry] = matchExtras(found, games, present).games;
+  assert.deepEqual(
+    entry.offers.map((o) => [o.present, o.picked]),
+    [[false, false]],
+  );
+});
+
+test("an update's release number is its version over 65536", () => {
+  assert.equal(release(0), 0);
+  assert.equal(release(65536), 1);
+  assert.equal(release(1507328), 23);
+});

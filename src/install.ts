@@ -76,3 +76,19 @@ export function bySystem<T extends { system: string }>(games: T[]): [system: str
   for (const game of games) groups.set(game.system, [...(groups.get(game.system) ?? []), game]);
   return [...groups];
 }
+
+// Where the updates go: the emulator's folder when it is set and on a disk Armcade can write to; else
+// `<root>/ROMs/switch_updates` on the library's root holding most of the platform's games (the first root, internal
+// storage, when none does), which the emulator's setting is then pointed at.
+export function updatesDest(
+  setting: string,
+  writable: { path: string }[],
+  library: { path: string }[],
+  gamePaths: string[],
+): { dir: string; set: boolean } {
+  if (setting && rootOf(setting, writable)) return { dir: setting, set: false };
+  const count = (root: { path: string }) => gamePaths.filter((p) => rootOf(p, library) === root).length;
+  const root = [...library].sort((a, b) => count(b) - count(a))[0];
+  const dir = root ? installDir(root.path, "switch_updates") : "";
+  return { dir, set: dir !== "" && dir !== setting };
+}

@@ -14,11 +14,13 @@ export const SETTINGS = `${ROUTE}/settings`;
 export const gameRoute = (appid: number) => `${GAMES}/game/${appid}`;
 export const artworkRoute = (appid: number) => `${gameRoute(appid)}/artwork`;
 export const platformRoute = (system: string) => `${PLATFORMS}/${system}`;
+// A platform's updates and DLC: finding them in a folder and copying them where its emulator reads them.
+export const extrasRoute = (system: string) => `${platformRoute(system)}/extras`;
 export const emulatorRoute = (adapter: string) => `${EMULATORS}/${adapter}`;
 
 export type Sub =
   | { kind: "game" | "artwork"; appid: number }
-  | { kind: "platform"; system: string }
+  | { kind: "platform" | "extras"; system: string }
   | { kind: "emulator"; adapter: string };
 
 // The page a path is, with the section it is under; undefined for a section itself or anything else.
@@ -36,6 +38,9 @@ export function subPage(path: string): { section: string; sub: Sub } | undefined
     return { section: at, sub: { kind: "artwork", appid: Number(rest[1]) } };
   }
   if (at === PLATFORMS && rest.length === 1) return { section: at, sub: { kind: "platform", system: rest[0] } };
+  if (at === PLATFORMS && rest.length === 2 && rest[1] === "extras") {
+    return { section: at, sub: { kind: "extras", system: rest[0] } };
+  }
   if (at === EMULATORS && rest.length === 1) return { section: at, sub: { kind: "emulator", adapter: rest[0] } };
   return undefined;
 }
