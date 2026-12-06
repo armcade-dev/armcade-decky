@@ -45,6 +45,8 @@ export const ui: Record<UiKey, string> = {
   "import.known.one": "{count} 款游戏已在您的库中",
   "import.known.other": "{count} 款游戏已在您的库中",
   "import.toggle_all": "全选或全不选",
+  "import.choose": "选择游戏",
+  "import.all_platforms": "所有平台",
   "import.ready": "可以开始游戏",
   "import.add.one": "添加 {count} 款游戏",
   "import.add.other": "添加 {count} 款游戏",

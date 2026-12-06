@@ -10,8 +10,18 @@ import {
   ProgressBar,
   showModal,
 } from "@decky/ui";
-import { useEffect } from "react";
-import { FaCheckSquare, FaChevronRight, FaFolderOpen, FaRegSquare, FaSearch, FaWifi } from "react-icons/fa";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import {
+  FaCheckSquare,
+  FaChevronLeft,
+  FaChevronRight,
+  FaFolderOpen,
+  FaMinusSquare,
+  FaRegSquare,
+  FaSearch,
+  FaWifi,
+} from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Envelope, Game, Listing, Root, Unrecognised } from "./cli";
 import { withJob, withProgress } from "./jobs";
@@ -24,7 +34,6 @@ import { lines } from "./common";
 import { blockedPlatforms } from "./problems";
 import { pickGames, Row } from "./Picker";
 import {
-  bySystem,
   copied,
   defaultDest,
   installDir,
@@ -40,7 +49,8 @@ import {
 } from "./install";
 import { withPlatform } from "./filter";
 import { inPlatformOrder } from "./platforms";
-import { countFound } from "./review";
+import { countFound, platforms, toggleAll, toggleOne } from "./review";
+import type { Check, Platform } from "./review";
 import { sizeText } from "./size";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -58,6 +68,8 @@ type Step =
       selected: Set<string>;
       roots: Root[]; // the library's: where games can be copied to
       dest: string | null; // the root to copy them to; null: they stay where they are
+      needs: Record<string, CliError[]>; // what each platform still needs, from doctor
+      platform?: string; // the platform whose games are listed; none: every platform
     }
   // `progress` is that of every game being copied, `bytes` their size; `started` (ms) is when the first one began.
   | {
@@ -182,7 +194,9 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     if (known.ok) setEmulators(Object.fromEntries(known.data.emulators.map((e) => [e.id, e.name])));
     const games = doctor.ok ? withPlatform(listed, doctor.data.systems) : listed;
     const selected = new Set(games.map((g) => g.path).filter((p) => !inLibrary.has(p)));
-    setStep({ kind: "select", dir, games, inLibrary, selected, roots, dest: defaultDest([...selected], roots) });
+    const needs = doctor.ok ? Object.fromEntries(doctor.data.systems.map((s) => [s.system, s.problems])) : {};
+    const dest = defaultDest([...selected], roots);
+    setStep({ kind: "select", dir, games, inLibrary, selected, roots, dest, needs });
   };
 
   // The games in the library's ROMs folders that the library does not have. Files are listed by name, which costs
@@ -478,78 +492,7 @@ function body(
           </>
         );
       }
-      const chosen = fresh.filter((g) => step.selected.has(g.path));
-      const toggle = (path: string) => {
-        const selected = new Set(step.selected);
-        if (!selected.delete(path)) selected.add(path);
-        setStep({ ...step, selected });
-      };
-      const toggleAll = () =>
-        setStep({ ...step, selected: new Set(chosen.length === fresh.length ? [] : fresh.map((g) => g.path)) });
-      const root = step.roots.find((r) => r.path === step.dest);
-      const size = sizeText(needed(chosen));
-      const tooBig = root !== undefined && needed(chosen) > root.free;
-      const ready = chosen.length > 0 && !tooBig;
-      const go = () => add(chosen, step.dest);
-      const action = tn(root ? "import.copy" : "import.add", chosen.length);
-      // What the choice of a place means, said before it is taken.
-      const place = root && (root.name || t("import.internal"));
-      const outcome = root
-        ? tooBig
-          ? t("import.no_space", { size, place, free: sizeText(root.free) })
-          : t("import.needed", { size, place })
-        : chosen.some((g) => mayLeave(g.path, step.roots))
-          ? t("import.stay_away")
-          : t("import.stay");
-      // The action is one press away from any row (X), not only on its button above the list.
-      return (
-        <Focusable
-          onOptionsButton={toggleAll}
-          onOptionsActionDescription={t("import.toggle_all")}
-          onSecondaryButton={ready ? go : undefined}
-          onSecondaryActionDescription={ready ? action : undefined}
-        >
-          <Field
-            label={t("import.selected", { count: chosen.length, total: fresh.length, size })}
-            description={step.dir ?? t("import.new")}
-          >
-            <DialogButton disabled={!ready} onClick={go}>
-              {action}
-            </DialogButton>
-          </Field>
-          {/* Games in a ROMs folder are where they are kept: nothing to choose. */}
-          {step.roots.length > 0 && fresh.some((g) => !kept(g.path, step.roots)) && (
-            <DropdownItem
-              label={t("import.destination")}
-              menuLabel={t("import.destination")}
-              description={outcome}
-              rgOptions={[
-                ...step.roots.map((r) => ({ data: r.path, label: rootLabel(r) })),
-                { data: null, label: t("import.in_place") },
-              ]}
-              selectedOption={step.dest}
-              onChange={(option) => setStep({ ...step, dest: option.data })}
-            />
-          )}
-          {bySystem(fresh).map(([system, games]) => (
-            <Focusable key={system} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-              <div style={{ margin: "14px 0 4px", fontSize: "0.8em", fontWeight: "bold", opacity: 0.7 }}>
-                {nameOf("system", system)} ({games.length})
-              </div>
-              {games.map((game) => (
-                <Row
-                  key={game.path}
-                  icon={step.selected.has(game.path) ? <FaCheckSquare /> : <FaRegSquare />}
-                  name={game.title}
-                  note={`${sizeText(game.size)} · ${status(game, emulators)}`}
-                  onClick={() => toggle(game.path)}
-                />
-              ))}
-            </Focusable>
-          ))}
-          {known > 0 && <Field focusable description={tn("import.known", known)} />}
-        </Focusable>
-      );
+      return <Review step={step} fresh={fresh} known={known} emulators={emulators} add={add} setStep={setStep} />;
     }
     case "copying":
     case "adding":
@@ -601,6 +544,175 @@ function body(
   }
 }
 
+type Select = Extract<Step, { kind: "select" }>;
+
+// Rows of a platform's games drawn at first, and added each time the list's end comes into view, as on the Games
+// page: a folder may hold thousands of games.
+const WINDOW = 60;
+
+const column: CSSProperties = { display: "flex", flexDirection: "column", gap: "4px" };
+const checkIcon: Record<Check, ReactNode> = {
+  all: <FaCheckSquare />,
+  none: <FaRegSquare />,
+  some: <FaMinusSquare />,
+};
+
+interface ReviewProps {
+  step: Select;
+  fresh: Game[]; // the games the library does not have
+  known: number; // how many it has
+  emulators: Record<string, string>;
+  add: Actions["add"];
+  setStep: (step: Step) => void;
+}
+
+// Choosing the games to add: a row per platform, ticked whole with A. A platform opened (its arrow, or the Menu
+// button) lists its games, to untick some.
+function Review({ step, fresh, known, emulators, add, setStep }: ReviewProps) {
+  const [limit, setLimit] = useState(WINDOW);
+  const end = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!end.current) return;
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setLimit((n) => n + WINDOW);
+    });
+    seen.observe(end.current);
+    return () => seen.disconnect();
+  });
+  // Opening a platform or leaving it takes away the row in focus, and Steam would send the focus off to the
+  // sidebar: it goes to the first row, or back to the platform's.
+  const refocus = useRef(false);
+  const left = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    const within = step.platform ? list.current : list.current?.querySelector(`[data-system="${left.current}"]`);
+    within?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+  }, [step.platform]);
+  const open = (system: string | undefined) => {
+    refocus.current = true;
+    left.current = step.platform;
+    setLimit(WINDOW);
+    setStep({ ...step, platform: system });
+  };
+
+  const groups = platforms(fresh, step.selected);
+  const order = inPlatformOrder(groups.map((p) => p.system));
+  groups.sort((a, b) => order.indexOf(a.system) - order.indexOf(b.system));
+  const group = groups.find((p) => p.system === step.platform);
+  // How many of its games are ticked and what they take, and what the platform still needs.
+  const platformNote = (p: Platform<Game>) => {
+    const ticked = t("import.selected", { count: p.chosen, total: p.games.length, size: sizeText(p.size) });
+    return `${ticked} · ${status(step.needs[p.system] ?? [], emulators)}`;
+  };
+  const chosen = fresh.filter((g) => step.selected.has(g.path));
+  const tick = (paths: string[]) => setStep({ ...step, selected: toggleAll(step.selected, paths) });
+  const root = step.roots.find((r) => r.path === step.dest);
+  const size = sizeText(needed(chosen));
+  const tooBig = root !== undefined && needed(chosen) > root.free;
+  const ready = chosen.length > 0 && !tooBig;
+  const go = () => add(chosen, step.dest);
+  const action = tn(root ? "import.copy" : "import.add", chosen.length);
+  // What the choice of a place means, said before it is taken.
+  const place = root && (root.name || t("import.internal"));
+  const outcome = root
+    ? tooBig
+      ? t("import.no_space", { size, place, free: sizeText(root.free) })
+      : t("import.needed", { size, place })
+    : chosen.some((g) => mayLeave(g.path, step.roots))
+      ? t("import.stay_away")
+      : t("import.stay");
+  // The action is one press away from any row (X), not only on its button above the list.
+  return (
+    <Focusable
+      onOptionsButton={() => tick(fresh.map((g) => g.path))}
+      onOptionsActionDescription={t("import.toggle_all")}
+      onSecondaryButton={ready ? go : undefined}
+      onSecondaryActionDescription={ready ? action : undefined}
+    >
+      <Field
+        label={t("import.selected", { count: chosen.length, total: fresh.length, size })}
+        description={step.dir ?? t("import.new")}
+      >
+        <DialogButton disabled={!ready} onClick={go}>
+          {action}
+        </DialogButton>
+      </Field>
+      {/* Games in a ROMs folder are where they are kept: nothing to choose. */}
+      {step.roots.length > 0 && fresh.some((g) => !kept(g.path, step.roots)) && (
+        <DropdownItem
+          label={t("import.destination")}
+          menuLabel={t("import.destination")}
+          description={outcome}
+          rgOptions={[
+            ...step.roots.map((r) => ({ data: r.path, label: rootLabel(r) })),
+            { data: null, label: t("import.in_place") },
+          ]}
+          selectedOption={step.dest}
+          onChange={(option) => setStep({ ...step, dest: option.data })}
+        />
+      )}
+      <div ref={list}>
+        {group ? (
+          // B, like the row at the top, goes back to every platform; Y ticks this one's games.
+          <Focusable
+            style={column}
+            onCancelButton={() => open(undefined)}
+            onCancelActionDescription={t("import.all_platforms")}
+            onOptionsButton={() => tick(group.games.map((g) => g.path))}
+            onOptionsActionDescription={t("import.toggle_all")}
+          >
+            <Row icon={<FaChevronLeft />} name={t("import.all_platforms")} onClick={() => open(undefined)} />
+            <Row
+              icon={checkIcon[group.check]}
+              name={nameOf("system", group.system)}
+              note={platformNote(group)}
+              onClick={() => tick(group.games.map((g) => g.path))}
+            />
+            {group.games.slice(0, limit).map((game) => (
+              <Row
+                key={game.path}
+                icon={step.selected.has(game.path) ? <FaCheckSquare /> : <FaRegSquare />}
+                name={game.title}
+                note={`${sizeText(game.size)} · ${status(game.problems, emulators)}`}
+                onClick={() => setStep({ ...step, selected: toggleOne(step.selected, game.path) })}
+              />
+            ))}
+            <div ref={end} style={{ height: "1px" }} />
+          </Focusable>
+        ) : (
+          <Focusable style={column}>
+            {groups.map((p) => (
+              <div key={p.system} data-system={p.system}>
+                <Focusable flow-children="horizontal" style={{ display: "flex", gap: "4px" }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Row
+                      icon={checkIcon[p.check]}
+                      name={nameOf("system", p.system)}
+                      note={platformNote(p)}
+                      onClick={() => tick(p.games.map((g) => g.path))}
+                      actions={{ onMenuButton: () => open(p.system), onMenuActionDescription: t("import.choose") }}
+                    />
+                  </div>
+                  <DialogButton
+                    style={{ minWidth: 0, width: "56px", flexShrink: 0 }}
+                    onClick={() => open(p.system)}
+                    onOKActionDescription={t("import.choose")}
+                  >
+                    <FaChevronRight />
+                  </DialogButton>
+                </Focusable>
+              </div>
+            ))}
+          </Focusable>
+        )}
+      </div>
+      {known > 0 && <Field focusable description={tn("import.known", known)} />}
+    </Focusable>
+  );
+}
+
 // A platform of the games added that still needs something, in the user's words.
 interface Blocked {
   system: string;
@@ -611,7 +723,7 @@ export function rootLabel(root: Root): string {
   return `${root.name || t("import.internal")} · ${t("import.free", { size: sizeText(root.free) })}`;
 }
 
-// What a game still needs, or that it needs nothing.
-function status(game: Game, emulators: Record<string, string>): string {
-  return game.problems.length === 0 ? t("import.ready") : game.problems.map((p) => errorText(p, emulators)).join(" · ");
+// What a game or a platform still needs, or that it needs nothing.
+function status(problems: CliError[], emulators: Record<string, string>): string {
+  return problems.length === 0 ? t("import.ready") : problems.map((p) => errorText(p, emulators)).join(" · ");
 }

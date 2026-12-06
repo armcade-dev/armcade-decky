@@ -23,6 +23,9 @@ All notable changes to this project are documented here. The format follows
 
 - Add games: while a folder is searched, the games found so far show by platform, and "Stop and choose" offers
   them without waiting for the rest.
+- Add games: games are chosen by platform, a row each with how many are ticked, their size and what the platform
+  still needs; A ticks a whole platform, and its arrow (or the Menu button) opens its games to untick some. Big
+  folders stay quick to move through.
 - Games loads faster: it lists the games' folders and asks each platform what it needs, instead of reading every
   game file each time the library changes. Add games reads each game once, not twice.
 

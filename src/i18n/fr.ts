@@ -46,6 +46,8 @@ export const ui: Record<UiKey, string> = {
   "import.known.one": "{count} jeu est déjà dans votre bibliothèque",
   "import.known.other": "{count} jeux sont déjà dans votre bibliothèque",
   "import.toggle_all": "Tout sélectionner ou tout désélectionner",
+  "import.choose": "Choisir les jeux",
+  "import.all_platforms": "Toutes les plateformes",
   "import.ready": "Prêt à jouer",
   "import.add.one": "Ajouter {count} jeu",
   "import.add.other": "Ajouter {count} jeux",

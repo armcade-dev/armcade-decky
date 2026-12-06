@@ -45,6 +45,8 @@ export const ui = {
   "import.known.one": "{count} game is already in your library",
   "import.known.other": "{count} games are already in your library",
   "import.toggle_all": "Select all or none",
+  "import.choose": "Choose games",
+  "import.all_platforms": "All platforms",
   "import.ready": "Ready to play",
   "import.add.one": "Add {count} game",
   "import.add.other": "Add {count} games",

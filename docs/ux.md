@@ -179,8 +179,9 @@ path used, a convenience only).
 1. "Choose games": the file picker, from internal storage, a card or a USB disk; games are ticked, or a whole
    folder taken. Games copied by hand into a `ROMs` folder since the last time are offered on the same page, when
    there are some ("3 new games in your ROMs folders"): the page looks for them as it opens.
-2. Review, by platform. Games already in Steam (a shortcut with their path) are counted, not listed; the rest are
-   ticked and the user can untick some. "Where to keep them": where they are, internal storage or a card. A USB
+2. Review, by platform: a row each, ticked whole with A; opening one lists its games, a window at a time, to untick
+   some (a folder may hold thousands). Games already in Steam (a shortcut with their path) are counted, not listed;
+   the rest come ticked. "Where to keep them": where they are, internal storage or a card. A USB
    disk is a place to bring games from, not to keep them on: games on one are copied by default, to the roomiest
    disk, and kept where they are the page says they play only while it is connected. Games in a `ROMs` folder are
    not asked about. X adds from any row.

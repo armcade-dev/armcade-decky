@@ -46,6 +46,8 @@ export const ui: Record<UiKey, string> = {
   "import.known.one": "{count} игра уже есть в библиотеке",
   "import.known.other": "Уже есть в библиотеке: {count}",
   "import.toggle_all": "Выбрать все или ничего",
+  "import.choose": "Выбрать игры",
+  "import.all_platforms": "Все платформы",
   "import.ready": "Можно играть",
   "import.add.one": "Добавить {count} игру",
   "import.add.other": "Добавить игры ({count})",
