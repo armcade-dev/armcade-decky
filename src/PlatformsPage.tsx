@@ -15,7 +15,7 @@ import type { CliError, Doctor, Emulator, SystemChoice, SystemFile } from "./cli
 import { ActionStatus, lines, Loading, SubPage, tappable, useActions } from "./common";
 import { namesOf, programs } from "./emulators";
 import { CoreChoice } from "./Cores";
-import { SystemFileRow } from "./Emulators";
+import { SystemFileRow } from "./EmulatorsPage";
 import { EmulatorIcon, PlatformIcon, State, ToneIcon } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { platformCounts } from "./filter";

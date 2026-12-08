@@ -2,13 +2,13 @@ import { ReactRouter, SidebarNavigation, SidebarNavigationPage } from "@decky/ui
 import { BsCpu, BsJoystick } from "react-icons/bs";
 import { FaCog, FaGamepad, FaHdd, FaPlus, FaTrophy } from "react-icons/fa";
 import { AddGamesPage } from "./AddGames";
-import { ArtworkPage } from "./Artwork";
-import { EmulatorPage, EmulatorsPage } from "./Emulators";
+import { ArtworkPage } from "./ArtworkPage";
+import { EmulatorPage, EmulatorsPage } from "./EmulatorsPage";
 import { GamePage } from "./Game";
 import { GamesPage } from "./Games";
 import { t } from "./i18n";
 import { ADD_ROUTE, EMULATORS, GAMES, PLATFORMS, RETROACHIEVEMENTS, SETTINGS, STORAGE } from "./navigation";
-import { PlatformPage, PlatformsPage } from "./Platforms";
+import { PlatformPage, PlatformsPage } from "./PlatformsPage";
 import { subPage } from "./routes";
 import type { Sub } from "./routes";
 import { RetroAchievementsPage } from "./RetroAchievements";
