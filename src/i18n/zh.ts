@@ -388,7 +388,6 @@ export const errors: Record<ErrorCode, string> = {
   already_exists: "已存在：{path}",
   system_files_missing: "{emulator} 需要 {keys}",
   system_file_unknown: "{emulator} 不使用 {key}（它使用：{keys}）",
-  firmware_outdated: "固件（{firmware_version}）比密钥（{keys_version}）旧。请添加更新的固件。",
   setting_invalid: "{key} 的值 {value} 无效",
   setting_differs: "{key} 在各平台上不同。请选择一个平台。",
   setting_unsupported: "{emulator} 没有 {key} 设置",

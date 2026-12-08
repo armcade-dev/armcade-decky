@@ -24,7 +24,6 @@ export type ErrorCode =
   | "already_exists"
   | "system_files_missing"
   | "system_file_unknown"
-  | "firmware_outdated"
   | "setting_invalid"
   | "setting_differs"
   | "setting_unsupported"

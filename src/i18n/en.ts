@@ -397,7 +397,6 @@ export const errors: Record<ErrorCode, string> = {
   already_exists: "Already there: {path}",
   system_files_missing: "{emulator} needs {keys}",
   system_file_unknown: "{emulator} does not use {key} (it uses: {keys})",
-  firmware_outdated: "The firmware ({firmware_version}) is older than the keys ({keys_version}). Add newer firmware.",
   setting_invalid: "Invalid value {value} for {key}",
   setting_differs: "{key} is different on each platform. Choose a platform.",
   setting_unsupported: "{emulator} has no setting {key}",

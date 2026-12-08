@@ -397,7 +397,6 @@ export const errors: Record<ErrorCode, string> = {
   already_exists: "Уже существует: {path}",
   system_files_missing: "Для {emulator} нужны файлы: {keys}",
   system_file_unknown: "{emulator} не использует {key} (использует: {keys})",
-  firmware_outdated: "Прошивка ({firmware_version}) старее ключей ({keys_version}). Добавьте более новую прошивку.",
   setting_invalid: "Недопустимое значение {value} для параметра {key}",
   setting_differs: "Параметр {key} отличается на разных платформах. Выберите платформу.",
   setting_unsupported: "В {emulator} нет параметра {key}",
