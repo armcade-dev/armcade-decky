@@ -400,8 +400,6 @@ export const errors: Record<ErrorCode, string> = {
   already_exists: "すでに存在します：{path}",
   system_files_missing: "{emulator} には {keys} が必要です",
   system_file_unknown: "{emulator} は {key} を使用しません（使用するもの：{keys}）",
-  firmware_outdated:
-    "ファームウェア（{firmware_version}）がキー（{keys_version}）より古いです。新しいファームウェアを追加してください。",
   setting_invalid: "{key} の値が無効です：{value}",
   setting_differs: "{key} はプラットフォームごとに異なります。プラットフォームを選んでください。",
   setting_unsupported: "{emulator} には {key} の設定がありません",

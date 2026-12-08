@@ -399,8 +399,6 @@ export const errors: Record<ErrorCode, string> = {
   already_exists: "Ya existe: {path}",
   system_files_missing: "{emulator} necesita {keys}",
   system_file_unknown: "{emulator} no usa {key} (usa: {keys})",
-  firmware_outdated:
-    "El firmware ({firmware_version}) es más antiguo que las claves ({keys_version}). Añade un firmware más reciente.",
   setting_invalid: "Valor no válido {value} para {key}",
   setting_differs: "{key} es distinto en cada plataforma. Elige una plataforma.",
   setting_unsupported: "{emulator} no tiene el ajuste {key}",
