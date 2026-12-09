@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Emulators: an installed emulator has an Open button, which starts it with no game, on its own interface, for what
+  Armcade offers no setting for. Needs the CLI's `emulators open`.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

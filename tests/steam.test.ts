@@ -6,6 +6,7 @@ import {
   gameId,
   gamePath,
   launchOptions,
+  openedEmulator,
   present,
   repointed,
   withAdded,
@@ -25,7 +26,15 @@ test("a path survives quoting, with ArmadaOS' prefix or without", () => {
 });
 
 test("options that do not run one game have no path", () => {
-  for (const options of ["", "%command%", "run --bios ps2", "run 'a' 'b'", "run 'unterminated", "rerun 'a'"]) {
+  for (const options of [
+    "",
+    "%command%",
+    "run --bios ps2",
+    "emulators open dolphin",
+    "run 'a' 'b'",
+    "run 'unterminated",
+    "rerun 'a'",
+  ]) {
     assert.equal(gamePath(options), undefined, options);
   }
 });
@@ -39,6 +48,13 @@ test("a BIOS shortcut names its system", () => {
   assert.equal(biosSystem(armada + "run --bios ps2"), "ps2");
   assert.equal(biosSystem("run --bios ps2"), "ps2");
   assert.equal(biosSystem(launchOptions("/roms/ps2/a.iso")), undefined);
+});
+
+test("a shortcut opening an emulator names it", () => {
+  assert.equal(openedEmulator(armada + "emulators open eden-nightly"), "eden-nightly");
+  assert.equal(openedEmulator("emulators open dolphin"), "dolphin");
+  assert.equal(openedEmulator("run --bios ps2"), undefined);
+  assert.equal(openedEmulator(launchOptions("/roms/wii/emulators open dolphin")), undefined);
 });
 
 test("a shortcut's game ID", () => {

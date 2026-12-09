@@ -74,7 +74,7 @@ export interface Shortcut {
   path: string;
 }
 
-// App IDs of the game shortcuts removed since the plugin loaded: an app ID is not given to another shortcut.
+// App IDs of the shortcuts removed since the plugin loaded: an app ID is not given to another shortcut.
 const removed = new Set<number>();
 
 // The shortcuts that are still there: Steam goes on listing one for a moment after it is asked to remove it, so
@@ -187,17 +187,45 @@ async function shortcutsOf(cli: string) {
   return all.filter((s) => unquoted(s.details.strShortcutExe) === cli);
 }
 
-// Opens a system's BIOS menu (where a PS2's language is set). Only what Steam launches is shown, so it runs from
-// a shortcut made for the occasion and removed when the menu closes; one left by an earlier run is reused.
-export async function openBios(cli: string, system: string, name: string): Promise<void> {
-  const found = (await shortcutsOf(cli)).find((s) => biosSystem(s.details.strShortcutLaunchOptions) === system);
-  const appid = found?.appid ?? (await addCliShortcut(cli, name, `run --bios ${system}`));
-  const registration = SteamClient.GameSessions.RegisterForAppLifetimeNotifications((n) => {
-    if (n.unAppID !== appid || n.bRunning) return;
-    registration.unregister();
-    SteamClient.Apps.RemoveShortcut(appid);
-  });
-  launch(appid);
+// The emulator a shortcut opens with no game (`emulators open <name>`), or undefined.
+export function openedEmulator(options: string): string | undefined {
+  return /(?:^|\s)emulators\s+open\s+(\S+)\s*$/.exec(options)?.[1];
+}
+
+// The launch options being opened: a second press while the first one's shortcut is still being added would add
+// another.
+const opening = new Set<string>();
+
+// Runs the CLI with options for the occasion. Only what Steam launches is shown, so it runs from a shortcut made
+// for it and removed when it closes; one left by an earlier run (isSame tells it by its options) is reused.
+async function openOnce(cli: string, name: string, options: string, isSame: (options: string) => boolean) {
+  if (opening.has(options)) return;
+  opening.add(options);
+  try {
+    // Steam goes on listing a shortcut for a moment after its removal: one removed here is not there to reuse.
+    const found = (await shortcutsOf(cli)).find(
+      (s) => !removed.has(s.appid) && isSame(s.details.strShortcutLaunchOptions),
+    );
+    const appid = found?.appid ?? (await addCliShortcut(cli, name, options));
+    const registration = SteamClient.GameSessions.RegisterForAppLifetimeNotifications((n) => {
+      if (n.unAppID !== appid || n.bRunning) return;
+      registration.unregister();
+      removeShortcuts([appid]);
+    });
+    launch(appid);
+  } finally {
+    opening.delete(options);
+  }
+}
+
+// Opens a system's BIOS menu (where a PS2's language is set).
+export function openBios(cli: string, system: string, name: string): Promise<void> {
+  return openOnce(cli, name, `run --bios ${system}`, (o) => biosSystem(o) === system);
+}
+
+// Opens an emulator with no game: its own interface, for what Armcade offers no setting for.
+export function openEmulator(cli: string, emulator: string, name: string): Promise<void> {
+  return openOnce(cli, name, `emulators open ${emulator}`, (o) => openedEmulator(o) === emulator);
 }
 
 // A shortcut's 64-bit game ID, which RunGame takes: its app ID in the high half, the shortcut flag in the low.
@@ -307,7 +335,8 @@ export async function deleteCollection(id: string): Promise<void> {
   await userCollections()?.GetCollection(id)?.Delete();
 }
 
-// Removes every shortcut that runs Armcade's CLI (games and BIOS menus): the first half of removing Armcade.
+// Removes every shortcut that runs Armcade's CLI (games, BIOS menus and opened emulators): the first half of
+// removing Armcade.
 export async function removeArmcadeShortcuts(cli: string): Promise<number> {
   const shortcuts = await shortcutsOf(cli);
   for (const s of shortcuts) SteamClient.Apps.RemoveShortcut(s.appid);
