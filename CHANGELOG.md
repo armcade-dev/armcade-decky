@@ -11,6 +11,10 @@ All notable changes to this project are documented here. The format follows
 - Xbox games show the console's icon, from RetroArch's XMB monochrome set, instead of the generic pad. The Xbox
   360, Wii U and PlayStation Vita have theirs too, for when the CLI recognises their games.
 - Xbox 360: the names of Xenia Edge's upscaling setting (bilinear, AMD CAS, AMD FSR), in every language.
+- Emulators: an installed emulator has an Open button, which starts it with no game, on its own interface, for what
+  Armcade offers no setting for. It says "Opening…" until Steam has started it. Needs the CLI's `emulators open`.
+- Emulators: a build's buttons take the width of their text and go below its name when they do not fit, instead of
+  running over each other with a long version to update to.
 
 ## [0.2.0] - 2026-12-06
 

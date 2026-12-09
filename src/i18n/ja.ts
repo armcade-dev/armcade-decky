@@ -88,6 +88,8 @@ export const ui: Record<UiKey, string> = {
   "system.not_installed": "未インストール",
   "system.version": "バージョン {version}",
   "system.install": "インストール",
+  "system.open": "開く",
+  "system.opening": "開いています…",
   "system.updating": "{emulator} をアップデート中",
   "system.remove": "アンインストール",
   "system.remove_title": "{emulator} をアンインストールしますか？",
