@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Xbox games show the console's icon, from RetroArch's XMB monochrome set, instead of the generic pad.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added
