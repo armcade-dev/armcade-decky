@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- An error whose text names a value it does not carry (a download that fails its checksum is an invalid file with
+  no `{path}` nor `{key}`) shows the CLI's message instead of the text with its placeholders.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added
