@@ -342,6 +342,8 @@ export const names: Record<string, string> = {
   "file.title_keys": "title.keys",
   "file.firmware": "Firmware",
   "file.bios": "BIOS",
+  "settinghelp.upscaler":
+    "Cómo se escala la imagen a la pantalla. CAS la hace más nítida; FSR la reescala y va mejor con resolución baja.",
   "help.prod_keys": "El archivo prod.keys volcado de tu Switch",
   "help.title_keys": "El archivo title.keys, para juegos volcados sin su ticket",
   "setting.graphics_api": "Renderizador",
@@ -353,6 +355,10 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Pantalla grande",
   "option.screen_layout.side": "Una al lado de otra",
   "option.screen_layout.hybrid": "Híbrida",
+  "setting.upscaler": "Escalado",
+  "option.upscaler.bilinear": "Bilineal",
+  "option.upscaler.cas": "AMD CAS (nitidez)",
+  "option.upscaler.fsr": "AMD FSR (reescalado)",
   "settinghelp.graphics_api": "Con Vulkan, la pantalla inferior puede mostrarse en una segunda pantalla",
   "settinghelp.screen_layout":
     "Cómo se reparten la imagen las dos pantallas. Con una segunda pantalla, la inferior se muestra en ella.",

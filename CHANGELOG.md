@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Xbox 360: the names of Xenia Edge's upscaling setting (bilinear, AMD CAS, AMD FSR), in every language.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

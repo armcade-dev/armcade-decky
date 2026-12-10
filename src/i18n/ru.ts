@@ -339,6 +339,10 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Большой экран",
   "option.screen_layout.side": "Рядом",
   "option.screen_layout.hybrid": "Гибридное",
+  "setting.upscaler": "Масштабирование",
+  "option.upscaler.bilinear": "Билинейное",
+  "option.upscaler.cas": "AMD CAS (резкость)",
+  "option.upscaler.fsr": "AMD FSR (апскейл)",
   "file.psx_bios": "BIOS PlayStation",
   "file.segacd_bios_us": "BIOS Sega CD (США)",
   "file.segacd_bios_eu": "BIOS Mega-CD (Европа)",
@@ -361,6 +365,8 @@ export const names: Record<string, string> = {
   "settinghelp.graphics_api": "С Vulkan нижний экран можно вывести на второй дисплей",
   "settinghelp.screen_layout":
     "Как два экрана делят дисплей. Если подключён второй дисплей, нижний экран выводится на него.",
+  "settinghelp.upscaler":
+    "Как изображение масштабируется под экран. CAS повышает резкость, FSR увеличивает разрешение — лучше всего при низком разрешении.",
   "help.prod_keys": "Файл prod.keys, полученный с вашей Switch",
   "help.title_keys": "Файл title.keys для игр, сдампленных без тикета",
   "help.eden.firmware": "Папка с файлами NCA прошивки Switch или zip-архив с ней",

@@ -340,6 +340,10 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Large screen",
   "option.screen_layout.side": "Side by side",
   "option.screen_layout.hybrid": "Hybrid",
+  "setting.upscaler": "Upscaling",
+  "option.upscaler.bilinear": "Bilinear",
+  "option.upscaler.cas": "AMD CAS (sharpen)",
+  "option.upscaler.fsr": "AMD FSR (upscale)",
   "file.psx_bios": "PlayStation BIOS",
   "file.segacd_bios_us": "Sega CD BIOS (USA)",
   "file.segacd_bios_eu": "Mega-CD BIOS (Europe)",
@@ -361,6 +365,8 @@ export const names: Record<string, string> = {
   "settinghelp.graphics_api": "Vulkan can show the bottom screen on a second display",
   "settinghelp.screen_layout":
     "How the two screens share the display. With a second display, the bottom screen goes there.",
+  "settinghelp.upscaler":
+    "How the picture is scaled to the screen. CAS sharpens it; FSR upscales it, best at a low resolution.",
   "help.prod_keys": "The prod.keys file dumped from your Switch",
   "help.title_keys": "The title.keys file, for games dumped without their ticket",
   "help.eden.firmware": "A folder of Switch firmware NCA files, or a zip of it",
