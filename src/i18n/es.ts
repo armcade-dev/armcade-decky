@@ -88,6 +88,7 @@ export const ui: Record<UiKey, string> = {
   "system.not_installed": "No instalado",
   "system.version": "Versión {version}",
   "system.install": "Instalar",
+  "system.open": "Abrir",
   "system.updating": "Actualizando {emulator}",
   "system.remove": "Desinstalar",
   "system.remove_title": "¿Desinstalar {emulator}?",

@@ -87,6 +87,7 @@ export const ui = {
   "system.not_installed": "Not installed",
   "system.version": "Version {version}",
   "system.install": "Install",
+  "system.open": "Open",
   "system.updating": "Updating {emulator}",
   "system.remove": "Uninstall",
   "system.remove_title": "Uninstall {emulator}?",

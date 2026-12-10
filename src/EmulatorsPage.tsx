@@ -23,7 +23,7 @@ import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, fileHelp, nameOf, t, tn } from "./i18n";
 import { emulatorRoute, platformRoute } from "./navigation";
 import { pickPath } from "./Picker";
-import { openBios } from "./steam";
+import { openBios, openEmulator } from "./steam";
 import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
 
 const systemNames = (p: Program) => p.systems.map((s) => nameOf("system", s)).join(", ");
@@ -201,6 +201,14 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
         onOK={() => actions.act(() => cli.emulatorsRemove(e.id))}
       />,
     );
+  // The emulator's own interface, for what Armcade offers no setting for.
+  const open = async (e: Emulator) => {
+    try {
+      await openEmulator(await cli.cliPath(), e.id, e.name);
+    } catch (err) {
+      console.error("Armcade: opening", e.id, err);
+    }
+  };
   // The PS2's own menu opens with the emulator PS2 games run with, once it can boot its BIOS.
   const ps2 = state.systems.find((s) => s.system === "ps2");
   const bootsBios = installed.some((b) => b.id === ps2?.emulator) && state.files.every((f) => !f.required || f.path);
@@ -244,6 +252,11 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
                     }
                   >
                     <State tone="update">{t("emulators.update_to", { latest: update.latest })}</State>
+                  </DialogButton>
+                )}
+                {e.installed && (
+                  <DialogButton disabled={busy} onClick={() => open(e)}>
+                    {t("system.open")}
                   </DialogButton>
                 )}
                 {e.installed && (
