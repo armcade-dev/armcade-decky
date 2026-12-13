@@ -295,6 +295,14 @@ export const ui: Record<UiKey, string> = {
 };
 
 export const names: Record<string, string> = {
+  "setting.wii_controller": "Wii 遥控器",
+  "option.wii_controller.nunchuk": "Wii 遥控器 + 双节棍",
+  "option.wii_controller.nunchuk_relative": "Wii 遥控器 + 双节棍（相对指针）",
+  "option.wii_controller.remote": "仅 Wii 遥控器",
+  "option.wii_controller.remote_relative": "仅 Wii 遥控器（相对指针）",
+  "option.wii_controller.sideways": "Wii 遥控器横握",
+  "option.wii_controller.classic": "传统手柄",
+  "settinghelp.wii_controller": "Wii 遥控器在你的手柄上的映射方式。相对指针会停在右摇杆松开的位置，按 R3 回到中央。",
   "setting.gpu_accuracy": "GPU 精度",
   "setting.aspect_ratio": "宽高比",
   "setting.widescreen": "宽屏",

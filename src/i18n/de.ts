@@ -302,6 +302,15 @@ export const ui: Record<UiKey, string> = {
 };
 
 export const names: Record<string, string> = {
+  "setting.wii_controller": "Wii-Fernbedienung",
+  "option.wii_controller.nunchuk": "Fernbedienung + Nunchuk",
+  "option.wii_controller.nunchuk_relative": "Fernbedienung + Nunchuk (relativer Zeiger)",
+  "option.wii_controller.remote": "Nur Fernbedienung",
+  "option.wii_controller.remote_relative": "Nur Fernbedienung (relativer Zeiger)",
+  "option.wii_controller.sideways": "Fernbedienung quer",
+  "option.wii_controller.classic": "Classic Controller",
+  "settinghelp.wii_controller":
+    "Wie die Wii-Fernbedienung auf deinem Controller liegt. Ein relativer Zeiger bleibt, wo der rechte Stick ihn lässt; R3 zentriert ihn.",
   "setting.gpu_accuracy": "GPU-Genauigkeit",
   "setting.aspect_ratio": "Seitenverhältnis",
   "setting.widescreen": "Breitbild",

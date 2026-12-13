@@ -298,6 +298,15 @@ export const ui: Record<UiKey, string> = {
 };
 
 export const names: Record<string, string> = {
+  "setting.wii_controller": "Wiimote",
+  "option.wii_controller.nunchuk": "Wiimote + Nunchuk",
+  "option.wii_controller.nunchuk_relative": "Wiimote + Nunchuk (puntero relativo)",
+  "option.wii_controller.remote": "Solo Wiimote",
+  "option.wii_controller.remote_relative": "Solo Wiimote (puntero relativo)",
+  "option.wii_controller.sideways": "Wiimote en horizontal",
+  "option.wii_controller.classic": "Mando Clásico",
+  "settinghelp.wii_controller":
+    "Cómo se usa el Wiimote con tu mando. El puntero relativo se queda donde lo deja el stick derecho; R3 lo centra.",
   "setting.gpu_accuracy": "Precisión de la GPU",
   "setting.aspect_ratio": "Relación de aspecto",
   "setting.widescreen": "Pantalla panorámica",

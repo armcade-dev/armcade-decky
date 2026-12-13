@@ -300,6 +300,15 @@ export type UiKey = keyof typeof ui;
 
 // Names that come from the CLI as ids; an id missing here is shown as is.
 export const names: Record<string, string> = {
+  "setting.wii_controller": "Wii Remote",
+  "option.wii_controller.nunchuk": "Remote + Nunchuk",
+  "option.wii_controller.nunchuk_relative": "Remote + Nunchuk (relative pointer)",
+  "option.wii_controller.remote": "Remote alone",
+  "option.wii_controller.remote_relative": "Remote alone (relative pointer)",
+  "option.wii_controller.sideways": "Remote sideways",
+  "option.wii_controller.classic": "Classic Controller",
+  "settinghelp.wii_controller":
+    "How the Wii Remote is laid out on your controller. A relative pointer stays where the right stick leaves it; R3 recenters it.",
   "setting.gpu_accuracy": "GPU accuracy",
   "setting.aspect_ratio": "Aspect ratio",
   "setting.widescreen": "Widescreen",
