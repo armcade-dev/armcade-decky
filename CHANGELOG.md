@@ -16,6 +16,11 @@ All notable changes to this project are documented here. The format follows
 - Emulators: a build's buttons take the width of their text and go below its name when they do not fit, instead of
   running over each other with a long version to update to.
 
+### Fixed
+
+- An error whose text names a value it does not carry (a download that fails its checksum is an invalid file with
+  no `{path}` nor `{key}`) shows the CLI's message instead of the text with its placeholders.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

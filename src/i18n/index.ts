@@ -8,6 +8,7 @@ import * as ru from "./ru";
 import * as zh from "./zh";
 import * as ja from "./ja";
 import type { UiKey } from "./en";
+import { fits, format } from "./format";
 import { type Language, pickLanguage } from "./language";
 import { platformName } from "../platforms";
 
@@ -25,14 +26,6 @@ export function language(): Language {
 }
 function lang() {
   return languages[language()];
-}
-
-function format(template: string, params: Params = {}): string {
-  return template.replace(/\{(\w+)\}/g, (all, key: string) => {
-    const value = params[key];
-    if (value === undefined || value === null) return all;
-    return Array.isArray(value) ? value.join(", ") : String(value);
-  });
 }
 
 export function t(key: UiKey, params?: Params): string {
@@ -98,8 +91,10 @@ function displayParams(params: Params, emulators: Record<string, string>): Param
   return out;
 }
 
-// An error or problem in the user's language; the CLI's English message when the code is unknown.
+// An error or problem in the user's language; the CLI's English message when the code is unknown, or when its text
+// names a value this error does not carry.
 export function errorText(err: CliError, emulators: Record<string, string> = {}): string {
   const template = lang().errors[err.code as ErrorCode];
-  return template ? format(template, displayParams(err.params ?? {}, emulators)) : err.message;
+  const params = displayParams(err.params ?? {}, emulators);
+  return template && fits(template, params) ? format(template, params) : err.message;
 }
