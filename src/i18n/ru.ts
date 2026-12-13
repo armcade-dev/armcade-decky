@@ -299,6 +299,15 @@ export const ui: Record<UiKey, string> = {
 };
 
 export const names: Record<string, string> = {
+  "setting.wii_controller": "Wii Remote",
+  "option.wii_controller.nunchuk": "Wii Remote + Nunchuk",
+  "option.wii_controller.nunchuk_relative": "Wii Remote + Nunchuk (относительный указатель)",
+  "option.wii_controller.remote": "Только Wii Remote",
+  "option.wii_controller.remote_relative": "Только Wii Remote (относительный указатель)",
+  "option.wii_controller.sideways": "Wii Remote горизонтально",
+  "option.wii_controller.classic": "Classic Controller",
+  "settinghelp.wii_controller":
+    "Как Wii Remote раскладывается на ваш контроллер. Относительный указатель остаётся там, где его оставил правый стик; R3 возвращает его в центр.",
   "setting.gpu_accuracy": "Точность GPU",
   "setting.aspect_ratio": "Соотношение сторон",
   "setting.widescreen": "Широкоэкранный режим",

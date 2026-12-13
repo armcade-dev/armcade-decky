@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Names for Dolphin's Wii Remote layout (`wii_controller`) in every language: with a Nunchuk, alone, with a
+  relative pointer, sideways or as a Classic Controller, per emulator or per game.
 - Xbox games show the console's icon, from RetroArch's XMB monochrome set, instead of the generic pad. The Xbox
   360, Wii U and PlayStation Vita have theirs too, for when the CLI recognises their games.
 - Xbox 360: the names of Xenia Edge's upscaling setting (bilinear, AMD CAS, AMD FSR), in every language.

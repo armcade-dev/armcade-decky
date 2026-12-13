@@ -300,6 +300,15 @@ export const ui: Record<UiKey, string> = {
 };
 
 export const names: Record<string, string> = {
+  "setting.wii_controller": "Wiiリモコン",
+  "option.wii_controller.nunchuk": "Wiiリモコン + ヌンチャク",
+  "option.wii_controller.nunchuk_relative": "Wiiリモコン + ヌンチャク（相対ポインター）",
+  "option.wii_controller.remote": "Wiiリモコンのみ",
+  "option.wii_controller.remote_relative": "Wiiリモコンのみ（相対ポインター）",
+  "option.wii_controller.sideways": "Wiiリモコン横持ち",
+  "option.wii_controller.classic": "クラシックコントローラ",
+  "settinghelp.wii_controller":
+    "コントローラーでの Wii リモコンの割り当て。相対ポインターは右スティックを離した位置に留まり、R3 で中央に戻ります。",
   "setting.gpu_accuracy": "GPU 精度",
   "setting.aspect_ratio": "アスペクト比",
   "setting.widescreen": "ワイドスクリーン",

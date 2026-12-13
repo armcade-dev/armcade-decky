@@ -299,6 +299,15 @@ export const ui: Record<UiKey, string> = {
 };
 
 export const names: Record<string, string> = {
+  "setting.wii_controller": "Wii Remote",
+  "option.wii_controller.nunchuk": "Wii Remote + Nunchuk",
+  "option.wii_controller.nunchuk_relative": "Wii Remote + Nunchuk (ponteiro relativo)",
+  "option.wii_controller.remote": "Só o Wii Remote",
+  "option.wii_controller.remote_relative": "Só o Wii Remote (ponteiro relativo)",
+  "option.wii_controller.sideways": "Wii Remote na horizontal",
+  "option.wii_controller.classic": "Classic Controller",
+  "settinghelp.wii_controller":
+    "Como o Wii Remote fica no seu controle. O ponteiro relativo fica onde o stick direito o deixa; R3 o centraliza.",
   "setting.gpu_accuracy": "Precisão da GPU",
   "setting.aspect_ratio": "Proporção da tela",
   "setting.widescreen": "Widescreen",
