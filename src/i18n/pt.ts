@@ -353,6 +353,10 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Tela grande",
   "option.screen_layout.side": "Lado a lado",
   "option.screen_layout.hybrid": "Híbrido",
+  "setting.upscaler": "Escalonamento",
+  "option.upscaler.bilinear": "Bilinear",
+  "option.upscaler.cas": "AMD CAS (nitidez)",
+  "option.upscaler.fsr": "AMD FSR (aumento de resolução)",
   "file.psx_bios": "BIOS do PlayStation",
   "file.segacd_bios_us": "BIOS do Sega CD (EUA)",
   "file.segacd_bios_eu": "BIOS do Sega CD (Europa)",
@@ -361,6 +365,8 @@ export const names: Record<string, string> = {
   "settinghelp.graphics_api": "Com Vulkan, a tela inferior pode aparecer em um segundo monitor",
   "settinghelp.screen_layout":
     "Como as duas telas dividem o monitor. Com um segundo monitor, a tela inferior vai para ele.",
+  "settinghelp.upscaler":
+    "Como a imagem é ajustada à tela. CAS deixa mais nítida; FSR aumenta a resolução, melhor em resolução baixa.",
   "help.prod_keys": "O arquivo prod.keys extraído do seu Switch",
   "help.title_keys": "O arquivo title.keys, para jogos extraídos sem o ticket",
   "help.eden.firmware": "Uma pasta com os arquivos NCA do firmware do Switch, ou um zip dela",

@@ -344,6 +344,8 @@ export const names: Record<string, string> = {
   "file.title_keys": "title.keys",
   "file.firmware": "Firmware",
   "file.bios": "BIOS",
+  "settinghelp.upscaler":
+    "Comment l’image est adaptée à l’écran. CAS la rend plus nette, FSR l’agrandit, idéal en basse résolution.",
   "help.prod_keys": "Le fichier prod.keys extrait de votre Switch",
   "help.title_keys": "Le fichier title.keys, pour les jeux extraits sans leur ticket",
   "setting.graphics_api": "Moteur de rendu",
@@ -356,6 +358,10 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Grand écran",
   "option.screen_layout.side": "Côte à côte",
   "option.screen_layout.hybrid": "Hybride",
+  "setting.upscaler": "Mise à l’échelle",
+  "option.upscaler.bilinear": "Bilinéaire",
+  "option.upscaler.cas": "AMD CAS (netteté)",
+  "option.upscaler.fsr": "AMD FSR (agrandissement)",
   "settinghelp.screen_layout":
     "Répartition des deux écrans sur l’affichage. Avec un second écran, l’écran inférieur s’y affiche.",
   "file.psx_bios": "BIOS PlayStation",

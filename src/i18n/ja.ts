@@ -351,6 +351,10 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "大画面",
   "option.screen_layout.side": "左右に並べる",
   "option.screen_layout.hybrid": "ハイブリッド",
+  "setting.upscaler": "アップスケーリング",
+  "option.upscaler.bilinear": "バイリニア",
+  "option.upscaler.cas": "AMD CAS（シャープ化）",
+  "option.upscaler.fsr": "AMD FSR（アップスケール）",
   "settinghelp.graphics_api": "Vulkan では下画面を 2 台目のディスプレイに表示できます",
   "settinghelp.screen_layout":
     "2 つの画面をディスプレイにどう並べるか。2 台目のディスプレイがあると、下画面はそちらに表示されます。",
@@ -359,6 +363,8 @@ export const names: Record<string, string> = {
   "file.segacd_bios_eu": "MEGA-CD BIOS（ヨーロッパ）",
   "file.segacd_bios_jp": "メガCD BIOS（日本）",
   "file.dc_bios": "ドリームキャスト BIOS",
+  "settinghelp.upscaler":
+    "画面に合わせた映像の拡大方法。CAS はシャープにし、FSR は高解像度化します（低い解像度で効果的）。",
   "help.eden.firmware": "Switch のファームウェア（NCA ファイル）のフォルダー、またはその zip",
   "help.rpcs3.firmware": "PS3UPDAT.PUP（Sony の PS3 システムアップデート）",
   "help.armsx2.bios": "本体から吸い出した PS2 の BIOS（SCPH-*.bin、4 MB）",
