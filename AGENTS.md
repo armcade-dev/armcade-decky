@@ -19,8 +19,8 @@ Read before changing anything: [`docs/ux.md`](docs/ux.md) (principles and naviga
 - The plugin never decides what a file is, how a game starts or what a setting means: it asks the CLI and renders
   what comes back. The CLI never calls Steam.
 - Armcade keeps no game list: Steam's shortcuts are the library.
-- A shortcut runs `~/.local/share/armcade/bin/armcade run <path>` (or `run --bios ps2`), so games keep launching
-  without the plugin. Never point a shortcut into the plugin's folder.
+- A shortcut runs `~/.local/share/armcade/bin/armcade run <path>` (or `run --bios ps2`, `emulators open dolphin`),
+  so games keep launching without the plugin. Never point a shortcut into the plugin's folder.
 - When the CLI lacks a command or a field, add it there, with its contract golden, rather than working around it
   here.
 - Show only what the bundled CLI can do.

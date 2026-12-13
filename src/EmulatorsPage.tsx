@@ -11,7 +11,7 @@ import {
   showModal,
 } from "@decky/ui";
 import { Fragment, useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, CoreStatus, Emulator, SystemChoice, SystemFile } from "./cli";
@@ -23,7 +23,7 @@ import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, fileHelp, nameOf, t, tn } from "./i18n";
 import { emulatorRoute, platformRoute } from "./navigation";
 import { pickPath } from "./Picker";
-import { openBios } from "./steam";
+import { openBios, openEmulator } from "./steam";
 import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
 
 const systemNames = (p: Program) => p.systems.map((s) => nameOf("system", s)).join(", ");
@@ -175,6 +175,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   }, [adapter]);
   const actions = useActions(`emulator:${adapter}`, refresh);
   const [more, setMore] = useState(false); // the builds that are not installed, unfolded
+  const [opening, setOpening] = useState<string>(); // the build being opened, until Steam has started it
 
   if (state === undefined) return <SubPage title="Armcade">{<Loading />}</SubPage>;
   if ("code" in state) return <SubPage title="Armcade">{<Field focusable description={errorText(state)} />}</SubPage>;
@@ -201,6 +202,17 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
         onOK={() => actions.act(() => cli.emulatorsRemove(e.id))}
       />,
     );
+  // The emulator's own interface, for what Armcade offers no setting for.
+  const open = async (e: Emulator) => {
+    setOpening(e.id);
+    try {
+      await openEmulator(await cli.cliPath(), e.id, e.name);
+    } catch (err) {
+      console.error("Armcade: opening", e.id, err);
+    } finally {
+      setOpening(undefined);
+    }
+  };
   // The PS2's own menu opens with the emulator PS2 games run with, once it can boot its BIOS.
   const ps2 = state.systems.find((s) => s.system === "ps2");
   const bootsBios = installed.some((b) => b.id === ps2?.emulator) && state.files.every((f) => !f.required || f.path);
@@ -220,11 +232,14 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
               icon={<EmulatorIcon name={program.name} icon={e.current?.icon ?? iconOf(program.builds)} />}
               label={e.name}
               description={lines([status, ...problems.map((p) => errorText(p, names))])}
+              childrenContainerWidth="max"
+              inlineWrap="shift-children-below"
             >
-              <Focusable style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <Focusable style={{ display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-end" }}>
                 {e.installed && !update && <State tone={e.problems.length ? "warn" : "ok"} />}
                 {!e.installed && (
                   <DialogButton
+                    style={fitted}
                     disabled={busy}
                     onClick={() =>
                       actions.runJob(t("import.installing", { emulator: e.name }), (j) => cli.emulatorsInstall(j, e.id))
@@ -235,6 +250,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
                 )}
                 {e.installed && update && (
                   <DialogButton
+                    style={fitted}
                     disabled={busy}
                     onClick={() =>
                       actions.runJob(t("system.updating", { emulator: e.name }), (j) => {
@@ -247,7 +263,12 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
                   </DialogButton>
                 )}
                 {e.installed && (
-                  <DialogButton disabled={busy} onClick={() => remove(e)}>
+                  <DialogButton style={fitted} disabled={busy || !!opening} onClick={() => open(e)}>
+                    {t(opening === e.id ? "system.opening" : "system.open")}
+                  </DialogButton>
+                )}
+                {e.installed && (
+                  <DialogButton style={fitted} disabled={busy} onClick={() => remove(e)}>
                     {t("system.remove")}
                   </DialogButton>
                 )}
@@ -305,6 +326,11 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
     </SubPage>
   );
 }
+
+// A build's buttons take the width of their text, in a row as wide as it needs (the Field's children, at their
+// widest, go below the name when they do not fit): at Steam's fixed widths, "Update to <version>", Open and
+// Uninstall run over each other.
+const fitted: CSSProperties = { width: "auto", minWidth: 0, flexShrink: 0 };
 
 // A platform an emulator, or one of a frontend's cores, runs: what runs its games now, and the way to its page.
 function PlatformRow(props: { system: string; systems: SystemChoice[]; names: Record<string, string> }) {
