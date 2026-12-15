@@ -65,6 +65,7 @@ are removed several at once. Renaming a shortcut to the CLI's title went with it
 
 - [x] Device (`device show`), log (`logs`), about (`version`), remove Armcade (shortcuts, then `self uninstall`).
 - [x] Emulator updates in the quick access panel, checked once per Decky session (`emulators update --check`).
+- [x] The plugin's own releases in the same place, installed through Decky with one tap (the bundled CLI with them).
 - [ ] CLI: goldens for `emulators update --check` and `logs`.
 - [x] RetroAchievements: sign in, status, sign out (`retroachievements`).
 - [x] Library: a Steam collection per platform, kept as games come and go; a setting turns them off.
@@ -77,8 +78,10 @@ The pages as [`ux.md`](ux.md) describes them: Platforms, Emulators, Games, Retro
   `games list` over the shortcuts' folders).
 - [x] Platforms: the ones with games; a platform's emulator, installing another, its games.
 - [x] Emulators: installed and available; an emulator's builds, system files and settings.
+- [x] Emulators installed outside Armcade (by the system, as a Flatpak): marked as such, with no Update nor
+  Uninstall; a Flatpak beside Armcade's build has a section of its own for its settings and system files.
 - [x] RetroAchievements on its own page.
-- [ ] Bundle a CLI release that streams `games list` (v0.3.0).
+- [x] Bundle a CLI release that streams `games list` (v0.3.0).
 - [x] Checked on the Odin: every page with the real library; hiding and showing a game from the list
   (`collectionStore.SetAppsAsHidden`, read back with `BIsHidden`).
 - [ ] Check on the Odin, with the pad: L1/R1 turning pages, X and Y on a game's row; the list with a library of
