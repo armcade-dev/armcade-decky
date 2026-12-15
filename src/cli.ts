@@ -15,6 +15,7 @@ export type ErrorCode =
   | "disc_key_missing"
   | "not_a_game"
   | "emulator_missing"
+  | "emulator_unmanaged"
   | "core_missing"
   | "emulator_unsupported"
   | "arch_mismatch"
@@ -81,7 +82,8 @@ export interface Doctor {
 export interface Emulator {
   id: string;
   name: string;
-  adapter: string; // emulators with the same adapter share their settings and system files
+  adapter: string; // its program: armcade's and the system's builds of it share their settings and system files
+  install: "appimage" | "system" | "flatpak"; // armcade installs, updates and removes only appimage builds
   systems: string[];
   installed: boolean;
   current?: { version: string; installed_at: string; icon?: string }; // icon: a file its AppImage carries

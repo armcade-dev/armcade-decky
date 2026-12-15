@@ -18,7 +18,7 @@ import type { CliError, CoreStatus, Emulator, SystemChoice, SystemFile } from ".
 import { ActionStatus, lines, Loading, SubPage, tappable, useActions } from "./common";
 import type { Actions } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
-import { iconOf, namesOf, Program, programs } from "./emulators";
+import { buildActions, configs, iconOf, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, fileHelp, nameOf, t, tn } from "./i18n";
 import { emulatorRoute, platformRoute } from "./navigation";
@@ -141,7 +141,7 @@ function CheckUpdates({ onChecked }: { onChecked: (updates: Update[]) => void })
 interface PageState {
   emulators: Emulator[];
   systems: SystemChoice[];
-  files: SystemFile[];
+  files: Record<string, SystemFile[]>; // by the build each config is set through (configs)
 }
 
 async function load(adapter: string): Promise<PageState | CliError> {
@@ -149,19 +149,23 @@ async function load(adapter: string): Promise<PageState | CliError> {
   if (!list.ok) return list.error;
   const systems = await cli.systemsList();
   if (!systems.ok) return systems.error;
-  // Any build answers for the program: they share where system files go.
-  const build = list.data.emulators.find((e) => e.adapter === adapter);
-  if (!build) return { code: "not_found", params: { id: adapter }, message: `no emulator ${adapter}` };
-  const files = await cli.emulatorsFilesList(build.id);
-  if (!files.ok) return files.error;
-  return { emulators: list.data.emulators, systems: systems.data.systems, files: files.data.files };
+  const builds = list.data.emulators.filter((e) => e.adapter === adapter);
+  if (builds.length === 0) return { code: "not_found", params: { id: adapter }, message: `no emulator ${adapter}` };
+  // Each config has its own system files, asked through one of its builds.
+  const files: Record<string, SystemFile[]> = {};
+  for (const [build] of configs(builds)) {
+    const result = await cli.emulatorsFilesList(build.id);
+    if (!result.ok) return result.error;
+    files[build.id] = result.data.files;
+  }
+  return { emulators: list.data.emulators, systems: systems.data.systems, files };
 }
 
 // Problems the page already shows as its own controls: the Install button and the system files.
 const SHOWN = new Set(["emulator_missing", "system_files_missing"]);
 
-// One emulator: its builds (install, update, remove; the ones not installed folded away), the platforms it runs, its system files and its settings,
-// which every build of it shares.
+// One emulator: its builds (install, update, remove; the ones not installed folded away), the platforms it runs, and
+// the settings and system files of each config its installed builds read (one, unless a Flatpak keeps its own).
 export function EmulatorPage({ adapter }: { adapter: string }) {
   const [state, setState] = useState<PageState | CliError | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
@@ -190,6 +194,10 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   const folded = program.builds.filter((b) => !inSight.includes(b));
   // A frontend (RetroArch): the build its cores are installed and read through, the installed one if any.
   const frontend = program.builds.some((b) => b.cores) ? (installed[0] ?? main) : undefined;
+  // One settings and system files section per config, each set through its first build and named after it when
+  // there are several.
+  const groups = configs(program.builds);
+  const targets = groups.map(([build]) => build);
   const { busy } = actions;
 
   const remove = (e: Emulator) =>
@@ -215,7 +223,8 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   };
   // The PS2's own menu opens with the emulator PS2 games run with, once it can boot its BIOS.
   const ps2 = state.systems.find((s) => s.system === "ps2");
-  const bootsBios = installed.some((b) => b.id === ps2?.emulator) && state.files.every((f) => !f.required || f.path);
+  const ps2Config = groups.find((g) => g.some((b) => b.id === ps2?.emulator));
+  const bootsBios = !!ps2Config && (state.files[ps2Config[0].id] ?? []).every((f) => !f.required || f.path);
 
   return (
     <SubPage title={program.name}>
@@ -224,20 +233,23 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
         {installed.length > 0 && <CheckUpdates onChecked={setUpdates} />}
         {[...inSight, ...(more ? folded : [])].map((e) => {
           const update = updates.find((u) => u.emulator === e.id);
+          const offers = buildActions(e, !!update);
           const status = e.current ? t("system.version", { version: e.current.version }) : t("system.not_installed");
+          // Who updates and removes a build installed outside Armcade, in place of those buttons.
+          const outside = e.install !== "appimage" ? [t(`emulators.installed.${e.install}` as const)] : [];
           const problems = e.problems.filter((p) => !SHOWN.has(p.code));
           return (
             <Field
               key={e.id}
               icon={<EmulatorIcon name={program.name} icon={e.current?.icon ?? iconOf(program.builds)} />}
               label={e.name}
-              description={lines([status, ...problems.map((p) => errorText(p, names))])}
+              description={lines([status, ...outside, ...problems.map((p) => errorText(p, names))])}
               childrenContainerWidth="max"
               inlineWrap="shift-children-below"
             >
               <Focusable style={{ display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-end" }}>
-                {e.installed && !update && <State tone={e.problems.length ? "warn" : "ok"} />}
-                {!e.installed && (
+                {e.installed && !offers.includes("update") && <State tone={e.problems.length ? "warn" : "ok"} />}
+                {offers.includes("install") && (
                   <DialogButton
                     style={fitted}
                     disabled={busy}
@@ -248,7 +260,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
                     {t("system.install")}
                   </DialogButton>
                 )}
-                {e.installed && update && (
+                {update && offers.includes("update") && (
                   <DialogButton
                     style={fitted}
                     disabled={busy}
@@ -262,12 +274,12 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
                     <State tone="update">{t("emulators.update_to", { latest: update.latest })}</State>
                   </DialogButton>
                 )}
-                {e.installed && (
+                {offers.includes("open") && (
                   <DialogButton style={fitted} disabled={busy || !!opening} onClick={() => open(e)}>
                     {t(opening === e.id ? "system.opening" : "system.open")}
                   </DialogButton>
                 )}
-                {e.installed && (
+                {offers.includes("remove") && (
                   <DialogButton style={fitted} disabled={busy} onClick={() => remove(e)}>
                     {t("system.remove")}
                   </DialogButton>
@@ -289,7 +301,27 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
         <ActionStatus actions={actions} names={names} />
       </DialogControlsSection>
       {/* A frontend's files, platforms and most settings are its cores': they go with the core chosen below. */}
-      {installed.length > 0 && <EmulatorSettings emulator={installed[0]} emulators={state.emulators} />}
+      {targets.map((target) => (
+        <Fragment key={target.id}>
+          <EmulatorSettings emulator={target} emulators={state.emulators} />
+          {!frontend && (state.files[target.id] ?? []).length > 0 && (
+            <DialogControlsSection>
+              <DialogControlsSectionHeader>
+                {targets.length > 1 ? t("system.files_of", { emulator: target.name }) : t("system.files")}
+              </DialogControlsSectionHeader>
+              {state.files[target.id].map((file) => (
+                <SystemFileRow
+                  key={file.key}
+                  file={file}
+                  emulator={target.id}
+                  adapter={program.adapter}
+                  actions={actions}
+                />
+              ))}
+            </DialogControlsSection>
+          )}
+        </Fragment>
+      ))}
       {frontend ? (
         <CoreSection
           frontend={frontend}
@@ -299,28 +331,12 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
           actions={actions}
         />
       ) : (
-        <>
-          {installed.length > 0 && state.files.length > 0 && (
-            <DialogControlsSection>
-              <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>
-              {state.files.map((file) => (
-                <SystemFileRow
-                  key={file.key}
-                  file={file}
-                  emulator={program.builds[0].id}
-                  adapter={program.adapter}
-                  actions={actions}
-                />
-              ))}
-            </DialogControlsSection>
-          )}
-          <DialogControlsSection>
-            <DialogControlsSectionHeader>{t("nav.platforms")}</DialogControlsSectionHeader>
-            {program.systems.map((system) => (
-              <PlatformRow key={system} system={system} systems={state.systems} names={names} />
-            ))}
-          </DialogControlsSection>
-        </>
+        <DialogControlsSection>
+          <DialogControlsSectionHeader>{t("nav.platforms")}</DialogControlsSectionHeader>
+          {program.systems.map((system) => (
+            <PlatformRow key={system} system={system} systems={state.systems} names={names} />
+          ))}
+        </DialogControlsSection>
       )}
       {bootsBios && <ConsoleMenu system="ps2" />}
     </SubPage>

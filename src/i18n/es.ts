@@ -95,6 +95,7 @@ export const ui: Record<UiKey, string> = {
   "system.remove_title": "¿Desinstalar {emulator}?",
   "system.remove_text": "Se desinstala el emulador. Se conservan tus ajustes y partidas guardadas.",
   "system.files": "Archivos de sistema",
+  "system.files_of": "Archivos de sistema de {emulator}",
   "system.optional": "{name} (opcional)",
   "system.file_present": "Instalado",
   "system.file_missing": "Falta",
@@ -266,6 +267,8 @@ export const ui: Record<UiKey, string> = {
   "platform.other_makers": "Otras",
   "platform.runs_with": "Sus juegos se juegan con {emulator}",
   "emulators.installed": "Instalados",
+  "emulators.installed.system": "Instalado por el sistema",
+  "emulators.installed.flatpak": "Instalado como Flatpak",
   "emulators.available": "Disponibles",
   "emulators.none_installed":
     "Aún no hay emuladores instalados. Añade juegos y Armcade instalará lo que necesiten, o instala uno abajo.",
@@ -406,6 +409,7 @@ export const errors: Record<ErrorCode, string> = {
   game_unidentified: "No se ha podido identificar este juego, así que usa los ajustes del emulador",
   not_a_game: "Es una actualización o un DLC. Juégalo desde su juego.",
   emulator_missing: "{emulator} no está instalado",
+  emulator_unmanaged: "{emulator} está instalado fuera de Armcade. Actualízalo o desinstálalo donde se instaló.",
   core_missing: "{emulator} necesita el núcleo {core}",
   emulator_unsupported: "Ningún emulador ejecuta juegos de {system} en este dispositivo",
   arch_mismatch:

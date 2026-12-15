@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import * as cli from "./cli";
 import { Loading } from "./common";
 import type { CliError, Emulator, SettingSpec } from "./cli";
+import { sharesWith } from "./emulators";
 import { pickPath } from "./Picker";
 import { errorText, nameOf, optionLabel, settingHelp, settingLabel, t } from "./i18n";
 
@@ -64,9 +65,7 @@ export function EmulatorSettings({ emulator, system, emulators, game, core }: Pr
   // Where a change reaches: every system of the emulator (unless one holds the setting on its own) and the builds
   // sharing its config.
   const reach = game || core || emulator.systems.length < 2 ? [] : emulator.systems.map((s) => nameOf("system", s));
-  const sharing = game
-    ? []
-    : emulators.filter((e) => e.installed && e.adapter === emulator.adapter && e.id !== emulator.id).map((e) => e.name);
+  const sharing = game ? [] : sharesWith(emulator, emulators).map((e) => e.name);
 
   return (
     <DialogControlsSection>
