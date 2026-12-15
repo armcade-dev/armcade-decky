@@ -41,6 +41,8 @@ can do (ux principle 7); a step waiting on the CLI says what it needs. The CLI's
 - [x] Controls from `config specs` by `kind` (`enum` → Dropdown, `dir` → picker), values translated by key.
 - [x] Per-system settings (Dolphin's GameCube and Wii language); where a setting also applies.
 - [x] PS2: "PS2 BIOS" shortcut once ARMSX2 and a BIOS are in; "Console language" launches it (`run --bios ps2`).
+- [ ] Steam's language and the player's name (the one friends see) to the CLI, for the emulators' defaults
+  (console language, profile names). CLI: a way to receive them.
 
 ## 6. Review library (dropped)
 
