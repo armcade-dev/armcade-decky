@@ -15,7 +15,7 @@ can do (ux principle 7); a step waiting on the CLI says what it needs. The CLI's
 - [x] One shortcut per selected game, named after its `title`.
 - [x] Artwork from PlayMatch, in the background, with a toast when done.
 - [x] Install the missing emulators, with progress.
-- [ ] System files step after the install (with 4).
+- [x] System files after the install: each platform that still needs one says which, with "Fix" to its page.
 - [ ] Check on the Odin: a path with an apostrophe; closing the picker without a folder.
 - [x] CLI: resolve symlinks in game paths (`/run/media/SANDISK` → `/run/media/armada/SANDISK`).
 
@@ -54,6 +54,7 @@ are removed several at once. Renaming a shortcut to the CLI's title went with it
 - [x] Emulator for this game (`games use`).
 - [x] Opened from the Games list and from the quick access panel while the game runs.
 - [x] Hide in Steam.
+- [x] "Armcade settings…" in Steam's own menu of the game, opening its page.
 
 ## 8. A game fails (on hold)
 
@@ -89,6 +90,5 @@ The pages as [`ux.md`](ux.md) describes them: Platforms, Emulators, Games, Retro
 
 ## Later
 
-- "Armcade" entry on a library game's Steam page.
 - `controller` in the emulator settings.
 - Library settings: a collection for every Armcade game, the platform in a game's name.
