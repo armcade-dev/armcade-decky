@@ -1,7 +1,7 @@
 import type { Emulator } from "./cli";
 
 // A program (Eden) and its builds (stable, nightly, GCC): what the user installs is a build, what they configure
-// is the program, as every build of it shares its settings and system files (the CLI's adapter).
+// is the program (the CLI's adapter), whose builds share their settings and system files; a Flatpak keeps its own.
 export interface Program {
   adapter: string;
   name: string;
@@ -25,3 +25,29 @@ export const iconOf = (builds: Emulator[]): string | undefined => builds.find((b
 
 export const namesOf = (emulators: Emulator[]): Record<string, string> =>
   Object.fromEntries(emulators.map((e) => [e.id, e.name]));
+
+// The installed builds of a program, by the config they read: the ones armcade or the system installed share one,
+// and each Flatpak keeps its own (`~/.var/app/<app ID>`). Each group's settings and system files are set through its
+// first build's ID; the shared group comes first.
+export function configs(builds: Emulator[]): Emulator[][] {
+  const installed = builds.filter((b) => b.installed);
+  const shared = installed.filter((b) => b.install !== "flatpak");
+  const own = installed.filter((b) => b.install === "flatpak").map((b) => [b]);
+  return shared.length > 0 ? [shared, ...own] : own;
+}
+
+// The other installed builds that read e's config: a change to its settings or system files reaches them too.
+export function sharesWith(e: Emulator, emulators: Emulator[]): Emulator[] {
+  const group = configs(emulators.filter((b) => b.adapter === e.adapter)).find((g) => g.some((b) => b.id === e.id));
+  return (group ?? []).filter((b) => b.id !== e.id);
+}
+
+export type BuildAction = "install" | "update" | "open" | "remove";
+
+// What a build's row offers. Armcade installs, updates and removes only what it installed (`appimage`); a build
+// installed outside it is opened like any other, and changed where it was installed.
+export function buildActions(e: Emulator, update: boolean): BuildAction[] {
+  if (!e.installed) return e.install === "appimage" ? ["install"] : [];
+  if (e.install !== "appimage") return ["open"];
+  return [...(update ? (["update"] as const) : []), "open", "remove"];
+}

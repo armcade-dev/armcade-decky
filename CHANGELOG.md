@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Emulators: one installed outside Armcade, by the system or as a Flatpak, says so and has no Update nor Uninstall,
+  which are done where it was installed. A Flatpak keeps its own settings and system files: with one installed
+  beside Armcade's build, the emulator's page has a section of each for both, named after the build. Needs the CLI's
+  Flatpak support.
 - Names for Dolphin's Wii Remote layout (`wii_controller`) in every language: with a Nunchuk, alone, with a
   relative pointer, sideways or as a Classic Controller, per emulator or per game.
 - Xbox games show the console's icon, from RetroArch's XMB monochrome set, instead of the generic pad. The Xbox

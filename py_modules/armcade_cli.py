@@ -25,13 +25,20 @@ def data_dir(home: str) -> str:
 _ICON_LIMIT = 2 * 1024 * 1024
 
 
-def icon_data(path: str, root: str) -> str | None:
+def icon_roots(home: str) -> list[str]:
+    """Where the CLI finds icons: armcade's data (the AppImages it extracted) and the apps of the user's and the
+    system's Flatpak installations, the roots the CLI looks for Flatpaks in."""
+    return [data_dir(home), os.path.join(home, ".local", "share", "flatpak", "app"), "/var/lib/flatpak/app"]
+
+
+def icon_data(path: str, roots: list[str]) -> str | None:
     """An emulator's icon as a data URI for the frontend, which cannot read files; None when it is not an image
-    inside root (armcade's data), the only place the CLI finds icons. The type is read from the content: an
+    inside one of roots (icon_roots), the only places the CLI finds icons. The type is read from the content: an
     AppImage's .DirIcon has no extension."""
-    real, base = os.path.realpath(path), os.path.realpath(root)
+    real = os.path.realpath(path)
     try:
-        if os.path.commonpath([real, base]) != base or os.path.getsize(real) > _ICON_LIMIT:
+        inside = any(os.path.commonpath([real, base]) == base for base in map(os.path.realpath, roots))
+        if not inside or os.path.getsize(real) > _ICON_LIMIT:
             return None
         with open(real, "rb") as f:
             content = f.read()

@@ -366,18 +366,34 @@ class IconDataTest(unittest.TestCase):
         return path
 
     def test_images_are_typed_by_their_content(self):
-        png = armcade_cli.icon_data(self.write(".DirIcon", b"\x89PNG\r\n..."), self.root)
+        png = armcade_cli.icon_data(self.write(".DirIcon", b"\x89PNG\r\n..."), [self.root])
         self.assertTrue(png.startswith("data:image/png;base64,"))
-        svg = armcade_cli.icon_data(self.write("eden", b'<?xml version="1.0"?><svg/>'), self.root)
+        svg = armcade_cli.icon_data(self.write("eden", b'<?xml version="1.0"?><svg/>'), [self.root])
         self.assertTrue(svg.startswith("data:image/svg+xml;base64,"))
 
-    def test_only_images_inside_armcades_data(self):
-        self.assertIsNone(armcade_cli.icon_data(self.write("notes.txt", b"hello"), self.root))
-        self.assertIsNone(armcade_cli.icon_data(self.write("out.png", b"\x89PNG", inside=False), self.root))
-        self.assertIsNone(armcade_cli.icon_data(os.path.join(self.root, "missing.png"), self.root))
+    def test_only_images_inside_its_roots(self):
+        self.assertIsNone(armcade_cli.icon_data(self.write("notes.txt", b"hello"), [self.root]))
+        self.assertIsNone(armcade_cli.icon_data(self.write("out.png", b"\x89PNG", inside=False), [self.root]))
+        self.assertIsNone(armcade_cli.icon_data(os.path.join(self.root, "missing.png"), [self.root]))
         link = os.path.join(self.root, "emulators", "eden", "link.png")
         os.symlink(self.write("secret.png", b"\x89PNG", inside=False), link)
-        self.assertIsNone(armcade_cli.icon_data(link, self.root))
+        self.assertIsNone(armcade_cli.icon_data(link, [self.root]))
+
+    def test_images_inside_any_root(self):
+        flatpaks = os.path.join(self.dir.name, "flatpak", "app")
+        os.makedirs(flatpaks)
+        icon = os.path.join(flatpaks, "dolphin.svg")
+        with open(icon, "wb") as f:
+            f.write(b"<svg/>")
+        self.assertTrue(armcade_cli.icon_data(icon, [self.root, flatpaks]).startswith("data:image/svg+xml;"))
+        self.assertIsNone(armcade_cli.icon_data(icon, [self.root]))
+        self.assertIsNone(armcade_cli.icon_data(icon, []))
+
+    def test_icon_roots_are_armcades_data_and_the_flatpak_installations(self):
+        self.assertEqual(
+            armcade_cli.icon_roots("/home/deck"),
+            ["/home/deck/.local/share/armcade", "/home/deck/.local/share/flatpak/app", "/var/lib/flatpak/app"],
+        )
 
 
 if __name__ == "__main__":

@@ -88,14 +88,16 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 
 ### Emulators
 
-Builds of one program (Eden, Eden nightly, the GCC ones) share its settings and system files (the CLI's `adapter`),
-so they are one entry.
+Builds of one program (Eden, Eden nightly, the GCC ones) are one entry (the CLI's `adapter`) and share its settings
+and system files. A Flatpak of it keeps its own (`~/.var/app`), so with one installed beside Armcade's build the page
+has a settings and a system files section for each, named after the build.
 
 | Feature | Source |
 |---|---|
 | Installed: platforms, installed builds and versions, updates available, problems | CLI `emulators list`, `update --check` |
 | Available: "Install" (its main build) and "Details" | CLI `emulators install` |
 | An emulator: its installed builds (the main one when none is) with install and remove, and "Update to X" only when there is one, with a progress bar; the other builds unfold from "3 more builds" | CLI `emulators install`, `update`, `remove` |
+| A build installed outside Armcade (`install`: `system`, `flatpak`): no update nor uninstall, which are done where it was installed; it says how it was installed | CLI `emulators list` |
 | An installed build: "Open" starts it with no game, on its own interface, from a shortcut removed when it closes: for what Armcade offers no setting for | CLI `emulators open <build>`, plugin |
 | "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
 | System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |
