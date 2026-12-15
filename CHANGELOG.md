@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
 ### Added
 
 - Emulators: one installed outside Armcade, by the system or as a Flatpak, says so and has no Update nor Uninstall,
