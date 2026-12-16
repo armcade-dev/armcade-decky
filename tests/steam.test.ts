@@ -5,6 +5,7 @@ import {
   currentPath,
   gameId,
   gamePath,
+  isCliShortcut,
   launchOptions,
   openedEmulator,
   present,
@@ -68,6 +69,14 @@ test("a moved game keeps what its launch options had before the run", () => {
   );
   assert.equal(repointed(launchOptions("/a/old.iso"), "/b/new.iso"), launchOptions("/b/new.iso"));
   assert.equal(repointed("run --bios ps2", "/b/new.iso"), undefined);
+});
+
+test("a shortcut runs the CLI by its exe, quoted or not; one just removed has no details to say so", () => {
+  const cli = "/home/u/.local/share/armcade/bin/armcade";
+  assert.equal(isCliShortcut({ strShortcutExe: cli }, cli), true);
+  assert.equal(isCliShortcut({ strShortcutExe: `"${cli}"` }, cli), true);
+  assert.equal(isCliShortcut({ strShortcutExe: "/usr/bin/retroarch" }, cli), false);
+  assert.equal(isCliShortcut({}, cli), false);
 });
 
 test("a shortcut just removed is not given, even while Steam still lists it", () => {
