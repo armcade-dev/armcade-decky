@@ -45,7 +45,8 @@ async function load(): Promise<Library | CliError> {
 // meanwhile: the reading that started later has the last word.
 export function readLibrary(): Promise<Library | CliError> {
   if (cached) return cached;
-  const reading = load();
+  // A failure shows as an error, not as a page loading for ever; the next reading tries again.
+  const reading = load().catch((e): CliError => ({ code: "internal", message: String(e) }));
   cached = reading;
   reading.then((l) => {
     if (cached === reading && !("code" in l)) syncCollections(l.games);

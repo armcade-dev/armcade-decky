@@ -54,6 +54,11 @@ function unquoted(path: string): string {
   return path.replace(/^"(.*)"$/, "$1");
 }
 
+// Whether a shortcut's exe is the CLI. A shortcut just removed has empty details while Steam still lists it.
+export function isCliShortcut(details: { strShortcutExe?: string }, cli: string): boolean {
+  return typeof details.strShortcutExe === "string" && unquoted(details.strShortcutExe) === cli;
+}
+
 function details(appid: number): Promise<{ strShortcutExe: string; strShortcutLaunchOptions: string }> {
   const cached = window.appDetailsStore?.GetAppDetails(appid);
   if (cached) return Promise.resolve(cached);
@@ -135,7 +140,7 @@ export async function armcadeGame(cli: string, appid: number): Promise<Shortcut 
   const app = window.appStore?.GetAppOverviewByAppID(appid);
   if (!app || app.app_type !== SHORTCUT) return undefined;
   const d = await details(appid);
-  const path = unquoted(d.strShortcutExe) === cli ? currentPath(appid, d.strShortcutLaunchOptions, moved) : undefined;
+  const path = isCliShortcut(d, cli) ? currentPath(appid, d.strShortcutLaunchOptions, moved) : undefined;
   return path ? { appid, name: app.display_name, path } : undefined;
 }
 
@@ -144,9 +149,7 @@ export async function armcadeGame(cli: string, appid: number): Promise<Shortcut 
 export function isArmcadeGameNow(cli: string, appid: number): boolean {
   const app = window.appStore?.GetAppOverviewByAppID(appid);
   const d = app?.app_type === SHORTCUT ? window.appDetailsStore?.GetAppDetails(appid) : undefined;
-  return (
-    !!d && unquoted(d.strShortcutExe) === cli && currentPath(appid, d.strShortcutLaunchOptions, moved) !== undefined
-  );
+  return !!d && isCliShortcut(d, cli) && currentPath(appid, d.strShortcutLaunchOptions, moved) !== undefined;
 }
 
 // Adds a shortcut that runs the CLI with these options. Steam ignores AddShortcut's name and quotes its paths: the
@@ -184,7 +187,7 @@ async function shortcutsOf(cli: string) {
   const all = await Promise.all(
     apps.filter((a) => a.app_type === SHORTCUT).map(async (a) => ({ appid: a.appid, details: await details(a.appid) })),
   );
-  return all.filter((s) => unquoted(s.details.strShortcutExe) === cli);
+  return all.filter((s) => isCliShortcut(s.details, cli));
 }
 
 // The emulator a shortcut opens with no game (`emulators open <name>`), or undefined.

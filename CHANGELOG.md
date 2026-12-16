@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Games: the page no longer stays loading for ever after a game is removed. Steam still lists a shortcut just removed,
+  with no details, and reading its exe failed; a reading that fails now shows as an error and the next one tries again.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added
