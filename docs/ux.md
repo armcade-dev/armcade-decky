@@ -72,6 +72,7 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 |---|---|
 | Import (see [Import](#import)) | plugin, CLI `games list` |
 | The list: every Armcade game with its platform, file and state (own settings, problems); an icon at the row's end when it is hidden in Steam or something stops it | Steam shortcuts, CLI `doctor` and `games list --long` over the shortcuts' folders |
+| A trophy at the row's end with the game's achievements, unlocked of all (`20/89`) or all when signed out (`89`); none for a game RetroAchievements does not have, nor until the list is read | CLI `retroachievements list` over the shortcuts' folders |
 | A tab per platform and, while there are some, one for the games with problems (L1/R1); search | plugin |
 | A game: A opens its page, X hides or shows it in Steam, Y starts selecting | plugin |
 | Several games: select all the filtered ones; hide or show, remove from the library, choose their emulator | plugin, CLI `games use` |

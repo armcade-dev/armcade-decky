@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
-import type { CliError } from "./cli";
+import type { CliError, RaItem, RaProgress, Unrecognised } from "./cli";
 import { syncCollections } from "./collectionsSync";
 import { joinLibrary, libraryDirs } from "./filter";
 import type { Library } from "./filter";
 import { withJob } from "./jobs";
+import { progressDiffers, raByPath } from "./raView";
 import { armcadeShortcuts, isHidden, removeShortcuts } from "./steam";
 import type { Shortcut } from "./steam";
+import { createStore } from "./store";
+import { useStore } from "./useStore";
 
 // Takes games out of the library: their Steam entries go, and the library is read again.
 export function removeGames(appids: number[]) {
@@ -59,6 +62,7 @@ export function readLibrary(): Promise<Library | CliError> {
 export function forgetLibrary() {
   cached = undefined;
   readLibrary();
+  forgetRa();
   for (const listener of listeners) listener();
 }
 
@@ -79,4 +83,93 @@ export function useLibrary(): Library | CliError | undefined {
     };
   }, []);
   return library;
+}
+
+// What RetroAchievements knows of the library's games, by path: read once the library is, over the same folders.
+// Undefined (no marks) until a first reading is in. Its own cache, as it changes with the account (sign in or out)
+// and a game's progress. A reading shows its items as they come, over what was shown before, then all it found.
+const raShown = createStore<ReadonlyMap<string, RaItem> | undefined>(undefined);
+// The last reading that ended well: what a game's page tells news from.
+let raLast: ReadonlyMap<string, RaItem> | undefined;
+let raCached: Promise<void> | undefined;
+// A reading made stale by forgetRa is stopped: on a cold cache one takes minutes, and only the last one counts.
+let raGeneration = 0;
+let raJob: string | undefined;
+const raListeners = new Set<() => void>();
+
+async function loadRa(generation: number): Promise<boolean> {
+  const library = await readLibrary();
+  if ("code" in library || generation !== raGeneration) return false;
+  const dirs = libraryDirs(library.games.map((g) => g.shortcut.path));
+  let shown = new Map(raShown.get());
+  const listed =
+    dirs.length === 0
+      ? undefined
+      : await withJob(
+          (job) => {
+            raJob = job;
+            return cli.raLibrary(job, dirs);
+          },
+          {
+            onItems: (batch: (RaItem | Unrecognised)[]) => {
+              if (generation !== raGeneration) return;
+              shown = new Map([...shown, ...raByPath(batch)]);
+              raShown.set(shown);
+            },
+          },
+        );
+  if (generation !== raGeneration) return false;
+  raJob = undefined;
+  if (listed && !listed.ok) {
+    console.warn("Armcade: RetroAchievements of the library", listed.error.code, listed.error.message);
+    return false;
+  }
+  raLast = raByPath(listed?.data.items ?? []);
+  raShown.set(raLast);
+  return true;
+}
+
+// A failure is not kept: the next reading tries again.
+function readRa() {
+  if (raCached) return;
+  const generation = raGeneration;
+  const reading = loadRa(generation)
+    .catch((e) => {
+      console.warn("Armcade: RetroAchievements of the library", e);
+      return false;
+    })
+    .then((ok) => {
+      if (!ok && raCached === reading) raCached = undefined;
+    });
+  raCached = reading;
+}
+
+// Read again for the pages showing it: after a sign in or a sign out, a change to the library. The reading under
+// way, if any, is stopped.
+export function forgetRa() {
+  raGeneration++;
+  if (raJob) cli.jobCancel(raJob);
+  raJob = undefined;
+  raCached = undefined;
+  for (const listener of raListeners) listener();
+}
+
+// After a game's page reads its progress: the list is read again only when the progress is news to it. Before a
+// first reading has ended, the one under way (or the next) brings it.
+export function forgetRaIfChanged(path: string, progress: RaProgress | undefined) {
+  if (raLast && progressDiffers(raLast.get(path), progress)) forgetRa();
+}
+
+// The last reading stays shown until the next is in, and when the next fails: coming back to the list shows it at
+// once.
+export function useRaLibrary(): ReadonlyMap<string, RaItem> | undefined {
+  useEffect(() => {
+    const read = () => readRa();
+    read();
+    raListeners.add(read);
+    return () => {
+      raListeners.delete(read);
+    };
+  }, []);
+  return useStore(raShown);
 }

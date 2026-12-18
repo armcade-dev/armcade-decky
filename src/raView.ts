@@ -1,4 +1,4 @@
-import type { CliError, RaAchievement, RaGame, RaItem, RaProgress, RaShow, RaStory } from "./cli";
+import type { CliError, RaAchievement, RaGame, RaItem, RaProgress, RaShow, RaStory, Unrecognised } from "./cli";
 
 // What the Games list shows beside a game: its achievements, unlocked of total. `unlocked` absent: signed out.
 export type RaMark = { unlocked?: number; total: number };
@@ -8,6 +8,17 @@ export function raMark(item: RaItem | undefined): RaMark | undefined {
   const { achievements: total } = item.game;
   return item.progress ? { unlocked: item.progress.unlocked, total } : { total };
 }
+
+// What `ra list` says of each file, by path; files it did not recognise have nothing to show.
+export const raByPath = (items: (RaItem | Unrecognised)[]): Map<string, RaItem> =>
+  new Map(items.filter((i): i is RaItem => !("reason" in i)).map((i) => [i.path, i]));
+
+// Whether a game's progress, read on its page, is news to the list's item for it: only then is the list read again.
+export const progressDiffers = (known: RaItem | undefined, progress: RaProgress | undefined) =>
+  progress !== undefined &&
+  (known?.progress === undefined ||
+    known.progress.unlocked !== progress.unlocked ||
+    known.progress.unlocked_hardcore !== progress.unlocked_hardcore);
 
 export type RaSection =
   | { kind: "none" } // no section: ra_unsupported without a format

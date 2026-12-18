@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { CliError, RaAchievement, RaGame, RaItem, RaShow } from "../src/cli.ts";
-import { achievementGroups, raMark, raSection } from "../src/raView.ts";
+import type { CliError, RaAchievement, RaGame, RaItem, RaShow, Unrecognised } from "../src/cli.ts";
+import { achievementGroups, progressDiffers, raByPath, raMark, raSection } from "../src/raView.ts";
 
 const game: RaGame = {
   id: 228,
@@ -50,6 +50,17 @@ test("an unknown, unsupported or missing item has no mark", () => {
     undefined,
   );
   assert.equal(raMark(undefined), undefined);
+});
+
+test("progress differs from the list's when a count changed, or the list had none", () => {
+  const known: RaItem = { ...base, game, progress: { unlocked: 20, unlocked_hardcore: 5 }, problems: [] };
+  assert.equal(progressDiffers(known, { unlocked: 20, unlocked_hardcore: 5, missable_locked: 1 }), false);
+  assert.equal(progressDiffers(known, { unlocked: 21, unlocked_hardcore: 5 }), true);
+  assert.equal(progressDiffers(known, { unlocked: 20, unlocked_hardcore: 6 }), true);
+  assert.equal(progressDiffers({ ...known, progress: undefined }, { unlocked: 0, unlocked_hardcore: 0 }), true);
+  assert.equal(progressDiffers(undefined, { unlocked: 0, unlocked_hardcore: 0 }), true);
+  // No progress in the answer (signed out, offline): nothing new to read.
+  assert.equal(progressDiffers(known, undefined), false);
 });
 
 const list = [achievement(341, true), achievement(343, false), achievement(344, false), achievement(342, true)];
@@ -148,4 +159,12 @@ test("achievement groups keep the order inside each group", () => {
     groups.locked.map((a) => a.id),
     [343, 344],
   );
+});
+
+test("the items by path, without the files the CLI did not recognise", () => {
+  const known: RaItem = { ...base, game, problems: [] };
+  const gone: Unrecognised = { path: "/roms/gone.sfc", reason: "missing" };
+  const byPath = raByPath([known, gone]);
+  assert.deepEqual([...byPath.keys()], [known.path]);
+  assert.equal(byPath.get(known.path), known);
 });

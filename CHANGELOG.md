@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Games: a trophy at the end of each row with the game's RetroAchievements, unlocked of all (`20/89`), or all of
+  them when signed out. Games RetroAchievements does not have show none. Needs the CLI's `retroachievements list`.
+
 ### Fixed
 
 - Games: the page no longer stays loading for ever after a game is removed. Steam still lists a shortcut just removed,
