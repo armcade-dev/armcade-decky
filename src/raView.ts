@@ -76,7 +76,54 @@ export function achievementNotes(a: RaAchievement): { rarity: number; hardcore: 
 export const progressPercent = (game: RaGame, progress: RaProgress) =>
   game.achievements ? (100 * progress.unlocked) / game.achievements : 0;
 
-// Each group keeps the CLI's order.
-export function achievementGroups(list: RaAchievement[]): { unlocked: RaAchievement[]; locked: RaAchievement[] } {
-  return { unlocked: list.filter((a) => a.unlocked), locked: list.filter((a) => !a.unlocked) };
+// The points of the unlocked achievements.
+export const earnedPoints = (list: RaAchievement[]) => list.reduce((sum, a) => sum + (a.unlocked ? a.points : 0), 0);
+
+// The story's bar: a segment per step, then the win condition's. With the list, its progression achievements in
+// RetroAchievements' order, and one win segment earned once any win condition is. Without it, the story's counts:
+// the unlocked steps first, and the win earned only once the game is beaten, as the story does not say which step
+// was unlocked.
+export type StorySegment = "earned" | "locked" | "win" | "win_earned";
+
+export function storySegments(story: RaStory, achievements?: RaAchievement[]): StorySegment[] {
+  if (achievements?.length) {
+    const segments: StorySegment[] = achievements
+      .filter((a) => a.type === "progression")
+      .map((a) => (a.unlocked ? "earned" : "locked"));
+    const wins = achievements.filter((a) => a.type === "win_condition");
+    if (wins.length) segments.push(wins.some((a) => a.unlocked) ? "win_earned" : "win");
+    return segments;
+  }
+  const steps = story.win_condition ? story.total - 1 : story.total;
+  const segments: StorySegment[] = Array.from({ length: steps }, (_, i) => (i < story.unlocked ? "earned" : "locked"));
+  if (story.win_condition) segments.push(story.beaten ? "win_earned" : "win");
+  return segments;
 }
+
+// The full list's tabs. The story is what beats the game: progression and win conditions.
+export type AchievementTab = "all" | "pending" | "earned" | "story" | "missable";
+const TABS: Record<AchievementTab, (a: RaAchievement) => boolean> = {
+  all: () => true,
+  pending: (a) => !a.unlocked,
+  earned: (a) => a.unlocked,
+  story: (a) => a.type === "progression" || a.type === "win_condition",
+  missable: (a) => a.type === "missable",
+};
+
+// Each tab keeps RetroAchievements' order.
+export const inTab = (list: RaAchievement[], id: AchievementTab) => list.filter(TABS[id]);
+
+// Every tab with achievements in it; all, always. Signed out the CLI gives no list, so no tabs.
+export const achievementTabs = (list: RaAchievement[]): { id: AchievementTab; count: number }[] =>
+  (Object.keys(TABS) as AchievementTab[])
+    .map((id) => ({ id, count: inTab(list, id).length }))
+    .filter((tab) => tab.id === "all" || tab.count > 0);
+
+// The card's percent, whole: 100 only once all are unlocked, and at least 1 once one is.
+export function shownPercent(game: RaGame, progress: RaProgress): number {
+  const percent = Math.floor(progressPercent(game, progress));
+  return progress.unlocked > 0 ? Math.max(1, percent) : percent;
+}
+
+// How many players have an achievement, in whole percent: "<1" rather than a 0 that says nobody.
+export const rarityText = (rarity: number) => (rarity < 0.5 ? "<1" : String(Math.round(rarity)));

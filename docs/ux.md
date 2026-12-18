@@ -15,7 +15,9 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 5. Looks like Steam: `@decky/ui` components only, no custom styling beyond a row's icon and state: a console's
    icon (RetroArch's XMB monochrome set), an emulator's own icon, read from what is installed (the CLI names the
    file; its initial otherwise, as Armcade ships nobody's logo), a green tick when all is well, a warning when
-   something is to fix, an arrow when there is an update.
+   something is to fix, an arrow when there is an update. The one exception is RetroAchievements' blocks (summary
+   card, story, achievement rows), laid out as Blip does at the user's request, in Steam's panels, blue and fonts:
+   plain rows left the numbers small and the right half empty.
 6. Two things, each on its own page: a **platform** (Switch, GameCube…) says which emulator runs its games; an
    **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set up: the
    ones without games wait in a last section, with no state to look at.
@@ -123,8 +125,8 @@ has a settings and a system files section for each, named after the build.
 | Play | plugin (`SteamClient.Apps.RunGame`) |
 | Remove from library: removes the Steam shortcut | plugin |
 | Change artwork: a page of its own (see [Artwork](#artwork)) | plugin |
-| RetroAchievements: progress (unlocked of all, hardcore), story and next achievement, missable left; signed out, the set's achievements and points and a way to sign in; a refused sign-in, offline or no set for the dump said in one line | CLI `retroachievements show` |
-| View all achievements: a page of its own, as Steam's: unlocked then locked, each with badge, points, rarity, hardcore mark and type | CLI `retroachievements show` |
+| RetroAchievements: a summary card (unlocked of all, percent, points earned of all, a bar, hardcore and missable left; signed out, the set's achievements and points and a way to sign in), the story (a bar of its steps, the win condition gold once earned, its count and in hardcore when it differs, the next milestone or "Beaten"), up to six unlocked badges; a refused sign-in, offline or no set for the dump said in one line | CLI `retroachievements show` |
+| Signed in, view all achievements (A on the card or the badges; signed out the CLI gives no list to open): a page of its own titled with the game, the same card and story, then tabs (L1/R1: all, pending, earned, story, missable, each only with achievements in it) of rows in RetroAchievements' order: badge, title with hardcore and type marks, description, points and rarity | CLI `retroachievements show` |
 | Game settings: each shows whether it is the game's own or the emulator's | CLI `config specs --game` |
 | "Back to the emulator's value" per setting | CLI `config unset --game` |
 | A `game_unidentified` game (e.g. an XCI without keys): settings section disabled, with the reason | CLI `config specs --game` |

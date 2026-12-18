@@ -2,13 +2,18 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CliError, RaAchievement, RaGame, RaItem, RaShow, Unrecognised } from "../src/cli.ts";
 import {
-  achievementGroups,
   achievementNotes,
+  achievementTabs,
+  earnedPoints,
+  inTab,
   progressDiffers,
   progressPercent,
   raByPath,
   raMark,
   raSection,
+  rarityText,
+  shownPercent,
+  storySegments,
 } from "../src/raView.ts";
 
 const game: RaGame = {
@@ -157,16 +162,100 @@ test("an unsupported format is a note; an unsupported system has no section", ()
   assert.deepEqual(raSection({ ...nsp, problems: [system] }), { kind: "none" });
 });
 
-test("achievement groups keep the order inside each group", () => {
-  const groups = achievementGroups(list);
-  assert.deepEqual(
-    groups.unlocked.map((a) => a.id),
-    [341, 342],
+test("earned points add up the unlocked achievements' points", () => {
+  assert.equal(
+    earnedPoints([{ ...achievement(1, true), points: 10 }, achievement(2, false), achievement(3, true)]),
+    15,
   );
-  assert.deepEqual(
-    groups.locked.map((a) => a.id),
-    [343, 344],
-  );
+  assert.equal(earnedPoints([]), 0);
+});
+
+test("story segments: the unlocked ones first, the win condition last", () => {
+  assert.deepEqual(storySegments(story), ["earned", "win"]);
+  assert.deepEqual(storySegments({ ...story, unlocked: 2, beaten: true }), ["earned", "win_earned"]);
+  assert.deepEqual(storySegments({ ...story, total: 3, unlocked: 0 }), ["locked", "locked", "win"]);
+  // Not beaten: the win condition is not counted earned, whatever the count.
+  assert.deepEqual(storySegments({ ...story, total: 3, unlocked: 3 }), ["earned", "earned", "win"]);
+});
+
+test("story segments without a win condition are all progression", () => {
+  assert.deepEqual(storySegments({ ...story, win_condition: false, total: 3, unlocked: 1 }), [
+    "earned",
+    "locked",
+    "locked",
+  ]);
+});
+
+test("with the list, the story's segments are its progression achievements in order, then one win", () => {
+  const steps = [
+    { ...achievement(1, true), type: "progression" },
+    { ...achievement(2, false), type: "progression" },
+    { ...achievement(3, true), type: "progression" },
+    { ...achievement(4, false), type: "win_condition" },
+    { ...achievement(5, true), type: "win_condition" },
+    achievement(6, true),
+  ];
+  // The story's counts are not used: the list says which steps are earned.
+  assert.deepEqual(storySegments({ ...story, total: 9, unlocked: 0 }, steps), [
+    "earned",
+    "locked",
+    "earned",
+    "win_earned",
+  ]);
+  assert.deepEqual(storySegments(story, steps.slice(0, 4)), ["earned", "locked", "earned", "win"]);
+  assert.deepEqual(storySegments({ ...story, win_condition: false }, steps.slice(0, 3)), [
+    "earned",
+    "locked",
+    "earned",
+  ]);
+});
+
+const typed = [
+  { ...achievement(1, true), type: "progression" },
+  { ...achievement(2, false), type: "win_condition" },
+  { ...achievement(3, false), type: "missable" },
+  achievement(4, false),
+  { ...achievement(5, true), type: "event" },
+];
+
+test("tabs: all always, the others only with achievements in them", () => {
+  assert.deepEqual(achievementTabs(typed), [
+    { id: "all", count: 5 },
+    { id: "pending", count: 3 },
+    { id: "earned", count: 2 },
+    { id: "story", count: 2 },
+    { id: "missable", count: 1 },
+  ]);
+  assert.deepEqual(achievementTabs([achievement(1, false)]), [
+    { id: "all", count: 1 },
+    { id: "pending", count: 1 },
+  ]);
+  assert.deepEqual(achievementTabs([]), [{ id: "all", count: 0 }]);
+});
+
+test("the card's percent: never 100 while some are left, at least 1 once one is unlocked", () => {
+  const of = (unlocked: number) => shownPercent(game, { unlocked, unlocked_hardcore: 0 });
+  assert.equal(of(20), 22);
+  assert.equal(of(88), 98);
+  assert.equal(of(89), 100);
+  assert.equal(shownPercent({ ...game, achievements: 1000 }, { unlocked: 1, unlocked_hardcore: 0 }), 1);
+  assert.equal(of(0), 0);
+});
+
+test("rarity: rounded, and under half a percent less than one", () => {
+  assert.equal(rarityText(94.4), "94");
+  assert.equal(rarityText(0.5), "1");
+  assert.equal(rarityText(0.4), "<1");
+  assert.equal(rarityText(0), "<1");
+});
+
+test("a tab keeps RetroAchievements' order", () => {
+  const ids = (id: Parameters<typeof inTab>[1]) => inTab(typed, id).map((a) => a.id);
+  assert.deepEqual(ids("all"), [1, 2, 3, 4, 5]);
+  assert.deepEqual(ids("pending"), [2, 3, 4]);
+  assert.deepEqual(ids("earned"), [1, 5]);
+  assert.deepEqual(ids("story"), [1, 2]);
+  assert.deepEqual(ids("missable"), [3]);
 });
 
 test("the items by path, without the files the CLI did not recognise", () => {
