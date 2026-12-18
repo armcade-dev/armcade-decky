@@ -25,6 +25,7 @@ import { errorText, nameOf, t } from "./i18n";
 import { installDir, kept, rootOf } from "./install";
 import { trail } from "./places";
 import { withProgress } from "./jobs";
+import { RaSection } from "./RaGame";
 import { deleteGame, forgetLibrary, removeGames } from "./library";
 import { sizeText } from "./size";
 import { createStore } from "./store";
@@ -315,6 +316,8 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
           ))}
         />
       )}
+      {/* Loads on its own: the page does not wait for RetroAchievements. */}
+      {readable && <RaSection appid={shortcut.appid} path={shortcut.path} />}
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("game.files")}</DialogControlsSectionHeader>
         {moving && (

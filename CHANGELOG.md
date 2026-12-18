@@ -10,6 +10,9 @@ All notable changes to this project are documented here. The format follows
 
 - Games: a trophy at the end of each row with the game's RetroAchievements, unlocked of all (`20/89`), or all of
   them when signed out. Games RetroAchievements does not have show none. Needs the CLI's `retroachievements list`.
+- A game's page: a RetroAchievements section with your progress (hardcore too), the story's next achievement or
+  "Beaten", and the missable ones left; signed out, the set's size and a way to sign in. A refused sign-in, being
+  offline or a dump RetroAchievements does not know is said in one line. Needs the CLI's `retroachievements show`.
 
 ### Fixed
 

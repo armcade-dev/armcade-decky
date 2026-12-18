@@ -9,6 +9,7 @@ import { EmulatorIcon, State } from "./icons";
 import { PasswordField } from "./PasswordField";
 import { errorText, language, t } from "./i18n";
 import { forgetRa } from "./library";
+import { forgetRaShows } from "./RaGame";
 
 // One account for every emulator that supports achievements: sign in, see it, sign out.
 export function RetroAchievementsPage() {
@@ -22,9 +23,11 @@ export function RetroAchievementsPage() {
     setBusy(true);
     setError(undefined);
     const result = await call();
-    // The Games list's marks follow the account.
-    if (result.ok) forgetRa();
-    else setError(result.error);
+    // The Games list's marks and the games' pages follow the account.
+    if (result.ok) {
+      forgetRa();
+      forgetRaShows();
+    } else setError(result.error);
     setPassword("");
     await reload();
     setBusy(false);
