@@ -1,6 +1,7 @@
 import { ReactRouter, SidebarNavigation, SidebarNavigationPage } from "@decky/ui";
 import { BsCpu, BsJoystick } from "react-icons/bs";
 import { FaCog, FaGamepad, FaHdd, FaPlus, FaTrophy } from "react-icons/fa";
+import { AchievementsPage } from "./Achievements";
 import { AddGamesPage } from "./AddGames";
 import { ArtworkPage } from "./ArtworkPage";
 import { EmulatorPage, EmulatorsPage } from "./EmulatorsPage";
@@ -37,6 +38,8 @@ function page(sub: Sub) {
       return <GamePage key={sub.appid} appid={sub.appid} />;
     case "artwork":
       return <ArtworkPage key={sub.appid} appid={sub.appid} />;
+    case "achievements":
+      return <AchievementsPage key={sub.appid} appid={sub.appid} />;
     case "platform":
       return <PlatformPage key={sub.system} system={sub.system} />;
     case "extras":

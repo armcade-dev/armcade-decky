@@ -376,7 +376,7 @@ export interface RaAchievement {
   title: string;
   description: string;
   points: number;
-  type?: "progression" | "win_condition" | "missable";
+  type?: string; // RetroAchievements' own, unfiltered: progression, win_condition, missable, or another
   badge: string;
   badge_locked: string;
   rarity: number;

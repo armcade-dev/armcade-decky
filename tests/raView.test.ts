@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CliError, RaAchievement, RaGame, RaItem, RaShow, Unrecognised } from "../src/cli.ts";
-import { achievementGroups, progressDiffers, raByPath, raMark, raSection } from "../src/raView.ts";
+import {
+  achievementGroups,
+  achievementNotes,
+  progressDiffers,
+  progressPercent,
+  raByPath,
+  raMark,
+  raSection,
+} from "../src/raView.ts";
 
 const game: RaGame = {
   id: 228,
@@ -167,4 +175,23 @@ test("the items by path, without the files the CLI did not recognise", () => {
   const byPath = raByPath([known, gone]);
   assert.deepEqual([...byPath.keys()], [known.path]);
   assert.equal(byPath.get(known.path), known);
+});
+
+test("an achievement's notes: rarity, hardcore and its type's label", () => {
+  const a = { ...achievement(1, true), rarity: 41.2, type: "progression" };
+  assert.deepEqual(achievementNotes(a), { rarity: 41.2, hardcore: true, type: "ra.type_progression" });
+  assert.equal(achievementNotes({ ...a, type: "win_condition" }).type, "ra.type_win_condition");
+  assert.equal(achievementNotes({ ...a, type: "missable" }).type, "ra.type_missable");
+});
+
+test("an achievement without a type, or of a type with no label, has no type note", () => {
+  const a = achievement(1, false);
+  assert.deepEqual(achievementNotes(a), { rarity: 1, hardcore: false });
+  assert.deepEqual(achievementNotes({ ...a, type: "event" }), { rarity: 1, hardcore: false });
+  assert.deepEqual(achievementNotes({ ...a, type: "toString" }), { rarity: 1, hardcore: false });
+});
+
+test("progress in percent; a set without achievements is at none", () => {
+  assert.equal(progressPercent(game, { unlocked: 89, unlocked_hardcore: 0 }), 100);
+  assert.equal(progressPercent({ ...game, achievements: 0 }, { unlocked: 0, unlocked_hardcore: 0 }), 0);
 });

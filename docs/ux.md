@@ -124,6 +124,7 @@ has a settings and a system files section for each, named after the build.
 | Remove from library: removes the Steam shortcut | plugin |
 | Change artwork: a page of its own (see [Artwork](#artwork)) | plugin |
 | RetroAchievements: progress (unlocked of all, hardcore), story and next achievement, missable left; signed out, the set's achievements and points and a way to sign in; a refused sign-in, offline or no set for the dump said in one line | CLI `retroachievements show` |
+| View all achievements: a page of its own, as Steam's: unlocked then locked, each with badge, points, rarity, hardcore mark and type | CLI `retroachievements show` |
 | Game settings: each shows whether it is the game's own or the emulator's | CLI `config specs --game` |
 | "Back to the emulator's value" per setting | CLI `config unset --game` |
 | A `game_unidentified` game (e.g. an XCI without keys): settings section disabled, with the reason | CLI `config specs --game` |

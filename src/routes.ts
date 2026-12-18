@@ -13,13 +13,14 @@ export const SETTINGS = `${ROUTE}/settings`;
 // make Steam leave the page and enter another, with its transition.
 export const gameRoute = (appid: number) => `${GAMES}/game/${appid}`;
 export const artworkRoute = (appid: number) => `${gameRoute(appid)}/artwork`;
+export const achievementsRoute = (appid: number) => `${gameRoute(appid)}/achievements`;
 export const platformRoute = (system: string) => `${PLATFORMS}/${system}`;
 // A platform's updates and DLC: finding them in a folder and copying them where its emulator reads them.
 export const extrasRoute = (system: string) => `${platformRoute(system)}/extras`;
 export const emulatorRoute = (adapter: string) => `${EMULATORS}/${adapter}`;
 
 export type Sub =
-  | { kind: "game" | "artwork"; appid: number }
+  | { kind: "game" | "artwork" | "achievements"; appid: number }
   | { kind: "platform" | "extras"; system: string }
   | { kind: "emulator"; adapter: string };
 
@@ -34,8 +35,9 @@ export function subPage(path: string): { section: string; sub: Sub } | undefined
   if (at === GAMES && rest.length === 2 && rest[0] === "game" && /^\d+$/.test(rest[1])) {
     return { section: at, sub: { kind: "game", appid: Number(rest[1]) } };
   }
-  if (at === GAMES && rest.length === 3 && rest[0] === "game" && /^\d+$/.test(rest[1]) && rest[2] === "artwork") {
-    return { section: at, sub: { kind: "artwork", appid: Number(rest[1]) } };
+  if (at === GAMES && rest.length === 3 && rest[0] === "game" && /^\d+$/.test(rest[1])) {
+    if (rest[2] === "artwork") return { section: at, sub: { kind: "artwork", appid: Number(rest[1]) } };
+    if (rest[2] === "achievements") return { section: at, sub: { kind: "achievements", appid: Number(rest[1]) } };
   }
   if (at === PLATFORMS && rest.length === 1) return { section: at, sub: { kind: "platform", system: rest[0] } };
   if (at === PLATFORMS && rest.length === 2 && rest[1] === "extras") {

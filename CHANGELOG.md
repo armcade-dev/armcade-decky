@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
 - A game's page: a RetroAchievements section with your progress (hardcore too), the story's next achievement or
   "Beaten", and the missable ones left; signed out, the set's size and a way to sign in. A refused sign-in, being
   offline or a dump RetroAchievements does not know is said in one line. Needs the CLI's `retroachievements show`.
+  "View all achievements" opens the game's full list, as Steam's achievements page: unlocked, then locked, each with
+  its badge, points, rarity, hardcore mark and type (progression, win condition, missable).
 
 ### Fixed
 

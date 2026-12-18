@@ -1,12 +1,13 @@
 import { DialogControlsSection, DialogControlsSectionHeader, Field, Navigation, ProgressBarWithInfo } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
-import type { CliError, RaShow } from "./cli";
+import type { CliError, RaGame, RaProgress, RaShow } from "./cli";
 import { Loading, tappable } from "./common";
 import { errorText, t, tn } from "./i18n";
 import { forgetRaIfChanged } from "./library";
-import { RETROACHIEVEMENTS } from "./routes";
-import { raSection } from "./raView";
+import { achievementsRoute, RETROACHIEVEMENTS } from "./routes";
+import { progressPercent, raSection } from "./raView";
+import type { RaSection as Section } from "./raView";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
 
@@ -57,6 +58,29 @@ export function useRaShow(path: string, appid?: number): RaShow | CliError | und
 
 const signIn = { focusable: true, ...tappable, onActivate: () => Navigation.Navigate(RETROACHIEVEMENTS) };
 
+// Why a file has no achievements to show. Offline with nothing known: not the download's address, which says
+// nothing to the user.
+export const noteText = (error: CliError) =>
+  error.code === "download_failed" ? t("ra.offline_unreachable") : errorText(error);
+
+// "20 of 89 achievements · 18 in hardcore"
+export const progressText = (game: RaGame, progress: RaProgress) =>
+  [
+    tn("ra.progress", game.achievements, { unlocked: progress.unlocked }),
+    ...(progress.unlocked_hardcore > 0 ? [t("ra.in_hardcore", { count: progress.unlocked_hardcore })] : []),
+  ].join(" · ");
+
+// What stands beside a game's known achievements: a way to sign in, or why they may be out of date.
+export function RaNotices({ section }: { section: Extract<Section, { kind: "game" }> }) {
+  return (
+    <>
+      {!section.signedIn && <Field label={t("ra.sign_in_progress")} {...signIn} />}
+      {section.notice?.code === "auth_failed" && <Field label={t("ra.sign_in_again")} {...signIn} />}
+      {section.notice?.code === "download_failed" && <Field focusable description={t("ra.offline_progress")} />}
+    </>
+  );
+}
+
 // A game's RetroAchievements on its page: progress signed in, the set signed out, or why there are none.
 export function RaSection({ appid, path }: { appid: number; path: string }) {
   const show = useRaShow(path, appid);
@@ -67,27 +91,14 @@ export function RaSection({ appid, path }: { appid: number; path: string }) {
     <DialogControlsSection>
       <DialogControlsSectionHeader>RetroAchievements</DialogControlsSectionHeader>
       {section === undefined && <Loading />}
-      {section?.kind === "note" && (
-        <Field
-          focusable
-          description={
-            // Offline with nothing known: not the download's address, which says nothing to the user.
-            section.error.code === "download_failed" ? t("ra.offline_unreachable") : errorText(section.error)
-          }
-        />
-      )}
+      {section?.kind === "note" && <Field focusable description={noteText(section.error)} />}
       {section?.kind === "game" && (
         <>
           {section.progress ? (
             <ProgressBarWithInfo
               focusable
-              nProgress={section.game.achievements ? (100 * section.progress.unlocked) / section.game.achievements : 0}
-              sOperationText={[
-                tn("ra.progress", section.game.achievements, { unlocked: section.progress.unlocked }),
-                ...(section.progress.unlocked_hardcore > 0
-                  ? [t("ra.in_hardcore", { count: section.progress.unlocked_hardcore })]
-                  : []),
-              ].join(" · ")}
+              nProgress={progressPercent(section.game, section.progress)}
+              label={progressText(section.game, section.progress)}
             />
           ) : (
             <Field focusable description={tn("ra.set", section.game.achievements, { points: section.game.points })} />
@@ -110,10 +121,15 @@ export function RaSection({ appid, path }: { appid: number; path: string }) {
           {!!section.progress?.missable_locked && (
             <Field focusable description={tn("ra.missable", section.progress.missable_locked)} />
           )}
-          {/* The game's full list of achievements goes here. */}
-          {!section.signedIn && <Field label={t("ra.sign_in_progress")} {...signIn} />}
-          {section.notice?.code === "auth_failed" && <Field label={t("ra.sign_in_again")} {...signIn} />}
-          {section.notice?.code === "download_failed" && <Field focusable description={t("ra.offline_progress")} />}
+          {!!show?.achievements?.length && (
+            <Field
+              label={t("ra.view_all")}
+              focusable
+              {...tappable}
+              onActivate={() => Navigation.Navigate(achievementsRoute(appid))}
+            />
+          )}
+          <RaNotices section={section} />
         </>
       )}
     </DialogControlsSection>

@@ -58,6 +58,24 @@ export function raSection(show: RaShow): RaSection {
   };
 }
 
+// What an achievement's row notes under its description: its rarity, earned in hardcore, and its type when it has a
+// label (RetroAchievements may add types).
+export type TypeLabel = "ra.type_progression" | "ra.type_win_condition" | "ra.type_missable";
+const TYPE_LABELS = new Map<string, TypeLabel>([
+  ["progression", "ra.type_progression"],
+  ["win_condition", "ra.type_win_condition"],
+  ["missable", "ra.type_missable"],
+]);
+
+export function achievementNotes(a: RaAchievement): { rarity: number; hardcore: boolean; type?: TypeLabel } {
+  const type = a.type === undefined ? undefined : TYPE_LABELS.get(a.type);
+  return { rarity: a.rarity, hardcore: a.unlocked_hardcore, ...(type ? { type } : {}) };
+}
+
+// How far through the set, in percent.
+export const progressPercent = (game: RaGame, progress: RaProgress) =>
+  game.achievements ? (100 * progress.unlocked) / game.achievements : 0;
+
 // Each group keeps the CLI's order.
 export function achievementGroups(list: RaAchievement[]): { unlocked: RaAchievement[]; locked: RaAchievement[] } {
   return { unlocked: list.filter((a) => a.unlocked), locked: list.filter((a) => !a.unlocked) };
