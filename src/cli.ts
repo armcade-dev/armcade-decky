@@ -30,6 +30,9 @@ export type ErrorCode =
   | "setting_unsupported"
   | "setting_scope"
   | "download_failed"
+  | "ra_unsupported"
+  | "ra_unhashable"
+  | "ra_dump_unknown"
   | "cancelled"
   | "vulkan_missing"
   | "disk_low"
@@ -332,6 +335,64 @@ export interface RaStatus {
   softcore_score?: number;
   emulators: { emulator: string; signed_in: boolean; achievements: boolean; hardcore: boolean }[];
 }
+
+// A file as `retroachievements list` reads it: its RetroAchievements game, and signed in, the progress. No game:
+// `problems` says why (an unknown dump, an unsupported system).
+export interface RaGame {
+  id: number;
+  title: string;
+  icon: string;
+  achievements: number;
+  points: number;
+}
+export interface RaProgress {
+  unlocked: number;
+  unlocked_hardcore: number;
+  missable_locked?: number;
+  missable_locked_hardcore?: number;
+}
+export interface RaItem {
+  path: string;
+  system?: string;
+  console?: number;
+  hash?: string;
+  game?: RaGame;
+  progress?: RaProgress;
+  problems: CliError[];
+}
+// What it takes to beat the game: `next` is the ID of the achievement to unlock next.
+export interface RaStory {
+  total: number;
+  win_condition: boolean;
+  unlocked: number;
+  unlocked_hardcore: number;
+  beaten: boolean;
+  beaten_hardcore: boolean;
+  next?: number;
+  next_hardcore?: number;
+}
+export interface RaAchievement {
+  id: number;
+  title: string;
+  description: string;
+  points: number;
+  type?: "progression" | "win_condition" | "missable";
+  badge: string;
+  badge_locked: string;
+  rarity: number;
+  rarity_hardcore: number;
+  unlocked: boolean;
+  unlocked_hardcore: boolean;
+}
+export interface RaShow extends RaItem {
+  story?: RaStory;
+  achievements?: RaAchievement[];
+}
+// A job, like gamesLibrary: every file in folders, alone (not their subfolders).
+export const raLibrary = callable<[job: string, dirs: string[]], Envelope<Listing<RaItem | Unrecognised>>>(
+  "ra_library",
+);
+export const raShow = callable<[path: string], Envelope<RaShow>>("ra_show");
 
 export const pluginVersion = callable<[], string>("plugin_version");
 export const deviceShow = callable<[], Envelope<Device>>("device_show");
