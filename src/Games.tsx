@@ -17,7 +17,7 @@ import {
 } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { FaCheckSquare, FaEyeSlash, FaPlus, FaRegSquare } from "react-icons/fa";
+import { FaCheckSquare, FaEyeSlash, FaPlus, FaRegSquare, FaTrophy } from "react-icons/fa";
 import * as cli from "./cli";
 import { Loading, tappable } from "./common";
 import type { Emulator } from "./cli";
@@ -27,9 +27,10 @@ import { errorText, nameOf, t, tn } from "./i18n";
 import { useImportActivity } from "./Import";
 import { filtered, hasOwn, platformCounts, problemsOf } from "./filter";
 import type { Filter, LibraryGame } from "./filter";
-import { forgetLibrary, removeGames, useLibrary } from "./library";
+import { forgetLibrary, removeGames, useLibrary, useRaLibrary } from "./library";
 import { ADD_ROUTE, gameRoute, takeGamesOf } from "./navigation";
 import { inPlatformOrder, platformShortName } from "./platforms";
+import { raMark } from "./raView";
 import { canHide, setHidden } from "./steam";
 import { createStore } from "./store";
 import { stepTab, Tabs } from "./Tabs";
@@ -86,6 +87,7 @@ function GameLabel(props: {
 // its own.
 export function GamesPage() {
   const library = useLibrary();
+  const ra = useRaLibrary();
   const activity = useImportActivity();
   const filter = useStore(gamesFilter);
   const [limit, setLimit] = useState(WINDOW);
@@ -252,9 +254,17 @@ export function GamesPage() {
         // Inside a platform's tab its name on every row says nothing.
         const file = `${g.game && !system ? nameOf("system", g.game.system) + " · " : ""}${base(g.shortcut.path)}`;
         const notes: ReactNode[] = [file, ...(state.length ? [state.join(" · ")] : [])];
-        // What sets a game apart is seen down the list at a glance: hidden in Steam, something stops it.
-        const marks = (g.hidden || problems.length > 0) && (
+        // What sets a game apart is seen down the list at a glance: its achievements (unlocked of all, or all when
+        // signed out), hidden in Steam, something stops it.
+        const trophy = raMark(ra?.get(g.shortcut.path));
+        const marks = (trophy || g.hidden || problems.length > 0) && (
           <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            {trophy && (
+              <span style={{ display: "flex", alignItems: "center", gap: "6px", opacity: 0.6 }}>
+                <FaTrophy />
+                {trophy.unlocked === undefined ? trophy.total : `${trophy.unlocked}/${trophy.total}`}
+              </span>
+            )}
             {g.hidden && <FaEyeSlash title={t("games.hidden")} style={{ opacity: 0.6 }} />}
             {problems.length > 0 && <ToneIcon tone="warn" />}
           </span>

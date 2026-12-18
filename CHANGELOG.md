@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Games: a trophy at the end of each row with the game's RetroAchievements, unlocked of all (`20/89`), or all of
+  them when signed out. Games RetroAchievements does not have show none. Needs the CLI's `retroachievements list`.
+- A game's page: a RetroAchievements card with your progress (unlocked of all, points, hardcore, the missable ones
+  left), the story's steps and next milestone or "Beaten", and your unlocked badges; signed out, the set's size and a
+  way to sign in. A refused sign-in, being offline or a dump RetroAchievements does not know is said in one line.
+  Needs the CLI's `retroachievements show`. The card opens the game's full list: the same card and story, then tabs
+  (L1/R1) for all, pending, earned, story and missable, each row with its badge, points, rarity, hardcore mark and
+  type.
+
 ### Fixed
 
 - Games: the page no longer stays loading for ever after a game is removed. Steam still lists a shortcut just removed,

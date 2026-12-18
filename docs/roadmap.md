@@ -90,6 +90,13 @@ The pages as [`ux.md`](ux.md) describes them: Platforms, Emulators, Games, Retro
 - [ ] Check on the Odin, with the pad: L1/R1 turning pages, X and Y on a game's row; the list with a library of
   thousands.
 
+## 11. RetroAchievements
+
+- [x] Games list: each game's progress, unlocked of all (`retroachievements list`).
+- [x] Game page: a summary card, the story and badges (`retroachievements show`).
+- [x] The full list of a game's achievements, by tabs.
+- [ ] Step 2: Steam's own library page of the shortcut, an overview section and a stat in the play bar.
+
 ## Later
 
 - `controller` in the emulator settings.

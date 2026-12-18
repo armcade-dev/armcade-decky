@@ -312,12 +312,15 @@ class Jobs:
                 self.dropped.discard(job)
 
 
-async def list_paths(cli, paths: list[str], flags: list[str], at_once: int = 500) -> dict:
-    """`games list <paths…> <flags>` over any number of paths: a few hundred per process, well under the kernel's
-    limit on arguments. `cli` runs armcade with the arguments given. One envelope with every item, in order."""
+async def list_paths(
+    cli, paths: list[str], flags: list[str], at_once: int = 500, command: tuple[str, ...] = ("games", "list")
+) -> dict:
+    """`<command> <paths…> <flags>` (`games list`, or `retroachievements list`) over any number of paths: a few
+    hundred per process, well under the kernel's limit on arguments. `cli` runs armcade with the arguments given.
+    One envelope with every item, in order."""
     items: list[dict] = []
     for i in range(0, len(paths), at_once):
-        result = await cli("games", "list", *paths[i : i + at_once], *flags)
+        result = await cli(*command, *paths[i : i + at_once], *flags)
         if not result.get("ok"):
             return result
         items += result["data"].get("items", [])

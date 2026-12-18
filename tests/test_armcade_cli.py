@@ -340,6 +340,17 @@ class ListPathsTest(unittest.TestCase):
         self.assertEqual(calls, [("games", "list", "a", "b", "--long"), ("games", "list", "c", "--long")])
         self.assertEqual(result, {"ok": True, "data": {"count": 3, "items": [{"path": p} for p in "abc"]}})
 
+    def test_the_command_is_a_parameter(self):
+        calls = []
+
+        async def cli(*args):
+            calls.append(args)
+            return {"ok": True, "data": {"count": 0}}
+
+        flags = ["--recursive=false"]
+        asyncio.run(armcade_cli.list_paths(cli, ["a", "b"], flags, command=("retroachievements", "list")))
+        self.assertEqual(calls, [("retroachievements", "list", "a", "b", "--recursive=false")])
+
     def test_an_error_stops_the_listing(self):
         failed = {"ok": False, "error": {"code": "cli_failed", "params": {}, "message": ""}}
         result, calls = self.run_with(["a", "b"], lambda _: failed, at_once=1)

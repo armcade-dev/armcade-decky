@@ -288,6 +288,17 @@ class Plugin:
     async def ra_status(self) -> dict:
         return await self._cli("retroachievements", "status")
 
+    async def ra_library(self, job: str, dirs: list[str]) -> dict:
+        """What RetroAchievements knows of every file in dirs, alone (not their subfolders): its game and, signed
+        in, the progress."""
+        return await armcade_cli.list_paths(
+            self._listing(job), dirs, ["--recursive=false"], command=("retroachievements", "list")
+        )
+
+    async def ra_show(self, path: str) -> dict:
+        """One game's achievements, story and progress."""
+        return await self._cli("retroachievements", "show", path)
+
     async def ra_login(self, user: str, password: str) -> dict:
         """The password goes through stdin only: never in arguments or the log."""
         return await self._cli("retroachievements", "login", "--username", user, stdin=f"{password}\n".encode())

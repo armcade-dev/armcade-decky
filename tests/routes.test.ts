@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { artworkRoute, emulatorRoute, extrasRoute, gameRoute, platformRoute, subPage } from "../src/routes.ts";
+import {
+  achievementsRoute,
+  artworkRoute,
+  emulatorRoute,
+  extrasRoute,
+  gameRoute,
+  platformRoute,
+  subPage,
+} from "../src/routes.ts";
 
 test("a section's own route is no page under it", () => {
   for (const path of [
@@ -18,6 +26,11 @@ test("a section's own route is no page under it", () => {
 test("the pages under a section are told from their path", () => {
   assert.deepEqual(subPage(gameRoute(42)), { section: "/armcade/games", sub: { kind: "game", appid: 42 } });
   assert.deepEqual(subPage(artworkRoute(42)), { section: "/armcade/games", sub: { kind: "artwork", appid: 42 } });
+  assert.equal(achievementsRoute(123), "/armcade/games/game/123/achievements");
+  assert.deepEqual(subPage(achievementsRoute(123)), {
+    section: "/armcade/games",
+    sub: { kind: "achievements", appid: 123 },
+  });
   assert.deepEqual(subPage(platformRoute("psp")), {
     section: "/armcade/platforms",
     sub: { kind: "platform", system: "psp" },
