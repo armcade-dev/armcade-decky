@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Collections per platform with Armcade on more than one device of a Steam account: each device made its own, and
+  Steam keeps one collection by a name, so each replaced the other's and they showed empty. A platform now reuses the
+  collection with its name (from another device, or your own) and holds each device's games in it; Armcade only adds
+  or removes its own games, and no longer deletes a collection: turning the setting off or removing Armcade leaves
+  its collections empty, to delete in Steam if you want.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added

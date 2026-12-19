@@ -157,7 +157,7 @@ game's own, "Back to the emulator's value".
 
 | Feature | Source |
 |---|---|
-| Library: a Steam collection per platform, unless turned off; one renamed in Steam keeps its name | plugin (`collectionStore`) |
+| Library: a Steam collection per platform, unless turned off; one renamed in Steam keeps its name; shared by the account's devices, each with its games | plugin (`collectionStore`) |
 | Artwork: style and preferred language | plugin |
 | Notifications: toast when a game fails | plugin, CLI `run --last` |
 | Device: arch, Vulkan, controllers, screen | CLI `device show` |
