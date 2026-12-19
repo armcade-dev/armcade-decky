@@ -26,6 +26,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A game's RetroAchievements no longer fail to load when it has many achievements (Mario Kart Wii's 202): the
+  backend now reads the CLI's longer answers.
 - Games: the page no longer stays loading for ever after a game is removed. Steam still lists a shortcut just removed,
   with no details, and reading its exe failed; a reading that fails now shows as an error and the next one tries again.
 

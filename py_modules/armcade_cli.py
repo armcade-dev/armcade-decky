@@ -211,7 +211,7 @@ async def run(
             binary, *args, "--json",
             stdin=asyncio.subprocess.DEVNULL if stdin is None else asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-            env=env,
+            env=env, limit=MAX_LINE,
         )
         assert proc.stdout and proc.stderr
         if started:
@@ -246,6 +246,11 @@ async def run(
         return result
     except (OSError, ValueError) as e:
         return error("cli_failed", {"exit": -1, "stderr": str(e)}, f"armcade could not run: {e}")
+
+
+# The longest line of output read: one envelope can hold a game's every achievement (Mario Kart Wii's 202 take some
+# 200 KB), past asyncio's 64 KB default.
+MAX_LINE = 64 << 20
 
 
 def cancel(proc: asyncio.subprocess.Process) -> bool:
