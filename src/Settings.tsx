@@ -39,7 +39,7 @@ function LibrarySection() {
   const change = async (value: boolean) => {
     setOn(value);
     await setPlatformCollections(value);
-    forgetLibrary(); // read again: the collections are made, or deleted, with it
+    forgetLibrary(); // read again: the collections are filled, or emptied, with it
   };
   return (
     <DialogControlsSection>
@@ -143,7 +143,7 @@ function RemoveArmcade() {
   const [result, setResult] = useState<string | undefined>();
   const remove = async () => {
     const removed = await removeArmcadeShortcuts(await cli.cliPath());
-    await syncCollections([]); // no games: their collections go too
+    await syncCollections([]); // no games: their collections are emptied of them (another device may hold its own)
     const uninstall = await cli.selfUninstall();
     setResult(uninstall.ok ? t("remove.done", { count: removed }) : errorText(uninstall.error));
   };

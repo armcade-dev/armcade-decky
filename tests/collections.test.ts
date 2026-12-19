@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { changes, platformApps } from "../src/collections.ts";
+import { changes, collectionSteps, heldCollections, platformApps } from "../src/collections.ts";
 import type { LibraryGame } from "../src/filter.ts";
 
 const game = (appid: number, system: string) =>
@@ -45,4 +45,60 @@ test("the changes that make a collection hold its games", () => {
   assert.deepEqual(changes([1, 2, 3], [2, 3, 4]), { add: [4], remove: [1] });
   assert.deepEqual(changes([1, 2], [2, 1]), { add: [], remove: [] });
   assert.deepEqual(changes([], [1]), { add: [1], remove: [] });
+});
+
+test("a platform with games and no collection gets one", () => {
+  assert.deepEqual(collectionSteps({}, { gc: [1, 2] }), [{ system: "gc", create: [1, 2] }]);
+});
+
+test("a platform's collection is changed to hold its games", () => {
+  assert.deepEqual(collectionSteps({ gc: [1, 2] }, { gc: [2, 3] }), [
+    { system: "gc", add: [3], remove: [1], forget: false },
+  ]);
+});
+
+test("a collection whose platform has no games here is emptied of them, not deleted", () => {
+  // On another device the same collection holds that device's games.
+  assert.deepEqual(collectionSteps({ gc: [1, 2], ps2: [3] }, { ps2: [3] }), [
+    { system: "gc", add: [], remove: [1, 2], forget: true },
+    { system: "ps2", add: [], remove: [], forget: false },
+  ]);
+});
+
+const steam = (collections: Record<string, number[]>, names: Record<string, string>) => ({
+  apps: (id: string) => collections[id],
+  named: (system: string) => names[system],
+});
+
+test("a platform's saved collection is its own while it is there", () => {
+  const s = steam({ "uc-a": [1], "uc-b": [2] }, { gc: "uc-b" });
+  assert.deepEqual(heldCollections({ gc: "uc-a" }, ["gc"], true, new Set([1, 2]), s), {
+    ids: { gc: "uc-a" },
+    held: { gc: [1] },
+  });
+});
+
+test("a platform without its collection takes the one by its name: making one would delete it", () => {
+  const s = steam({ "uc-b": [] }, { gc: "uc-b" });
+  assert.deepEqual(heldCollections({ gc: "uc-gone" }, ["gc"], true, new Set([1]), s), {
+    ids: { gc: "uc-b" },
+    held: { gc: [] },
+  });
+  assert.deepEqual(heldCollections({}, ["gc", "ps2"], true, new Set([1]), s), {
+    ids: { gc: "uc-b" },
+    held: { gc: [] },
+  });
+});
+
+test("only the library's apps are held: the rest of a collection is the user's and stays", () => {
+  const s = steam({ "uc-b": [1, 500, 600] }, { gc: "uc-b" });
+  assert.deepEqual(heldCollections({}, ["gc"], true, new Set([1, 2]), s).held, { gc: [1] });
+});
+
+test("with the setting off, no collection is looked for by its name", () => {
+  const s = steam({ "uc-a": [1], "uc-b": [2] }, { gc: "uc-b", ps2: "uc-a" });
+  assert.deepEqual(heldCollections({ gc: "uc-gone", ps2: "uc-a" }, ["gc", "ps2"], false, new Set([1, 2]), s), {
+    ids: { ps2: "uc-a" },
+    held: { ps2: [1] },
+  });
 });
