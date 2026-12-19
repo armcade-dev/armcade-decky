@@ -171,7 +171,7 @@ game's own, "Back to the emulator's value".
 |---|---|
 | Translated toast when a game that failed stops, with its action ("Open Switch") | plugin, CLI `run --last` |
 | "Armcade" entry on a library game page (optional: patches Steam's tree, degrades to nothing) | plugin |
-| RetroAchievements on Steam's page of an Armcade game, a strip between the header and the play bar: the story (count and a bar of its steps; without one, the achievements' bar), then unlocked of all, percent and points (signed out, the set's size); A opens the full list (signed out, the game's page); read again each time the game stops (patches Steam's tree, degrades to nothing; the play bar's own section cannot be patched past its first render) | plugin, CLI `retroachievements show` |
+| RetroAchievements on Steam's page of an Armcade game, a strip between the header and the play bar, a quiet caption line in Steam's label and value pairs: the story (STORY label, count and a thin bar of its steps; without one, the achievements' bar), then unlocked of all and points earned (percent when the list is not known; signed out, the set's size); A or a tap opens Steam's "Your Stuff" tab on the RetroAchievements section (finds the tab by the end of its id; without it, the full list, signed out the game's page); read again each time the game stops (patches Steam's tree, degrades to nothing; the play bar's own section cannot be patched past its first render) | plugin, CLI `retroachievements show` |
 | RetroAchievements first in Steam's "Your Stuff" tab of an Armcade game, where a Steam game has its achievements: the game page's card, story and badges (wraps Steam's media section, found by its strings; degrades to nothing) | plugin, CLI `retroachievements show` |
 
 ## Flows

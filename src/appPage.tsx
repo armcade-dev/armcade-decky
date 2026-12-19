@@ -15,58 +15,107 @@ import {
   ProgressBar,
 } from "@decky/ui";
 import { routerHook } from "@decky/api";
-import { Component, useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import { Component, useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { FaTrophy } from "react-icons/fa";
 import * as cli from "./cli";
 import { t, tn } from "./i18n";
-import { BLUE, bright, dim, pointsText, RaSection, StoryBar, useRaShow } from "./RaGame";
-import { progressPercent, raSection, shownPercent } from "./raView";
+import { BLUE, bright, caps, dim, RaSection, StoryBar, useRaShow } from "./RaGame";
+import { earnedPoints, progressPercent, raSection, shownPercent } from "./raView";
 import { achievementsRoute, gameRoute } from "./routes";
 import { armcadeGame } from "./steam";
 
 const APP_PAGE = "/library/app/:appid";
 const KEY = "armcade-retroachievements";
+// Steam's "Your Stuff" tab, by the end of its id, which the language does not change.
+const YOUR_STUFF_TAB = '[role="tab"][id$="YourStuff"]';
+const sectionId = (appid: number) => `armcade-ra-${appid}`;
+// The app whose "Your Stuff" section is to be shown once the tab, just selected, draws it.
+let revealOnMount: number | undefined;
 
-// 🏆, the story (STORY 1 of 2 and its steps' bar) first when there is one, else the achievements' bar, then
-// "20 / 89 · 22% · 90 / 713 pts"; signed out, the set's size. A opens the full list, or the game's page in Armcade when
-// the list is not known. Nothing for a file without achievements to show:
+// Scrolls to a section and gives it the focus.
+function reveal(section: HTMLElement) {
+  section.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+  section.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+// A quiet line under the header, in Steam's label and value pairs: 🏆, the story (STORY 1 of 2 and a thin bar of its
+// steps) when there is one, else the achievements' bar, then "20 / 89 · 90 pts" (the percent when the list, and so
+// the points earned, is not known); signed out, the set's size. Full figures are one press away: A or a tap opens
+// Steam's "Your Stuff" tab on the RetroAchievements section; should Steam's tabs change, the list, or the game's page
+// in Armcade when the list is not known. Nothing for a file without achievements to show:
 // Armcade's page of the game says why.
 function RaStrip({ appid, path }: { appid: number; path: string }) {
   const show = useRaShow(path, appid);
+  const [focused, setFocused] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
   const section = show && !("code" in show) ? raSection(show) : undefined;
   if (section?.kind !== "game") return null;
   const { game, progress, story } = section;
   const achievements = show && !("code" in show) && show.achievements?.length ? show.achievements : undefined;
+  const lit = focused ? bright : { color: "#dcdedf" };
+  const bar: CSSProperties = { flex: "0 1 30vw", display: "flex", minWidth: "80px" };
   const numbers = progress && (
-    <span style={{ ...dim, whiteSpace: "nowrap" }}>
-      <span style={{ ...bright, fontWeight: "bold" }}>{progress.unlocked}</span> / {game.achievements} ·{" "}
-      {t("ra.percent", { percent: shownPercent(game, progress) })} · {pointsText(game, achievements)}
+    <span style={{ ...dim, marginLeft: "auto", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+      <span style={{ ...lit, fontWeight: 500 }}>{progress.unlocked}</span> / {game.achievements} ·{" "}
+      {achievements
+        ? tn("ra.points", earnedPoints(achievements))
+        : t("ra.percent", { percent: shownPercent(game, progress) })}
     </span>
   );
+  const open = () => {
+    const doc = row.current?.ownerDocument;
+    const tab = doc?.querySelector<HTMLElement>(YOUR_STUFF_TAB);
+    if (!doc || !tab) return Navigation.Navigate(achievements ? achievementsRoute(appid) : gameRoute(appid));
+    const section = doc.getElementById(sectionId(appid));
+    if (section) return reveal(section); // the tab is already open
+    revealOnMount = appid;
+    tab.click();
+  };
   return (
     <Focusable
-      onActivate={() => Navigation.Navigate(achievements ? achievementsRoute(appid) : gameRoute(appid))}
-      style={{ display: "flex", alignItems: "center", gap: "16px", padding: "12px 2.8vw", fontSize: "16px" }}
+      ref={row}
+      onActivate={open}
+      onClick={open} // a tap: onActivate is the gamepad's A only
+      onGamepadFocus={() => setFocused(true)}
+      onGamepadBlur={() => setFocused(false)}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        padding: "10px 2.8vw 2px",
+        fontSize: "13px",
+        lineHeight: "20px",
+        background: focused ? "rgba(255, 255, 255, 0.08)" : "transparent",
+        position: "relative", // above the canvas Steam draws its header with, which would take the taps
+        zIndex: 1,
+      }}
     >
-      <FaTrophy style={{ color: BLUE, flexShrink: 0 }} />
+      <FaTrophy size={12} style={{ color: focused ? BLUE : dim.color, flexShrink: 0 }} />
       {progress && story ? (
         <>
-          <span style={{ ...bright, whiteSpace: "nowrap" }}>
-            {t("ra.story")} {t("ra.story_count", { unlocked: story.unlocked, total: story.total })}
+          <span style={{ ...dim, ...caps, fontSize: "12px", letterSpacing: "0.08em", whiteSpace: "nowrap" }}>
+            {t("ra.story")}
           </span>
-          <StoryBar story={story} achievements={achievements} />
+          <span style={{ ...lit, fontSize: "15px", fontWeight: 500, whiteSpace: "nowrap" }}>
+            {t("ra.story_count", { unlocked: story.unlocked, total: story.total })}
+          </span>
+          <div style={bar}>
+            <StoryBar story={story} achievements={achievements} thin />
+          </div>
           {numbers}
         </>
       ) : progress ? (
         <>
-          <div style={{ flex: 1, minWidth: "80px" }}>
-            <ProgressBar nProgress={progressPercent(game, progress)} />
+          <div style={bar}>
+            <div style={{ flex: 1 }}>
+              <ProgressBar nProgress={progressPercent(game, progress)} />
+            </div>
           </div>
           {numbers}
         </>
       ) : (
-        <span style={bright}>{tn("ra.set", game.achievements, { points: game.points })}</span>
+        <span style={{ ...dim }}>{tn("ra.set", game.achievements, { points: game.points })}</span>
       )}
     </Focusable>
   );
@@ -95,9 +144,20 @@ function RaOverview({ appid }: { appid: number }) {
 }
 
 // The section in Steam's "Your Stuff" tab, where a Steam game has its achievements.
+// Shown by the strip when it asked for it.
 function RaStuff({ appid }: { appid: number }) {
   const path = useArmcadePath(appid);
-  return path ? <RaSection appid={appid} path={path} onSteam /> : null;
+  const section = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (revealOnMount !== appid || !section.current) return;
+    revealOnMount = undefined;
+    reveal(section.current);
+  }, [appid, path]);
+  return path ? (
+    <div id={sectionId(appid)} ref={section}>
+      <RaSection appid={appid} path={path} onSteam />
+    </div>
+  ) : null;
 }
 
 // Whatever fails in what Armcade adds takes it away, not Steam's page.
