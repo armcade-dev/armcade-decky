@@ -95,8 +95,10 @@ The pages as [`ux.md`](ux.md) describes them: Platforms, Emulators, Games, Retro
 - [x] Games list: each game's progress, unlocked of all (`retroachievements list`).
 - [x] Game page: a summary card, the story and badges (`retroachievements show`).
 - [x] The full list of a game's achievements, by tabs.
-- [x] Steam's own page of the shortcut: a strip above the play bar. A stat in the play bar itself was dropped: Steam
-  draws it in a class whose render cannot be patched past its first call.
+- [x] Steam's own page of the shortcut: a strip above the play bar, opening "Your Stuff" on the RetroAchievements
+  section; that tab starts with them, as a Steam game's starts with its achievements. A stat in the play bar itself
+  was dropped: Steam draws it in a class whose render cannot be patched past its first call.
+- [ ] After an import, `ra hash` over the new games, so their hashes are cached before the Games list asks for them.
 
 ## Later
 
