@@ -109,6 +109,16 @@ class RunTest(unittest.TestCase):
             result = asyncio.run(armcade_cli.run(script, ["version"], {"PATH": "/usr/bin:/bin"}))
         self.assertEqual(result, {"ok": True, "data": {"args": "version --json"}})
 
+    def test_reads_an_envelope_longer_than_asyncios_default_line(self):
+        with tempfile.TemporaryDirectory() as d:
+            script = os.path.join(d, "armcade")
+            with open(script, "w") as f:
+                f.write('#!/bin/sh\nprintf \'{"ok":true,"data":{"text":"%s"}}\\n\' "$(head -c 1000000 /dev/zero | tr \'\\0\' x)"\n')
+            os.chmod(script, 0o755)
+            result = asyncio.run(armcade_cli.run(script, ["version"], {"PATH": "/usr/bin:/bin"}))
+        self.assertTrue(result.get("ok"), result)
+        self.assertEqual(len(result["data"]["text"]), 1000000)
+
     def test_relays_progress_lines_before_the_envelope(self):
         with tempfile.TemporaryDirectory() as d:
             script = os.path.join(d, "armcade")
