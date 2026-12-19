@@ -171,6 +171,7 @@ game's own, "Back to the emulator's value".
 |---|---|
 | Translated toast when a game that failed stops, with its action ("Open Switch") | plugin, CLI `run --last` |
 | "Armcade" entry on a library game page (optional: patches Steam's tree, degrades to nothing) | plugin |
+| RetroAchievements on Steam's page of an Armcade game, a strip between the header and the play bar: unlocked of all, the bar, points and the story (signed out, the set's size); A opens the full list (signed out, the game's page); read again each time the game stops (patches Steam's tree, degrades to nothing; the play bar's own section cannot be patched past its first render) | plugin, CLI `retroachievements show` |
 
 ## Flows
 

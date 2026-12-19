@@ -1,5 +1,6 @@
 import { staticClasses } from "@decky/ui";
 import { definePlugin, routerHook } from "@decky/api";
+import { patchAppPage } from "./appPage";
 import { patchGameMenu } from "./contextMenu";
 import { ArmcadeIcon } from "./icons";
 import { ROUTE } from "./navigation";
@@ -9,6 +10,7 @@ import { StatusPanel } from "./StatusPanel";
 export default definePlugin(() => {
   routerHook.addRoute(ROUTE, ArmcadePage);
   const unpatchGameMenu = patchGameMenu();
+  const unpatchAppPage = patchAppPage();
   return {
     name: "Armcade",
     titleView: (
@@ -20,6 +22,7 @@ export default definePlugin(() => {
     content: <StatusPanel />,
     icon: <ArmcadeIcon />,
     onDismount() {
+      unpatchAppPage();
       unpatchGameMenu();
       routerHook.removeRoute(ROUTE);
     },

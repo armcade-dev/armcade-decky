@@ -95,7 +95,8 @@ The pages as [`ux.md`](ux.md) describes them: Platforms, Emulators, Games, Retro
 - [x] Games list: each game's progress, unlocked of all (`retroachievements list`).
 - [x] Game page: a summary card, the story and badges (`retroachievements show`).
 - [x] The full list of a game's achievements, by tabs.
-- [ ] Step 2: Steam's own library page of the shortcut, an overview section and a stat in the play bar.
+- [x] Steam's own page of the shortcut: a strip above the play bar. A stat in the play bar itself was dropped: Steam
+  draws it in a class whose render cannot be patched past its first call.
 
 ## Later
 
