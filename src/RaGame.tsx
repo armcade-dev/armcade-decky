@@ -71,7 +71,7 @@ export const BLUE = "#1a9fff";
 const GOLD = "#d4a017";
 export const bright: CSSProperties = { color: "#fff" };
 export const dim: CSSProperties = { color: "#8b929a" };
-const caps: CSSProperties = { fontSize: "0.75em", letterSpacing: "0.12em", textTransform: "uppercase" };
+export const caps: CSSProperties = { fontSize: "0.75em", letterSpacing: "0.12em", textTransform: "uppercase" };
 const oneLine: CSSProperties = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
 const block: CSSProperties = { fontSize: "16px", lineHeight: 1.4 };
 
@@ -229,12 +229,21 @@ function StoryHead({ section, story }: { section: GameSection; story: RaStory })
   );
 }
 
-// The story's steps as a bar as wide as its row, the win step gold once earned.
-export function StoryBar({ story, achievements }: { story: RaStory; achievements?: RaAchievement[] }) {
+// The story's steps as a bar as wide as its row, the win step gold once earned; thin for a line of text.
+export function StoryBar(props: { story: RaStory; achievements?: RaAchievement[]; thin?: boolean }) {
+  const { story, achievements, thin } = props;
   return (
-    <div style={{ display: "flex", gap: "3px", flex: 1 }}>
+    <div style={{ display: "flex", gap: thin ? "2px" : "3px", flex: 1 }}>
       {storySegments(story, achievements).map((segment, i) => (
-        <div key={i} style={{ flex: 1, height: "8px", borderRadius: "2px", background: SEGMENT[segment] }} />
+        <div
+          key={i}
+          style={{
+            flex: 1,
+            height: thin ? "4px" : "8px",
+            borderRadius: thin ? "1px" : "2px",
+            background: SEGMENT[segment],
+          }}
+        />
       ))}
     </div>
   );

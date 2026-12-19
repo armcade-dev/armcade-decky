@@ -16,57 +16,80 @@ import {
 } from "@decky/ui";
 import { routerHook } from "@decky/api";
 import { Component, useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { FaTrophy } from "react-icons/fa";
 import * as cli from "./cli";
 import { t, tn } from "./i18n";
-import { BLUE, bright, dim, pointsText, RaSection, StoryBar, useRaShow } from "./RaGame";
-import { progressPercent, raSection, shownPercent } from "./raView";
+import { BLUE, bright, caps, dim, RaSection, StoryBar, useRaShow } from "./RaGame";
+import { earnedPoints, progressPercent, raSection, shownPercent } from "./raView";
 import { achievementsRoute, gameRoute } from "./routes";
 import { armcadeGame } from "./steam";
 
 const APP_PAGE = "/library/app/:appid";
 const KEY = "armcade-retroachievements";
 
-// 🏆, the story (STORY 1 of 2 and its steps' bar) first when there is one, else the achievements' bar, then
-// "20 / 89 · 22% · 90 / 713 pts"; signed out, the set's size. A opens the full list, or the game's page in Armcade when
-// the list is not known. Nothing for a file without achievements to show:
-// Armcade's page of the game says why.
+// A quiet line under the header, in Steam's label and value pairs: 🏆, the story (STORY 1 of 2 and a thin bar of its
+// steps) when there is one, else the achievements' bar, then "20 / 89 · 90 pts" (the percent when the list, and so
+// the points earned, is not known); signed out, the set's size. Full figures are one press away: A opens the list, or
+// the game's page in Armcade when the list is not known. Nothing for a file without achievements to show: Armcade's
+// page of the game says why.
 function RaStrip({ appid, path }: { appid: number; path: string }) {
   const show = useRaShow(path, appid);
+  const [focused, setFocused] = useState(false);
   const section = show && !("code" in show) ? raSection(show) : undefined;
   if (section?.kind !== "game") return null;
   const { game, progress, story } = section;
   const achievements = show && !("code" in show) && show.achievements?.length ? show.achievements : undefined;
+  const lit = focused ? bright : { color: "#dcdedf" };
+  const bar: CSSProperties = { flex: "0 1 30vw", display: "flex", minWidth: "80px" };
   const numbers = progress && (
-    <span style={{ ...dim, whiteSpace: "nowrap" }}>
-      <span style={{ ...bright, fontWeight: "bold" }}>{progress.unlocked}</span> / {game.achievements} ·{" "}
-      {t("ra.percent", { percent: shownPercent(game, progress) })} · {pointsText(game, achievements)}
+    <span style={{ ...dim, marginLeft: "auto", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+      <span style={{ ...lit, fontWeight: 500 }}>{progress.unlocked}</span> / {game.achievements} ·{" "}
+      {achievements
+        ? tn("ra.points", earnedPoints(achievements))
+        : t("ra.percent", { percent: shownPercent(game, progress) })}
     </span>
   );
   return (
     <Focusable
       onActivate={() => Navigation.Navigate(achievements ? achievementsRoute(appid) : gameRoute(appid))}
-      style={{ display: "flex", alignItems: "center", gap: "16px", padding: "12px 2.8vw", fontSize: "16px" }}
+      onGamepadFocus={() => setFocused(true)}
+      onGamepadBlur={() => setFocused(false)}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        padding: "10px 2.8vw 2px",
+        fontSize: "13px",
+        lineHeight: "20px",
+        background: focused ? "rgba(255, 255, 255, 0.08)" : "transparent",
+      }}
     >
-      <FaTrophy style={{ color: BLUE, flexShrink: 0 }} />
+      <FaTrophy size={12} style={{ color: focused ? BLUE : dim.color, flexShrink: 0 }} />
       {progress && story ? (
         <>
-          <span style={{ ...bright, whiteSpace: "nowrap" }}>
-            {t("ra.story")} {t("ra.story_count", { unlocked: story.unlocked, total: story.total })}
+          <span style={{ ...dim, ...caps, fontSize: "12px", letterSpacing: "0.08em", whiteSpace: "nowrap" }}>
+            {t("ra.story")}
           </span>
-          <StoryBar story={story} achievements={achievements} />
+          <span style={{ ...lit, fontSize: "15px", fontWeight: 500, whiteSpace: "nowrap" }}>
+            {t("ra.story_count", { unlocked: story.unlocked, total: story.total })}
+          </span>
+          <div style={bar}>
+            <StoryBar story={story} achievements={achievements} thin />
+          </div>
           {numbers}
         </>
       ) : progress ? (
         <>
-          <div style={{ flex: 1, minWidth: "80px" }}>
-            <ProgressBar nProgress={progressPercent(game, progress)} />
+          <div style={bar}>
+            <div style={{ flex: 1 }}>
+              <ProgressBar nProgress={progressPercent(game, progress)} />
+            </div>
           </div>
           {numbers}
         </>
       ) : (
-        <span style={bright}>{tn("ra.set", game.achievements, { points: game.points })}</span>
+        <span style={{ ...dim }}>{tn("ra.set", game.achievements, { points: game.points })}</span>
       )}
     </Focusable>
   );
