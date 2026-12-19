@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-19
+
 ### Added
 
 - Games: a trophy at the end of each row with the game's RetroAchievements, unlocked of all (`20/89`), or all of
@@ -23,6 +25,11 @@ All notable changes to this project are documented here. The format follows
   achievements: the game page's card, story and badges.
 - RetroAchievements cards: with a story, one card with the story on the left (its steps, count and next milestone)
   and the achievements as numbers on the right.
+
+### Changed
+
+- Bundles armcade 0.6.0: 3DS games run with Azahar RF by default, the Adreno-tuned build, keeping Azahar's settings
+  and saves.
 
 ### Fixed
 
