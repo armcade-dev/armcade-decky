@@ -20,16 +20,17 @@ import type { ReactNode } from "react";
 import { FaTrophy } from "react-icons/fa";
 import * as cli from "./cli";
 import { t, tn } from "./i18n";
-import { BLUE, bright, dim, useRaShow } from "./RaGame";
-import { earnedPoints, progressPercent, raSection, shownPercent } from "./raView";
+import { BLUE, bright, dim, pointsText, RaSection, StoryBar, useRaShow } from "./RaGame";
+import { progressPercent, raSection, shownPercent } from "./raView";
 import { achievementsRoute, gameRoute } from "./routes";
 import { armcadeGame } from "./steam";
 
 const APP_PAGE = "/library/app/:appid";
 const KEY = "armcade-retroachievements";
 
-// 🏆 20 / 89, the bar, "22% · 90 / 713 pts" and the story's steps; signed out, the set's size. A opens the full
-// list, or the game's page in Armcade when the list is not known. Nothing for a file without achievements to show:
+// 🏆, the story (STORY 1 of 2 and its steps' bar) first when there is one, else the achievements' bar, then
+// "20 / 89 · 22% · 90 / 713 pts"; signed out, the set's size. A opens the full list, or the game's page in Armcade when
+// the list is not known. Nothing for a file without achievements to show:
 // Armcade's page of the game says why.
 function RaStrip({ appid, path }: { appid: number; path: string }) {
   const show = useRaShow(path, appid);
@@ -37,31 +38,32 @@ function RaStrip({ appid, path }: { appid: number; path: string }) {
   if (section?.kind !== "game") return null;
   const { game, progress, story } = section;
   const achievements = show && !("code" in show) && show.achievements?.length ? show.achievements : undefined;
-  const points = achievements
-    ? t("ra.earned_points", { earned: earnedPoints(achievements), points: game.points })
-    : tn("ra.points", game.points);
+  const numbers = progress && (
+    <span style={{ ...dim, whiteSpace: "nowrap" }}>
+      <span style={{ ...bright, fontWeight: "bold" }}>{progress.unlocked}</span> / {game.achievements} ·{" "}
+      {t("ra.percent", { percent: shownPercent(game, progress) })} · {pointsText(game, achievements)}
+    </span>
+  );
   return (
     <Focusable
       onActivate={() => Navigation.Navigate(achievements ? achievementsRoute(appid) : gameRoute(appid))}
       style={{ display: "flex", alignItems: "center", gap: "16px", padding: "12px 2.8vw", fontSize: "16px" }}
     >
       <FaTrophy style={{ color: BLUE, flexShrink: 0 }} />
-      {progress ? (
+      {progress && story ? (
         <>
-          <span style={{ ...bright, fontWeight: "bold", whiteSpace: "nowrap" }}>
-            {progress.unlocked} <span style={dim}>/ {game.achievements}</span>
+          <span style={{ ...bright, whiteSpace: "nowrap" }}>
+            {t("ra.story")} {t("ra.story_count", { unlocked: story.unlocked, total: story.total })}
           </span>
+          <StoryBar story={story} achievements={achievements} />
+          {numbers}
+        </>
+      ) : progress ? (
+        <>
           <div style={{ flex: 1, minWidth: "80px" }}>
             <ProgressBar nProgress={progressPercent(game, progress)} />
           </div>
-          <span style={{ ...dim, whiteSpace: "nowrap" }}>
-            {t("ra.percent", { percent: shownPercent(game, progress) })} · {points}
-          </span>
-          {story && (
-            <span style={{ ...dim, whiteSpace: "nowrap" }}>
-              {t("ra.story")} {t("ra.story_count", { unlocked: story.unlocked, total: story.total })}
-            </span>
-          )}
+          {numbers}
         </>
       ) : (
         <span style={bright}>{tn("ra.set", game.achievements, { points: game.points })}</span>
@@ -70,8 +72,8 @@ function RaStrip({ appid, path }: { appid: number; path: string }) {
   );
 }
 
-// The strip, once the app is known to be one of Armcade's games; nothing for any other app.
-function RaOverview({ appid }: { appid: number }) {
+// The game file of an app, once it is known to be one of Armcade's games; undefined for any other app.
+function useArmcadePath(appid: number): string | undefined {
   const [path, setPath] = useState<string>();
   useEffect(() => {
     let live = true;
@@ -84,10 +86,21 @@ function RaOverview({ appid }: { appid: number }) {
       live = false;
     };
   }, [appid]);
+  return path;
+}
+
+function RaOverview({ appid }: { appid: number }) {
+  const path = useArmcadePath(appid);
   return path ? <RaStrip appid={appid} path={path} /> : null;
 }
 
-// Whatever fails in the strip takes the strip away, not Steam's page.
+// The section in Steam's "Your Stuff" tab, where a Steam game has its achievements.
+function RaStuff({ appid }: { appid: number }) {
+  const path = useArmcadePath(appid);
+  return path ? <RaSection appid={appid} path={path} onSteam /> : null;
+}
+
+// Whatever fails in what Armcade adds takes it away, not Steam's page.
 class Contained extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -136,6 +149,39 @@ function withStrip(_: unknown, page: any) {
   return page;
 }
 
+// Steam's "Your Stuff" tab is drawn by a component no patch reaches (inside the class above), from sections it
+// reads off their modules at each render. Its media section (screenshots), there for every app, is a memo whose
+// inner component can be swapped: it is found by its module's source, which names its strings, and given the
+// RetroAchievements section first. Returns what puts Steam's back.
+const MEDIA_SECTION = "#AppDetails_SectionTitle_Screenshots";
+function patchYourStuff(): () => void {
+  try {
+    let require: any;
+    window.webpackChunksteamui.push([[Symbol("armcade")], {}, (r: any) => (require = r)]);
+    const id = Object.keys(require.m).find((key) => String(require.m[key]).includes(MEDIA_SECTION));
+    const module = id === undefined ? undefined : require(id);
+    const media: any = module && Object.values(module).find((e: any) => e?.$$typeof && typeof e.type === "function");
+    if (!media) throw new Error("Steam's media section not found");
+    const Media = media.type;
+    media.type = (props: any) => (
+      <>
+        {typeof props?.overview?.appid === "number" && (
+          <Contained>
+            <RaStuff key={props.overview.appid} appid={props.overview.appid} />
+          </Contained>
+        )}
+        <Media {...props} />
+      </>
+    );
+    return () => {
+      media.type = Media;
+    };
+  } catch (e) {
+    console.warn("Armcade: no RetroAchievements in Steam's Your Stuff", e);
+    return () => {};
+  }
+}
+
 // Patches the page; returns what undoes it.
 export function patchAppPage(): () => void {
   // One patcher for the plugin's life: its cache keeps the page's patched type, and so the page, from run to run.
@@ -150,5 +196,9 @@ export function patchAppPage(): () => void {
     }
     return route;
   });
-  return () => routerHook.removePatch(APP_PAGE, patch);
+  const unpatchYourStuff = patchYourStuff();
+  return () => {
+    unpatchYourStuff();
+    routerHook.removePatch(APP_PAGE, patch);
+  };
 }

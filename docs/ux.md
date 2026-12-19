@@ -125,7 +125,7 @@ has a settings and a system files section for each, named after the build.
 | Play | plugin (`SteamClient.Apps.RunGame`) |
 | Remove from library: removes the Steam shortcut | plugin |
 | Change artwork: a page of its own (see [Artwork](#artwork)) | plugin |
-| RetroAchievements: a summary card (unlocked of all, percent, points earned of all, a bar, hardcore and missable left; signed out, the set's achievements and points and a way to sign in), the story (a bar of its steps, the win condition gold once earned, its count and in hardcore when it differs, the next milestone or "Beaten"), up to six unlocked badges; a refused sign-in, offline or no set for the dump said in one line | CLI `retroachievements show` |
+| RetroAchievements: a summary card (unlocked of all, percent, points earned of all, a bar, hardcore and missable left; signed out, the set's achievements and points and a way to sign in), the story (a bar of its steps, the win condition gold once earned, its count and in hardcore when it differs, the next milestone or "Beaten"; with progress, one card: the story on the left and the achievements as numbers on the right, the story's bar replacing the achievements' one), up to six unlocked badges; a refused sign-in, offline or no set for the dump said in one line | CLI `retroachievements show` |
 | Signed in, view all achievements (A on the card or the badges; signed out the CLI gives no list to open): a page of its own titled with the game, the same card and story, then tabs (L1/R1: all, pending, earned, story, missable, each only with achievements in it) of rows in RetroAchievements' order: badge, title with hardcore and type marks, description, points and rarity | CLI `retroachievements show` |
 | Game settings: each shows whether it is the game's own or the emulator's | CLI `config specs --game` |
 | "Back to the emulator's value" per setting | CLI `config unset --game` |
@@ -171,7 +171,8 @@ game's own, "Back to the emulator's value".
 |---|---|
 | Translated toast when a game that failed stops, with its action ("Open Switch") | plugin, CLI `run --last` |
 | "Armcade" entry on a library game page (optional: patches Steam's tree, degrades to nothing) | plugin |
-| RetroAchievements on Steam's page of an Armcade game, a strip between the header and the play bar: unlocked of all, the bar, points and the story (signed out, the set's size); A opens the full list (signed out, the game's page); read again each time the game stops (patches Steam's tree, degrades to nothing; the play bar's own section cannot be patched past its first render) | plugin, CLI `retroachievements show` |
+| RetroAchievements on Steam's page of an Armcade game, a strip between the header and the play bar: the story (count and a bar of its steps; without one, the achievements' bar), then unlocked of all, percent and points (signed out, the set's size); A opens the full list (signed out, the game's page); read again each time the game stops (patches Steam's tree, degrades to nothing; the play bar's own section cannot be patched past its first render) | plugin, CLI `retroachievements show` |
+| RetroAchievements first in Steam's "Your Stuff" tab of an Armcade game, where a Steam game has its achievements: the game page's card, story and badges (wraps Steam's media section, found by its strings; degrades to nothing) | plugin, CLI `retroachievements show` |
 
 ## Flows
 
