@@ -30,9 +30,9 @@ const KEY = "armcade-retroachievements";
 
 // A quiet line under the header, in Steam's label and value pairs: 🏆, the story (STORY 1 of 2 and a thin bar of its
 // steps) when there is one, else the achievements' bar, then "20 / 89 · 90 pts" (the percent when the list, and so
-// the points earned, is not known); signed out, the set's size. Full figures are one press away: A opens the list, or
-// the game's page in Armcade when the list is not known. Nothing for a file without achievements to show: Armcade's
-// page of the game says why.
+// the points earned, is not known); signed out, the set's size. Full figures are one press away: A or a tap opens the
+// list, or the game's page in Armcade when the list is not known. Nothing for a file without achievements to show:
+// Armcade's page of the game says why.
 function RaStrip({ appid, path }: { appid: number; path: string }) {
   const show = useRaShow(path, appid);
   const [focused, setFocused] = useState(false);
@@ -50,9 +50,11 @@ function RaStrip({ appid, path }: { appid: number; path: string }) {
         : t("ra.percent", { percent: shownPercent(game, progress) })}
     </span>
   );
+  const open = () => Navigation.Navigate(achievements ? achievementsRoute(appid) : gameRoute(appid));
   return (
     <Focusable
-      onActivate={() => Navigation.Navigate(achievements ? achievementsRoute(appid) : gameRoute(appid))}
+      onActivate={open}
+      onClick={open} // a tap: onActivate is the gamepad's A only
       onGamepadFocus={() => setFocused(true)}
       onGamepadBlur={() => setFocused(false)}
       style={{
@@ -63,6 +65,8 @@ function RaStrip({ appid, path }: { appid: number; path: string }) {
         fontSize: "13px",
         lineHeight: "20px",
         background: focused ? "rgba(255, 255, 255, 0.08)" : "transparent",
+        position: "relative", // above the canvas Steam draws its header with, which would take the taps
+        zIndex: 1,
       }}
     >
       <FaTrophy size={12} style={{ color: focused ? BLUE : dim.color, flexShrink: 0 }} />
