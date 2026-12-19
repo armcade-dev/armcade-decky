@@ -2,7 +2,7 @@ import { DialogControlsSection, DialogControlsSectionHeader, Field, Navigation, 
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import * as cli from "./cli";
-import type { CliError, RaAchievement, RaShow, RaStory } from "./cli";
+import type { CliError, RaAchievement, RaGame, RaProgress, RaShow, RaStory } from "./cli";
 import { Loading, tappable } from "./common";
 import { errorText, t, tn } from "./i18n";
 import { forgetRaIfChanged } from "./library";
@@ -87,16 +87,33 @@ function RaNotices({ section }: { section: GameSection }) {
 }
 
 // The head of a game's achievements, on its page and on the full list: the summary card, what may be out of date,
-// and the story. onOpen: A on the card opens the full list.
+// and the story. With both progress and a story, one card: the story first, as what tells how far the game is, and
+// the achievements as numbers beside it. onOpen: A on the card opens the full list.
 export function RaHeader(props: { section: GameSection; achievements?: RaAchievement[]; onOpen?: () => void }) {
   const { section } = props;
+  const open = props.onOpen ? { ...tappable, onActivate: props.onOpen } : {};
+  if (section.progress && section.story) {
+    return (
+      <>
+        <Field
+          focusable
+          {...open}
+          description={
+            <Combined
+              section={section}
+              progress={section.progress}
+              story={section.story}
+              achievements={props.achievements}
+            />
+          }
+        />
+        <RaNotices section={section} />
+      </>
+    );
+  }
   return (
     <>
-      <Field
-        focusable
-        {...(props.onOpen ? { ...tappable, onActivate: props.onOpen } : {})}
-        description={<Summary section={section} achievements={props.achievements} />}
-      />
+      <Field focusable {...open} description={<Summary section={section} achievements={props.achievements} />} />
       <RaNotices section={section} />
       {section.story && (
         <Field
@@ -108,6 +125,50 @@ export function RaHeader(props: { section: GameSection; achievements?: RaAchieve
   );
 }
 
+// "90 / 713 pts", or the set's points when its achievements are not known.
+export const pointsText = (game: RaGame, achievements?: RaAchievement[]) =>
+  achievements
+    ? t("ra.earned_points", { earned: earnedPoints(achievements), points: game.points })
+    : tn("ra.points", game.points);
+
+// "20 in hardcore · 4 missable left", empty when neither applies.
+const progressNotes = (progress: RaProgress) =>
+  [
+    ...(progress.unlocked_hardcore > 0 ? [t("ra.in_hardcore", { count: progress.unlocked_hardcore })] : []),
+    ...(progress.missable_locked ? [tn("ra.missable", progress.missable_locked)] : []),
+  ].join(" · ");
+
+// STORY 1 of 2 and the next milestone (or Beaten) on the left, 20 / 89 and "22% · 90 / 713 pts" on the right, the
+// story's bar under them, then the hardcore and missable notes.
+function Combined(props: {
+  section: GameSection;
+  progress: RaProgress;
+  story: RaStory;
+  achievements?: RaAchievement[];
+}) {
+  const { section, progress, story } = props;
+  const { game } = section;
+  const notes = progressNotes(progress);
+  return (
+    <div style={block}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: "16px", marginBottom: "8px" }}>
+        <div style={{ minWidth: 0 }}>
+          <StoryHead section={section} story={story} />
+        </div>
+        <div style={{ marginLeft: "auto", flexShrink: 0, textAlign: "right" }}>
+          <span style={{ ...bright, fontSize: "1.6em", fontWeight: "bold", lineHeight: 1 }}>{progress.unlocked}</span>
+          <span style={{ ...dim, fontSize: "1.1em" }}> / {game.achievements}</span>
+          <div style={dim}>
+            {t("ra.percent", { percent: shownPercent(game, progress) })} · {pointsText(game, props.achievements)}
+          </div>
+        </div>
+      </div>
+      <StoryBar story={story} achievements={props.achievements} />
+      {notes && <div style={{ ...dim, marginTop: "8px" }}>{notes}</div>}
+    </div>
+  );
+}
+
 // "20 / 89", "22 % · 90 / 713 pts", the bar, "20 in hardcore · 4 missable left". Signed out: the set's size.
 function Summary({ section, achievements }: { section: GameSection; achievements?: RaAchievement[] }) {
   const { game, progress } = section;
@@ -115,13 +176,8 @@ function Summary({ section, achievements }: { section: GameSection; achievements
     return <div style={{ ...block, ...bright }}>{tn("ra.set", game.achievements, { points: game.points })}</div>;
   }
   const percent = progressPercent(game, progress);
-  const points = achievements
-    ? t("ra.earned_points", { earned: earnedPoints(achievements), points: game.points })
-    : tn("ra.points", game.points);
-  const notes = [
-    ...(progress.unlocked_hardcore > 0 ? [t("ra.in_hardcore", { count: progress.unlocked_hardcore })] : []),
-    ...(progress.missable_locked ? [tn("ra.missable", progress.missable_locked)] : []),
-  ];
+  const points = pointsText(game, achievements);
+  const notes = progressNotes(progress);
   return (
     <div style={block}>
       <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "8px" }}>
@@ -132,7 +188,7 @@ function Summary({ section, achievements }: { section: GameSection; achievements
         </span>
       </div>
       <ProgressBar nProgress={percent} />
-      {notes.length > 0 && <div style={{ ...dim, marginTop: "8px" }}>{notes.join(" · ")}</div>}
+      {notes && <div style={{ ...dim, marginTop: "8px" }}>{notes}</div>}
     </div>
   );
 }
@@ -144,43 +200,54 @@ const SEGMENT: Record<StorySegment, string> = {
   win_earned: GOLD,
 };
 
-// STORY 1 of 2 and the next milestone, or Beaten, over a bar of its steps as wide as the row.
-function Story(props: { section: GameSection; story: RaStory; achievements?: RaAchievement[] }) {
-  const { section, story } = props;
+// STORY 1 of 2, and the hardcore count when it differs.
+function StoryHead({ section, story }: { section: GameSection; story: RaStory }) {
   const beaten = story.beaten_hardcore ? t("ra.beaten_hardcore") : story.beaten ? t("ra.beaten") : undefined;
   return (
+    <>
+      <div style={{ ...dim, ...caps }}>{t("ra.story")}</div>
+      <span style={{ ...bright, fontWeight: "bold" }}>
+        {t("ra.story_count", { unlocked: story.unlocked, total: story.total })}
+      </span>
+      {story.unlocked_hardcore !== story.unlocked && (
+        <span style={dim}>
+          {" · "}
+          {t("ra.story_hardcore", { unlocked: story.unlocked_hardcore, total: story.total })}
+        </span>
+      )}
+      {beaten ? (
+        <div style={{ ...bright, ...oneLine, fontWeight: "bold" }}>{beaten}</div>
+      ) : (
+        section.next && (
+          <div style={oneLine}>
+            <span style={{ ...caps, color: BLUE }}>{t("ra.next")}</span>{" "}
+            <span style={{ ...bright, fontWeight: "bold" }}>{section.next.title}</span>
+          </div>
+        )
+      )}
+    </>
+  );
+}
+
+// The story's steps as a bar as wide as its row, the win step gold once earned.
+export function StoryBar({ story, achievements }: { story: RaStory; achievements?: RaAchievement[] }) {
+  return (
+    <div style={{ display: "flex", gap: "3px", flex: 1 }}>
+      {storySegments(story, achievements).map((segment, i) => (
+        <div key={i} style={{ flex: 1, height: "8px", borderRadius: "2px", background: SEGMENT[segment] }} />
+      ))}
+    </div>
+  );
+}
+
+// The story alone, when there is no progress to stand beside it (signed out).
+function Story(props: { section: GameSection; story: RaStory; achievements?: RaAchievement[] }) {
+  return (
     <div style={block}>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: "16px", marginBottom: "8px" }}>
-        <div style={{ flexShrink: 0 }}>
-          <div style={{ ...dim, ...caps }}>{t("ra.story")}</div>
-          <span style={{ ...bright, fontWeight: "bold" }}>
-            {t("ra.story_count", { unlocked: story.unlocked, total: story.total })}
-          </span>
-          {story.unlocked_hardcore !== story.unlocked && (
-            <span style={dim}>
-              {" · "}
-              {t("ra.story_hardcore", { unlocked: story.unlocked_hardcore, total: story.total })}
-            </span>
-          )}
-        </div>
-        <div style={{ marginLeft: "auto", minWidth: 0, textAlign: "right" }}>
-          {beaten ? (
-            <div style={{ ...bright, fontWeight: "bold" }}>{beaten}</div>
-          ) : (
-            section.next && (
-              <>
-                <div style={{ ...caps, color: BLUE }}>{t("ra.next")}</div>
-                <div style={{ ...bright, ...oneLine, fontWeight: "bold" }}>{section.next.title}</div>
-              </>
-            )
-          )}
-        </div>
+      <div style={{ marginBottom: "8px" }}>
+        <StoryHead section={props.section} story={props.story} />
       </div>
-      <div style={{ display: "flex", gap: "3px" }}>
-        {storySegments(story, props.achievements).map((segment, i) => (
-          <div key={i} style={{ flex: 1, height: "8px", borderRadius: "2px", background: SEGMENT[segment] }} />
-        ))}
-      </div>
+      <StoryBar story={props.story} achievements={props.achievements} />
     </div>
   );
 }
@@ -205,17 +272,24 @@ function Preview({ achievements, onOpen }: { achievements: RaAchievement[]; onOp
   );
 }
 
-// A game's RetroAchievements on its page: progress signed in, the set signed out, or why there are none.
-export function RaSection({ appid, path }: { appid: number; path: string }) {
+// A game's RetroAchievements on its page: progress signed in, the set signed out, or why there are none. onSteam: on
+// Steam's own page of the game, with a title like its sections' and nothing until they are known.
+export function RaSection({ appid, path, onSteam }: { appid: number; path: string; onSteam?: boolean }) {
   const show = useRaShow(path, appid);
   if (show && "code" in show) return null; // the page's overview says why the file cannot be read
   const section = show && raSection(show);
-  if (section?.kind === "none") return null;
+  if (section?.kind === "none" || (onSteam && section === undefined)) return null;
   const achievements = show?.achievements?.length ? show.achievements : undefined;
   const open = achievements && (() => Navigation.Navigate(achievementsRoute(appid)));
   return (
     <DialogControlsSection>
-      <DialogControlsSectionHeader>RetroAchievements</DialogControlsSectionHeader>
+      {onSteam ? (
+        <div style={{ fontSize: "18px", lineHeight: "22px", color: "#fff", marginBottom: "8px" }}>
+          RetroAchievements
+        </div>
+      ) : (
+        <DialogControlsSectionHeader>RetroAchievements</DialogControlsSectionHeader>
+      )}
       {section === undefined && <Loading />}
       {section?.kind === "note" && <Field focusable description={noteText(section.error)} />}
       {section?.kind === "game" && (
