@@ -16,6 +16,9 @@ All notable changes to this project are documented here. The format follows
   Needs the CLI's `retroachievements show`. The card opens the game's full list: the same card and story, then tabs
   (L1/R1) for all, pending, earned, story and missable, each row with its badge, points, rarity, hardcore mark and
   type.
+- Steam's own page of an Armcade game: a RetroAchievements strip above the play bar, with unlocked of all, the bar,
+  points and the story's steps, read again when the game stops; A opens the full list. Signed out, the set's size,
+  and A opens the game's page in Armcade.
 
 ### Fixed
 
