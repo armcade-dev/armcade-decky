@@ -9,6 +9,16 @@ which the plugin bundles and calls.
 [armcade.dev](https://armcade.dev) · [CLI reference](https://armcade.dev/cli) ·
 [Discord](https://discord.gg/xChZfWQVYz)
 
+## What it does
+
+- Adds your games to Steam's library, each with its artwork from [SteamGridDB](https://www.steamgriddb.com/), in a
+  collection per platform. A multi-disc game is one entry.
+- Receives games from a phone or PC on the same network: in "Add games", "Receive from a phone or PC" shows a page
+  to drop them on.
+- Shows each game's RetroAchievements: on its row, its page and Steam's own page.
+- Settings per emulator and per game, emulator updates and what each system still needs, in Armcade's full page;
+  the quick access panel sums up the status.
+
 ## Install
 
 On the handheld, in desktop mode or over SSH:
@@ -64,9 +74,10 @@ own few strings per language.
 
 ## Release
 
-Bump `version` in `package.json`, turn `## [Unreleased]` in `CHANGELOG.md` into the version and date, merge to `main`
-and push an annotated tag `vX.Y.Z`. [`release.yml`](.github/workflows/release.yml) runs the checks, bundles the
-armcade release pinned in its `ARMCADE_CLI` (checked against its SHA256SUMS and `API_VERSION`) and publishes the zip.
+Bump `version` in `package.json`, set `ARMCADE_CLI` in [`release.yml`](.github/workflows/release.yml) to the armcade
+release to bundle, turn `## [Unreleased]` in `CHANGELOG.md` into the version and date, merge to `main` and push an
+annotated tag `vX.Y.Z`. The workflow runs the checks, bundles that release (checked against its SHA256SUMS and
+`API_VERSION`) and publishes the zip.
 
 ## License
 
