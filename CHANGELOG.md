@@ -6,11 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-20
+
 ### Added
 
-- Multi-disc games as one game (GameCube, for now): the discs of a game show as one entry, which runs them as a
-  playlist so the emulator changes discs. Games already in the library keep their first disc's playtime and artwork;
-  the other discs' entries are removed after asking. "Multi-disc games as one" in Settings turns it off.
+- Multi-disc games as one game (GameCube, PlayStation, Dreamcast, Sega CD): the discs of a game show as one entry,
+  which runs them as a playlist so the emulator changes discs. Games already in the library keep their first disc's
+  playtime and artwork; the other discs' entries are removed after asking. "Multi-disc games as one" in Settings
+  turns it off.
+
+### Changed
+
+- Bundles armcade 0.7.0: multi-disc games, 3DS screens side by side on Azahar's first install, and Azahar's
+  screen layout, region and graphics API settings take effect.
 
 ### Fixed
 
