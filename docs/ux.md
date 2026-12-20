@@ -121,7 +121,7 @@ has a settings and a system files section for each, named after the build.
 
 | Feature | Source |
 |---|---|
-| Artwork, system, emulator, problems, extras (Switch updates and DLC) | CLI `games show` |
+| Artwork, system, emulator, problems, extras (Switch updates and DLC, PSP DLC) | CLI `games show` |
 | Play | plugin (`SteamClient.Apps.RunGame`) |
 | Remove from library: removes the Steam shortcut | plugin |
 | Change artwork: a page of its own (see [Artwork](#artwork)) | plugin |
@@ -204,10 +204,11 @@ path used, a convenience only).
 4. **Install what is needed**: the emulators the imported games lack (`emulator_missing`), with progress. Always,
    not only on first run: importing the first PS2 folder later would otherwise leave ARMSX2 to the first "Play",
    which downloads it behind gamescope with nothing on screen.
-5. **Updates and DLC** found in the same search (Switch), for the games added or ones the library has: by game,
-   each with its release ("Update 23", the number the file carries; the version players see is not in it), size and
-   file name; the newest update and the DLC not already in the emulator's updates folder come ticked. They are
-   copied to that folder, which the emulator is pointed at when it was unset; "Skip" leaves them. A pick of only
+5. **Updates and DLC** found in the same search (Switch; PSP DLC), for the games added or ones the library has: by
+   game, each with its release ("Update 23", the number the file carries; the version players see is not in it),
+   size and file name; the newest update and the DLC not already in the emulator's updates folder come ticked. They
+   are copied to that folder (`ROMs/<platform>_updates` when the emulator has none), which the emulator is pointed
+   at when it was unset; "Skip" leaves them. One platform at a time, as each has its own folder. A pick of only
    updates or DLC goes straight here.
    Copying, adding and installing show in one modal: what is being done, a bar for the whole of it and, for a
    copy or a download, how much is left. Hidden ("Hide", or B), the import goes on and the page shows the same.

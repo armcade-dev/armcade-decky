@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Extra, extrasIn, matchExtras, release, ticked } from "../src/extras.ts";
+import { type Extra, extrasIn, matchExtras, release, systemOf, ticked } from "../src/extras.ts";
 
 const zelda = "switch:01007EF00011E000";
 const mario = "switch:0100152000022000";
@@ -107,4 +107,12 @@ test("a listing's updates and DLC are told from its games and the files not reco
     extrasIn(items).map((e) => e.path),
     ["/usb/zelda-v1.nsp", "/usb/zelda-dlc.nsp"],
   );
+});
+
+test("an extra's platform is its game's", () => {
+  assert.equal(systemOf(extra("/usb/zelda-v1.nsp", "update", zelda, "switch:01007EF00011E800", 65536)), "switch");
+  // A PSP game's DLC: a folder as on the memory stick, with no identity of its own.
+  const dlc = { ...extra("/usb/ULUS10418", "dlc", "psp:ULUS10418", ""), identity: undefined };
+  assert.equal(systemOf(dlc), "psp");
+  assert.equal(systemOf({ ...dlc, base: undefined }), "");
 });

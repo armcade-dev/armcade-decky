@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- PSP DLC, with a CLI that lists it: found by Import and on the PSP's page like Switch updates and DLC, and copied
+  to PPSSPP's updates folder (`ROMs/psp_updates` when it has none). Import offers each platform's in turn.
+
 ### Fixed
 
 - Updating Armcade from its quick access panel or Settings › About: the button stayed after the update until the
