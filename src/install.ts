@@ -63,9 +63,15 @@ export function defaultDest(paths: string[], library: { path: string; free: numb
 
 // The candidates the CLI did not recognise as games, given the items it listed for them: rejected for good, so a
 // search for new games does not read them again. One it could not read, or did not find, may be there next time.
-export function notGames(paths: string[], items: { path: string; kind?: string; reason?: string }[]): string[] {
+export function notGames(
+  paths: string[],
+  items: { path: string; kind?: string; reason?: string; files?: string[] }[],
+): string[] {
+  // A game's files are kept with it: the discs of a multi-disc game, recognised as one under another path.
   const kept = new Set(
-    items.filter((i) => i.kind === "game" || i.reason === "unreadable" || i.reason === "missing").map((i) => i.path),
+    items
+      .filter((i) => i.kind === "game" || i.reason === "unreadable" || i.reason === "missing")
+      .flatMap((i) => [i.path, ...(i.files ?? [])]),
   );
   return paths.filter((p) => !kept.has(p));
 }

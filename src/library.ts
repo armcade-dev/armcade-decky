@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
-import type { CliError, RaItem, RaProgress, Unrecognised } from "./cli";
-import { syncCollections } from "./collectionsSync";
+import type { CliError, Game, RaItem, RaProgress, Unrecognised } from "./cli";
+import { saveGroupDiscs, syncCollections } from "./collectionsSync";
 import { joinLibrary, libraryDirs } from "./filter";
 import type { Library } from "./filter";
 import { withJob } from "./jobs";
 import { progressDiffers, raByPath } from "./raView";
-import { armcadeShortcuts, isHidden, removeShortcuts } from "./steam";
+import { isSetPath, setMoves } from "./discSets";
+import { armcadeShortcuts, isHidden, removeShortcuts, repoint } from "./steam";
 import type { Shortcut } from "./steam";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -32,24 +33,89 @@ export async function deleteGame(shortcut: Shortcut): Promise<CliError | "unplug
 let cached: Promise<Library | CliError> | undefined;
 const listeners = new Set<() => void>();
 
+// Points a shortcut at another path of the same game, with the emulator chosen for it there (`detail`: the game
+// as shown at the path it leaves), or none when it had none: a choice left from before would come back. Undefined
+// when the CLI refuses: the shortcut stays, and the next reading tries again.
+async function point(shortcut: Shortcut, to: string, detail: cli.GameDetail): Promise<Shortcut | undefined> {
+  const own = detail.emulator_choice === "game" || detail.core_choice === "game";
+  const core = detail.core_choice === "game" ? (detail.core ?? null) : null;
+  const used = await cli.gamesUse(to, own ? (detail.emulator ?? null) : null, core);
+  if (!used.ok) return undefined;
+  await repoint(shortcut.appid, to);
+  return { ...shortcut, path: to };
+}
+
+// The shortcuts as multi-disc games need them, after every reading, so one cut short ends at the next. Games as
+// one: a set with entries on its discs alone takes its first disc's; the rest are `spare`. Discs apart: an entry
+// on a set (not listed, then) goes back to its first disc.
+async function settle(
+  shortcuts: Shortcut[],
+  items: (Game | Unrecognised)[],
+  grouped: boolean,
+): Promise<{ shortcuts: Shortcut[]; spare: Shortcut[] }> {
+  const pointed = new Map<number, Shortcut>();
+  const move = async (shortcut: Shortcut, to: (shown: cli.GameDetail) => string | undefined) => {
+    const shown = await cli.gamesShow(shortcut.path);
+    const path = shown.ok ? to(shown.data) : undefined;
+    const now = shown.ok && path ? await point(shortcut, path, shown.data) : undefined;
+    if (now) pointed.set(shortcut.appid, now);
+  };
+  let spare: Shortcut[] = [];
+  if (grouped) {
+    const sets = setMoves(shortcuts, items);
+    spare = sets.spare;
+    for (const { shortcut, to } of sets.moves) await move(shortcut, () => to);
+  } else {
+    const listed = new Set(items.map((i) => i.path));
+    for (const shortcut of shortcuts) {
+      if (!listed.has(shortcut.path) && isSetPath(shortcut.path))
+        await move(shortcut, (shown) => shown.discs?.[0]?.path);
+    }
+  }
+  return { shortcuts: shortcuts.map((s) => pointed.get(s.appid) ?? s), spare };
+}
+
 async function load(): Promise<Library | CliError> {
   const [list, doctor] = [await cli.emulatorsList(), await cli.doctor()];
   if (!list.ok) return list.error;
   if (!doctor.ok) return doctor.error;
-  const shortcuts = await armcadeShortcuts(await cli.cliPath());
-  const dirs = libraryDirs(shortcuts.map((s) => s.path));
+  const found = await armcadeShortcuts(await cli.cliPath());
+  const dirs = libraryDirs(found.map((s) => s.path));
+  // Read before the listing, which the backend makes by the same setting.
+  const grouped = (await cli.loadSettings()).group_discs;
   const listed = dirs.length > 0 ? await withJob((job) => cli.gamesLibrary(job, dirs)) : null;
   if (listed && !listed.ok) return listed.error;
-  const games = joinLibrary(shortcuts, isHidden, listed?.data.items ?? [], doctor.data.systems);
-  return { games, emulators: list.data.emulators };
+  const items = listed?.data.items ?? [];
+  const { shortcuts, spare } = await settle(found, items, grouped);
+  const gone = new Set(spare.map((s) => s.appid)); // shown with their game, not as games of their own
+  const games = joinLibrary(
+    shortcuts.filter((s) => !gone.has(s.appid)),
+    isHidden,
+    items,
+    doctor.data.systems,
+  );
+  return { games, emulators: list.data.emulators, spare };
 }
+
+// Whether a multi-disc game is one game. Changing it reads the library again, which moves the shortcuts.
+export async function setGroupDiscs(on: boolean) {
+  await saveGroupDiscs(on);
+  forgetLibrary();
+}
+
+// One reading at a time: each may move shortcuts, by what the one before left.
+let turn: Promise<unknown> = Promise.resolve();
 
 // The library as it is read now (or being read). Once read, Steam's collections are made to follow it, unless it changed
 // meanwhile: the reading that started later has the last word.
 export function readLibrary(): Promise<Library | CliError> {
   if (cached) return cached;
   // A failure shows as an error, not as a page loading for ever; the next reading tries again.
-  const reading = load().catch((e): CliError => ({ code: "internal", message: String(e) }));
+  // A reading that is stale before its turn comes is not made: it gives what the latest one does.
+  const reading: Promise<Library | CliError> = turn
+    .then(() => (cached === reading || !cached ? load() : cached))
+    .catch((e): CliError => ({ code: "internal", message: String(e) }));
+  turn = reading;
   cached = reading;
   reading.then((l) => {
     if (cached === reading && !("code" in l)) syncCollections(l.games);

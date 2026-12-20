@@ -222,6 +222,18 @@ export const ui = {
   "library_settings.title": "Library",
   "library_settings.collections": "Collections by platform",
   "library_settings.collections_help": "Adds a collection to your library for each platform",
+  "library_settings.group_discs": "Multi-disc games as one",
+  "library_settings.group_discs_help":
+    "Shows the discs of a game as one game. Armcade adds a playlist (.m3u) next to them when it runs",
+  "discs.spare_title": "Remove the other discs' entries?",
+  "discs.spare_text.one":
+    "{count} library entry is a disc of a game now shown as one. Removing it loses its playtime. If you keep it, each disc stays a game of its own.",
+  "discs.spare_text.other":
+    "{count} library entries are discs of games now shown as one. Removing them loses their playtime. If you keep them, each disc stays a game of its own.",
+  "discs.spare_remove": "Remove",
+  "discs.spare_keep": "Keep discs apart",
+  "game.delete_text_discs":
+    "Deletes its {count} discs ({size}) and removes it from your library. This cannot be undone.",
   "device.title": "Device",
   "device.arch": "Architecture",
   "device.vulkan": "Vulkan",

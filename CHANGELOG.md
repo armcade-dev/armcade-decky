@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Multi-disc games as one game (GameCube, for now): the discs of a game show as one entry, which runs them as a
+  playlist so the emulator changes discs. Games already in the library keep their first disc's playtime and artwork;
+  the other discs' entries are removed after asking. "Multi-disc games as one" in Settings turns it off.
+
 ### Fixed
 
 - Collections per platform with Armcade on more than one device of a Steam account: each device made its own, and

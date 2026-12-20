@@ -243,6 +243,18 @@ export const ui: Record<UiKey, string> = {
   "library_settings.title": "ライブラリ",
   "library_settings.collections": "プラットフォーム別のコレクション",
   "library_settings.collections_help": "プラットフォームごとのコレクションをライブラリに追加します",
+  "library_settings.group_discs": "複数ディスクのゲームを1つにまとめる",
+  "library_settings.group_discs_help":
+    "ゲームの各ディスクを1つのゲームとして表示します。起動時に Armcade がディスクと同じ場所にプレイリスト（.m3u）を追加します",
+  "discs.spare_title": "他のディスクの項目を削除しますか？",
+  "discs.spare_text.one":
+    "ライブラリの {count} 件の項目は、1つにまとめて表示されるようになったゲームのディスクです。削除するとプレイ時間は失われます。残す場合、各ディスクは別々のゲームのままになります。",
+  "discs.spare_text.other":
+    "ライブラリの {count} 件の項目は、1つにまとめて表示されるようになったゲームのディスクです。削除するとプレイ時間は失われます。残す場合、各ディスクは別々のゲームのままになります。",
+  "discs.spare_remove": "削除",
+  "discs.spare_keep": "ディスクを別々のままにする",
+  "game.delete_text_discs":
+    "{count} 枚のディスク（{size}）を削除し、ライブラリからも削除します。この操作は元に戻せません。",
   "device.title": "デバイス",
   "device.arch": "アーキテクチャ",
   "device.vulkan": "Vulkan",

@@ -297,13 +297,15 @@ async def receive_games(
     root: str,
     cli: Callable[..., Awaitable[dict]],
     move: Callable[[str, str], Awaitable[dict]],
+    flags: tuple[str, ...] = (),
 ) -> dict:
     """Recognises what a session received and moves each game into <root>/ROMs/<system>, where the plugin installs
     games. Returns {added: [{path, title, system}], skipped: [{path, reason}]}, paths of the skipped relative to the
     session: files that are no game, updates and DLC (one updates.dir cannot follow several roots), and moves the
-    CLI refused (already_exists). What is not moved goes with the session folder."""
+    CLI refused (already_exists). What is not moved goes with the session folder. `flags` go to the listing: with
+    `--group-discs` a multi-disc game is one game, moved whole."""
     session_dir = os.path.realpath(session_dir)  # the CLI gives real paths: relative ones must start there too
-    listing = await cli("games", "list", session_dir, "--long", "--all")
+    listing = await cli("games", "list", session_dir, "--long", "--all", *flags)
     if not listing.get("ok"):
         return {"added": [], "skipped": [{"path": "", "reason": listing["error"]["code"]}]}
     rel = lambda path: os.path.relpath(path, session_dir)  # noqa: E731

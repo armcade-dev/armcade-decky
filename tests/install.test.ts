@@ -50,6 +50,13 @@ test("only what the CLI says is not a game is rejected for good", () => {
   assert.deepEqual(notGames(paths, items), ["/r/b.nsp", "/r/e.bin", "/r/f.cue"]);
 });
 
+test("the discs of a game recognised as one are not rejected", () => {
+  const discs = ["/r/Game (Disc 1).chd", "/r/Game (Disc 2).chd"];
+  assert.deepEqual(notGames([...discs, "/r/x.bin"], [{ path: "/r/Game.m3u", kind: "game", files: discs }]), [
+    "/r/x.bin",
+  ]);
+});
+
 test("what is installed is each wanted platform's missing emulator, or a frontend's missing cores", () => {
   const missing = (code: string, core?: string) => ({ code, params: core ? { core } : {}, message: "" });
   const systems = [

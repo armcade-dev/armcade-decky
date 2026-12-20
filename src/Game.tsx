@@ -198,7 +198,10 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
       <ConfirmModal
         strTitle={t("game.delete_title", { name: shortcut.name })}
         strDescription={[
-          t("game.delete_text", { size: readable ? sizeText(game.size) : "?" }),
+          // A multi-disc game: every disc goes.
+          readable && game.discs
+            ? t("game.delete_text_discs", { count: game.discs.length, size: sizeText(game.size) })
+            : t("game.delete_text", { size: readable ? sizeText(game.size) : "?" }),
           ...(readable && game.extras.length > 0 ? [t("game.extras_stay")] : []),
         ].join(" ")}
         strOKButtonText={t("game.delete")}

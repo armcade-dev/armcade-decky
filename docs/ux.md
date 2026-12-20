@@ -158,6 +158,7 @@ game's own, "Back to the emulator's value".
 | Feature | Source |
 |---|---|
 | Library: a Steam collection per platform, unless turned off; one renamed in Steam keeps its name; shared by the account's devices, each with its games | plugin (`collectionStore`) |
+| Library: a multi-disc game as one game, unless turned off. Entries on its discs: the first becomes the game's (playtime and artwork kept), the others are removed after asking in Games; kept, the setting goes off. Off, the game's entry goes back to its first disc | CLI `--group-discs`, `games show` (`discs`); plugin (shortcuts) |
 | Artwork: style and preferred language | plugin |
 | Notifications: toast when a game fails | plugin, CLI `run --last` |
 | Device: arch, Vulkan, controllers, screen | CLI `device show` |

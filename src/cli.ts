@@ -116,10 +116,18 @@ export interface Game {
   identity?: string;
   base?: string; // an update's or DLC's game identity
   version?: number; // an update's or DLC's
-  files: string[]; // every file of the game, path first
+  files: string[]; // every file of the game, path first; a disc set's: its discs', after its path once written
   size: number; // bytes of files
   problems: CliError[]; // what stops this game itself (a missing disc key); its platform's are doctor's
   own?: boolean; // it has an emulator or settings of its own
+  discs?: Disc[]; // a disc set's, in order: a multi-disc game listed as one
+}
+
+export interface Disc {
+  path: string;
+  disc: number;
+  files: string[];
+  size: number;
 }
 
 // A file `games list --all` lists without recognising it.
@@ -404,9 +412,11 @@ export const raLogout = callable<[], Envelope<unknown>>("ra_logout");
 export const selfUninstall = callable<[], Envelope<unknown>>("self_uninstall");
 
 // The plugin's own settings, kept by the backend in a file. `collections`: the ID of the Steam collection made
-// for each platform, by system; a collection is Armcade's by its ID, whatever its name.
+// for each platform, by system; a collection is Armcade's by its ID, whatever its name. `group_discs`: a multi-disc
+// game is one game (the backend passes it to the CLI's listings).
 export interface Settings {
   platform_collections: boolean;
+  group_discs: boolean;
   collections: Record<string, string>;
 }
 
@@ -414,5 +424,5 @@ const settingsLoad = callable<[], Partial<Settings>>("settings_load");
 export const saveSettings = callable<[settings: Settings], boolean>("settings_save");
 
 export async function loadSettings(): Promise<Settings> {
-  return { platform_collections: true, collections: {}, ...(await settingsLoad()) };
+  return { platform_collections: true, group_discs: true, collections: {}, ...(await settingsLoad()) };
 }
