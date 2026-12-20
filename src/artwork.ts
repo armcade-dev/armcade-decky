@@ -1,7 +1,7 @@
 // Artwork for a game's shortcut from PlayMatch (RetroRealm): a keyless proxy of SteamGridDB's API.
 import { fetchNoCors, toaster } from "@decky/api";
 import { language, t } from "./i18n";
-import { datTitle, mergeMatches, SLOTS, usable } from "./artworkPick";
+import { datTitle, forDecky, mergeMatches, SLOTS, usable } from "./artworkPick";
 import type { Image, Kind, Match, Slot } from "./artworkPick";
 import { createStore } from "./store";
 
@@ -18,7 +18,7 @@ let wait = 500;
 async function get<T>(path: string): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     await cooldown;
-    const response = await fetchNoCors(BASE + path);
+    const response = await fetchNoCors(forDecky(BASE + path));
     if (response.status !== 429) {
       if (!response.ok) throw new Error(`PlayMatch ${path.split("?")[0]}: HTTP ${response.status}`);
       wait = 500;
@@ -36,7 +36,7 @@ const ASSETS: Record<Kind, number> = { capsule: 0, hero: 1, logo: 2, header: 3 }
 
 // Scaled to Steam's size and encoded as base64, so a transfer to Steam stays a few hundred KB.
 async function encode(url: string, slot: Slot): Promise<{ base64: string; type: "png" | "jpg" }> {
-  const response = await fetchNoCors(url);
+  const response = await fetchNoCors(forDecky(url));
   if (!response.ok) throw new Error(`artwork ${url}: HTTP ${response.status}`);
   const bitmap = await createImageBitmap(await response.blob());
   const scale = slot.height ? 1 : Math.min(1, slot.width / bitmap.width);
