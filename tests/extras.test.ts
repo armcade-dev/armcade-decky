@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extrasIn, matchExtras, readsExtras, release, ticked, type Extra } from "../src/extras.ts";
+import { extrasIn, matchExtras, readsExtras, release, systemOf, ticked, type Extra } from "../src/extras.ts";
 
 const zelda = "switch:01007EF00011E000";
 const mario = "switch:0100152000022000";
@@ -119,4 +119,12 @@ test("only the games an emulator's builds run read the updates copied to its fol
   assert.equal(readsExtras({ emulator: "eden-nightly" }, "eden", emulators), true);
   assert.equal(readsExtras({ emulator: "banana-native" }, "eden", emulators), false); // a .nup
   assert.equal(readsExtras({}, "eden", emulators), true); // a CLI that does not say what runs it
+});
+
+test("an extra's platform is its game's", () => {
+  assert.equal(systemOf(extra("/usb/zelda-v1.nsp", "update", zelda, "switch:01007EF00011E800", 65536)), "switch");
+  // A PSP game's DLC: a folder as on the memory stick, with no identity of its own.
+  const dlc = { ...extra("/usb/ULUS10418", "dlc", "psp:ULUS10418", ""), identity: undefined };
+  assert.equal(systemOf(dlc), "psp");
+  assert.equal(systemOf({ ...dlc, base: undefined }), "");
 });

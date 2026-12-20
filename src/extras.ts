@@ -1,5 +1,5 @@
-// Switch updates and DLC: which of those found in a folder belong to games of the library, and which to copy. Pure,
-// so it is tested without Steam or the CLI. Where they go is install.ts's `updatesDest`.
+// Updates and DLC (Switch files, PSP DLC folders): which of those found in a folder belong to games of the library,
+// and which to copy. Pure, so it is tested without Steam or the CLI. Where they go is install.ts's `updatesDest`.
 
 // An update or DLC as `games list --long --kind update,dlc` gives it.
 export interface Extra {
@@ -42,6 +42,9 @@ export function readsExtras(
 // The release number of an update, the one players know it by: its version counts 65536 per release, so v1507328
 // is release 23. The version shown in game ("1.2.0") is not in the file.
 export const release = (version: number): number => Math.floor(version / 65536);
+
+// The platform an extra is for, from its game's identity ("switch:0100152000022000" → "switch"); "" when unknown.
+export const systemOf = (extra: Extra): string => extra.base?.split(":")[0] ?? "";
 
 // The updates and DLC among the items of a listing.
 export function extrasIn(items: object[]): Extra[] {

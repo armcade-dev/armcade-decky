@@ -14,8 +14,6 @@ import { sizeText } from "./size";
 
 // The emulator setting that names the folder its updates and DLC are read from.
 export const UPDATES_DIR = "updates.dir";
-// The platform whose updates and DLC are files of their own, copied next to its games.
-export const EXTRAS_SYSTEM = "switch";
 
 // Where this platform's updates are read from and where Armcade copies them.
 export interface Place {
@@ -35,7 +33,7 @@ export async function findPlace(system: string, gamePaths: string[]): Promise<Pl
   const setting = specs.data.settings.find((s) => s.key === UPDATES_DIR)?.value ?? "";
   const writable: Root[] = await cli.roots();
   const library = libraryRoots(writable, await cli.volumes());
-  const dest = updatesDest(setting, writable, library, gamePaths);
+  const dest = updatesDest(system, setting, writable, library, gamePaths);
   const root = [...writable].sort((a, b) => b.path.length - a.path.length).find((r) => dest.dir.startsWith(r.path));
   return { emulator, setting, dest, free: root?.free };
 }
