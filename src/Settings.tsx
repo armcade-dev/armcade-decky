@@ -125,7 +125,7 @@ function About() {
       {/* The two parts by their names, the same in every language: the plugin and the program it drives. */}
       <Field focusable={!update} label="Armcade Decky" description={plugin}>
         {update && (
-          <DialogButton onClick={() => installPluginUpdate(update)}>
+          <DialogButton onClick={() => installPluginUpdate(update).then(() => setUpdate(undefined))}>
             {t("emulators.update_to", { latest: `v${update.version}` })}
           </DialogButton>
         )}

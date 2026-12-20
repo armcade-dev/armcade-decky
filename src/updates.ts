@@ -61,6 +61,8 @@ async function checkPlugin(): Promise<PluginUpdate | undefined> {
 
 // Decky's own install route, the one its store uses (not part of @decky/api): Decky asks the user, downloads the zip,
 // checks its sha256, replaces the plugin and reloads it. Absent from a Decky that lacks it: no update is offered.
+// It returns once Decky shows its prompt. A page open meanwhile stays mounted from the replaced plugin, so callers
+// hide their offer then: reopened, the new plugin finds none, or after a cancel the old one offers it again.
 const decky = () => (window as any).DeckyBackend as { call?: (route: string, ...args: unknown[]) => Promise<unknown> };
 
 export const canInstallPlugin = () => typeof decky()?.call === "function";

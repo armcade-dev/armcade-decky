@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Updating Armcade from its quick access panel or Settings › About: the button stayed after the update until the
+  panel was opened again, inviting a second install.
+
 ## [0.5.0] - 2026-12-20
 
 ### Added

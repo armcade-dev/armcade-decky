@@ -88,7 +88,7 @@ export function StatusPanel() {
         <PanelSection title={t("updates.title")}>
           {plugin && (
             <PanelSectionRow>
-              <ButtonItem layout="below" onClick={() => installPluginUpdate(plugin)}>
+              <ButtonItem layout="below" onClick={() => installPluginUpdate(plugin).then(() => setPlugin(undefined))}>
                 {t("updates.one", { emulator: "Armcade", latest: `v${plugin.version}` })}
               </ButtonItem>
             </PanelSectionRow>
