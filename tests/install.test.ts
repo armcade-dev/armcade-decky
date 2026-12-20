@@ -131,16 +131,25 @@ test("updates go to the emulator's folder when it can be written, else next to m
     "/run/media/armada/SD/ROMs/switch/b.nsp",
     "/home/armada/c.nsp",
   ];
-  assert.deepEqual(updatesDest("/run/media/armada/USB/updates", [home, sd, usb], [home, sd], games), {
+  assert.deepEqual(updatesDest("switch", "/run/media/armada/USB/updates", [home, sd, usb], [home, sd], games), {
     dir: "/run/media/armada/USB/updates",
     set: false,
   });
   // A read-only disk is not among the writable roots.
-  assert.deepEqual(updatesDest("/run/media/armada/RO/updates", [home, sd], [home, sd], games), {
+  assert.deepEqual(updatesDest("switch", "/run/media/armada/RO/updates", [home, sd], [home, sd], games), {
     dir: "/run/media/armada/SD/ROMs/switch_updates",
     set: true,
   });
-  assert.deepEqual(updatesDest("", [home, sd], [home, sd], []), { dir: "/home/armada/ROMs/switch_updates", set: true });
+  assert.deepEqual(updatesDest("switch", "", [home, sd], [home, sd], []), {
+    dir: "/home/armada/ROMs/switch_updates",
+    set: true,
+  });
+  // Each platform has a folder of its own: PSP DLC is no Switch update.
+  const psp = ["/run/media/armada/SD/ROMs/psp/Rock Band Unplugged (USA).iso"];
+  assert.deepEqual(updatesDest("psp", "", [home, sd], [home, sd], psp), {
+    dir: "/run/media/armada/SD/ROMs/psp_updates",
+    set: true,
+  });
 });
 
 test("a game another emulator than its platform's runs has that one installed, not its platform's", () => {

@@ -108,10 +108,11 @@ export function unknown(candidates: string[], inLibrary: Set<string>, rejected: 
   return candidates.filter((path) => !inLibrary.has(path) && !rejected.has(path));
 }
 
-// Where the updates go: the emulator's folder when it is set and on a disk Armcade can write to; else
-// `<root>/ROMs/switch_updates` on the library's root holding most of the platform's games (the first root, internal
+// Where a platform's updates go: the emulator's folder when it is set and on a disk Armcade can write to; else
+// `<root>/ROMs/<system>_updates` on the library's root holding most of the platform's games (the first root, internal
 // storage, when none does), which the emulator's setting is then pointed at.
 export function updatesDest(
+  system: string,
   setting: string,
   writable: { path: string }[],
   library: { path: string }[],
@@ -120,6 +121,6 @@ export function updatesDest(
   if (setting && rootOf(setting, writable)) return { dir: setting, set: false };
   const count = (root: { path: string }) => gamePaths.filter((p) => rootOf(p, library) === root).length;
   const root = [...library].sort((a, b) => count(b) - count(a))[0];
-  const dir = root ? installDir(root.path, "switch_updates") : "";
+  const dir = root ? installDir(root.path, `${system}_updates`) : "";
   return { dir, set: dir !== "" && dir !== setting };
 }

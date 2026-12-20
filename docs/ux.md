@@ -121,7 +121,7 @@ has a settings and a system files section for each, named after the build.
 
 | Feature | Source |
 |---|---|
-| Artwork, system, emulator, problems, extras (Switch updates and DLC) | CLI `games show` |
+| Artwork, system, emulator, problems, extras (Switch updates and DLC, PSP DLC) | CLI `games show` |
 | Play | plugin (`SteamClient.Apps.RunGame`) |
 | Prepare, in place of "Install" and "Fix", for a game its emulator must prepare once (`game_not_prepared`): it takes minutes and installs the emulator too. Its step in words, a bar (moving alone until the step sends a progress), "keep the device awake" and "Cancel"; one game at a time, another's page says so. It goes on with the page closed: the page finds it again, and a toast that opens the page says the game is ready, or that it failed when its page, which says why, is not open | CLI `games prepare` |
 | Remove from library: removes the Steam shortcut | plugin |
@@ -206,11 +206,12 @@ path used, a convenience only).
    game's own, as the listing gives it, which may not be its platform's (a format only one emulator reads). Always,
    not only on first run: importing the first PS2 folder later would otherwise leave ARMSX2 to the first "Play",
    which downloads it behind gamescope with nothing on screen.
-5. **Updates and DLC** found in the same search (Switch), for the games added or ones the library has that run
-   with the emulator whose folder they are copied to (another emulator's games would never read them): by game,
+5. **Updates and DLC** found in the same search (Switch; PSP DLC), for the games added or ones the library has that
+   run with the emulator whose folder they are copied to (another emulator's games would never read them): by game,
    each with its release ("Update 23", the number the file carries; the version players see is not in it), size and
    file name; the newest update and the DLC not already in the emulator's updates folder come ticked. They are
-   copied to that folder, which the emulator is pointed at when it was unset; "Skip" leaves them. A pick of only
+   copied to that folder (`ROMs/<platform>_updates` when the emulator has none), which the emulator is pointed at
+   when it was unset; "Skip" leaves them. One platform at a time, as each has its own folder. A pick of only
    updates or DLC goes straight here.
    Copying, adding and installing show in one modal: what is being done, a bar for the whole of it and, for a
    copy or a download, how much is left. Hidden ("Hide", or B), the import goes on and the page shows the same.
