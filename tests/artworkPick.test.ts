@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { datTitle, mergeMatches, SLOTS, usable } from "../src/artworkPick.ts";
+import { datTitle, forDecky, mergeMatches, SLOTS, usable } from "../src/artworkPick.ts";
 
 const slot = (kind: string) => SLOTS.find((s) => s.kind === kind)!;
 const image = (url: string, width: number, height: number, more = {}) => ({ url, width, height, ...more });
@@ -52,4 +52,29 @@ test("a search offers the platform's games first, and each game once", () => {
     { id: 1, name: "The Legend of Zelda: The Wind Waker" },
   ];
   assert.deepEqual(mergeMatches(gc, sgdb), [gc[0], sgdb[0]]);
+});
+
+// Decky's fetchNoCors wraps the URL in its own (`fetch_url=…`), then decodes it twice: as a query parameter, then
+// with Python's unquote.
+const throughDecky = (url: string) => {
+  const wrapped = `http://127.0.0.1:1337/fetch?fetch_url=${encodeURIComponent(url)}`;
+  return decodeURIComponent(new URL(wrapped).searchParams.get("fetch_url")!);
+};
+
+test("a URL for Decky reaches the server with any title intact", () => {
+  const titles = [
+    "Mario & Luigi",
+    "100% Orange Juice",
+    "50%25 off",
+    "Pokémon",
+    "Splinter Cell™",
+    "Pac-Man + Galaxian",
+    "C# Quest?",
+    "Sonic Adventure 2: Battle",
+    "a=b;c/d\\e",
+  ];
+  for (const title of titles) {
+    const url = `https://h/search?query=${encodeURIComponent(title)}&limit=20`;
+    assert.equal(new URL(throughDecky(forDecky(url))).searchParams.get("query"), title);
+  }
 });

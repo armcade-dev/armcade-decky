@@ -61,3 +61,9 @@ export function mergeMatches(ofPlatform: Match[], others: Match[]): Match[] {
   const seen = new Set<number>();
   return [...ofPlatform, ...others].filter((m) => !seen.has(m.id) && !!seen.add(m.id));
 }
+
+// A URL for Decky's fetchNoCors, whose backend decodes the URL once more than it should: "%26" would reach the
+// server as "&" and cut the query ("Mario & Luigi" searched as "Mario "). Escaping every "%" undoes that decode.
+export function forDecky(url: string): string {
+  return url.replace(/%/g, "%25");
+}
