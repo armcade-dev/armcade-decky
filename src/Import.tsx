@@ -239,6 +239,9 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
   // a walk, and only the new ones are opened to be recognised. A folder that cannot be read has none.
   const findNew = async () => {
     const inLibrary = new Set((await armcadeShortcuts(await cli.cliPath())).map((s) => s.path));
+    // A library game's files are in the library with it: the discs of a multi-disc game, listed here by name.
+    const read = await readLibrary();
+    if (!("code" in read)) for (const g of read.games) for (const file of g.game?.files ?? []) inLibrary.add(file);
     const candidates: string[] = [];
     for (const root of await library()) {
       const list = await withJob((job) => cli.gamesCandidates(job, libraryDir(root.path)));
@@ -249,7 +252,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     const list = await withJob((job) => cli.gamesRecognise(job, fresh, false));
     if (!list.ok) return newGames.set([]);
     for (const path of notGames(fresh, list.data.items ?? [])) rejected.add(path);
-    newGames.set(gamesOf(list.data.items));
+    newGames.set(gamesOf(list.data.items).filter((g) => !inLibrary.has(g.path)));
   };
   const fresh = useStore(newGames);
   useEffect(() => {

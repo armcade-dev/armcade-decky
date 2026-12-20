@@ -14,7 +14,7 @@ import { setPlatformCollections, syncCollections } from "./collectionsSync";
 import { lines, Loading, useCli } from "./common";
 import { ArmcadeMark } from "./icons";
 import { errorText, t } from "./i18n";
-import { forgetLibrary } from "./library";
+import { forgetLibrary, setGroupDiscs } from "./library";
 import type { PluginUpdate } from "./pluginUpdate";
 import { canInstallPlugin, installPluginUpdate, pluginUpdate } from "./updates";
 import { canCollect, removeArmcadeShortcuts } from "./steam";
@@ -22,7 +22,7 @@ import { canCollect, removeArmcadeShortcuts } from "./steam";
 export function SettingsPage() {
   return (
     <>
-      {canCollect() && <LibrarySection />}
+      <LibrarySection />
       <DeviceSection />
       <About />
       <Log />
@@ -33,9 +33,17 @@ export function SettingsPage() {
 
 function LibrarySection() {
   const [on, setOn] = useState<boolean | undefined>();
+  const [discs, setDiscs] = useState<boolean | undefined>();
   useEffect(() => {
-    cli.loadSettings().then((s) => setOn(s.platform_collections));
+    cli.loadSettings().then((s) => {
+      setOn(s.platform_collections);
+      setDiscs(s.group_discs);
+    });
   }, []);
+  const changeDiscs = async (value: boolean) => {
+    setDiscs(value);
+    await setGroupDiscs(value);
+  };
   const change = async (value: boolean) => {
     setOn(value);
     await setPlatformCollections(value);
@@ -44,12 +52,21 @@ function LibrarySection() {
   return (
     <DialogControlsSection>
       <DialogControlsSectionHeader>{t("library_settings.title")}</DialogControlsSectionHeader>
+      {canCollect() && (
+        <ToggleField
+          label={t("library_settings.collections")}
+          description={t("library_settings.collections_help")}
+          checked={on ?? false}
+          disabled={on === undefined}
+          onChange={change}
+        />
+      )}
       <ToggleField
-        label={t("library_settings.collections")}
-        description={t("library_settings.collections_help")}
-        checked={on ?? false}
-        disabled={on === undefined}
-        onChange={change}
+        label={t("library_settings.group_discs")}
+        description={t("library_settings.group_discs_help")}
+        checked={discs ?? false}
+        disabled={discs === undefined}
+        onChange={changeDiscs}
       />
     </DialogControlsSection>
   );

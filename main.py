@@ -104,16 +104,23 @@ class Plugin:
     def _listing(self, job: str):
         return lambda *args: self._cli(*args, job=job)
 
+    def _group_discs(self) -> list[str]:
+        """The flag that lists a multi-disc game as one, unless the user turned that off in the settings."""
+        on = plugin_settings.load(self.settings_file).get("group_discs", True)
+        return ["--group-discs"] if on else []
+
     async def games_library(self, job: str, dirs: list[str]) -> dict:
         """Every file in dirs, alone (not their subfolders), recognised whatever its kind: what the library joins
         its shortcuts to."""
-        return await armcade_cli.list_paths(self._listing(job), dirs, ["--long", "--recursive=false"])
+        flags = ["--long", "--recursive=false", *self._group_discs()]
+        return await armcade_cli.list_paths(self._listing(job), dirs, flags)
 
     async def games_recognise(self, job: str, paths: list[str], extras: bool = False) -> dict:
         """The games among paths, files or folders (subfolders too), recognised: `data.items`, relayed as they come.
         What a pick of games (with their updates and DLC: extras), or a search for new games, opens."""
         kinds = "game,update,dlc" if extras else "game"
-        return await armcade_cli.list_paths(self._listing(job), paths, ["--long", "--kind", kinds])
+        flags = ["--long", "--kind", kinds, *self._group_discs()]
+        return await armcade_cli.list_paths(self._listing(job), paths, flags)
 
     async def games_extras(self, job: str, directory: str) -> dict:
         """The updates and DLC in directory, each with its game's identity, whatever games are with them."""
@@ -292,7 +299,10 @@ class Plugin:
         """What RetroAchievements knows of every file in dirs, alone (not their subfolders): its game and, signed
         in, the progress."""
         return await armcade_cli.list_paths(
-            self._listing(job), dirs, ["--recursive=false"], command=("retroachievements", "list")
+            self._listing(job),
+            dirs,
+            ["--recursive=false", *self._group_discs()],
+            command=("retroachievements", "list"),
         )
 
     async def ra_show(self, path: str) -> dict:
@@ -324,7 +334,8 @@ class Plugin:
             return await self.jobs.in_turn(None, lambda: self._cli("games", "move", path, dest))
 
         async def on_done(session_dir: str) -> dict:
-            result = await receive.receive_games(session_dir, root, self._cli, move)
+            flags = tuple(self._group_discs())
+            result = await receive.receive_games(session_dir, root, self._cli, move, flags)
             for game in result["added"]:
                 await decky.emit("receive_added", game)  # the frontend adds its shortcut
             return result

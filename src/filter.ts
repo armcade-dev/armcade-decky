@@ -13,6 +13,7 @@ export interface LibraryGame {
 export interface Library {
   games: LibraryGame[];
   emulators: Emulator[];
+  spare: Shortcut[]; // entries on the discs of a game that has one as a whole: to remove, once the user agrees
 }
 
 export const problemsOf = (g: LibraryGame): CliError[] => (g.error ? [g.error] : (g.game?.problems ?? []));
@@ -33,7 +34,8 @@ export function withPlatform(games: Game[], systems: SystemStatus[]): Game[] {
 }
 
 // Each shortcut with what the listing says of its file: the game, with its platform's problems (doctor's) before
-// its own; or why there is none (the file is gone, or is no game).
+// its own; or why there is none (the file is gone, or is no game). A shortcut on one of a game's files is that
+// game's: a disc of a multi-disc game listed as one.
 export function joinLibrary(
   shortcuts: Shortcut[],
   hidden: (appid: number) => boolean,
@@ -41,8 +43,9 @@ export function joinLibrary(
   systems: SystemStatus[],
 ): LibraryGame[] {
   const byPath = new Map(items.map((i) => [i.path, i]));
+  const byFile = new Map(items.flatMap((i) => ("files" in i ? i.files.map((f) => [f, i] as const) : [])));
   return shortcuts.map((shortcut) => {
-    const item = byPath.get(shortcut.path);
+    const item = byPath.get(shortcut.path) ?? byFile.get(shortcut.path);
     const entry = { shortcut, hidden: hidden(shortcut.appid) };
     if (!item) return { ...entry, error: { code: "game_missing", params: { path: shortcut.path }, message: "" } };
     if (!("system" in item) || item.kind !== "game")

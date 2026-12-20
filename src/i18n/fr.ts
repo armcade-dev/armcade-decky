@@ -224,6 +224,18 @@ export const ui: Record<UiKey, string> = {
   "library_settings.title": "Bibliothèque",
   "library_settings.collections": "Collections par plateforme",
   "library_settings.collections_help": "Ajoute à votre bibliothèque une collection pour chaque plateforme",
+  "library_settings.group_discs": "Jeux à plusieurs disques comme un seul",
+  "library_settings.group_discs_help":
+    "Affiche les disques d'un jeu comme un seul jeu. Armcade ajoute une liste (.m3u) à côté d'eux à son lancement",
+  "discs.spare_title": "Retirer les entrées des autres disques ?",
+  "discs.spare_text.one":
+    "{count} entrée de la bibliothèque est un disque d'un jeu désormais affiché comme un seul. La retirer fait perdre son temps de jeu. Si vous la gardez, chaque disque reste un jeu à part.",
+  "discs.spare_text.other":
+    "{count} entrées de la bibliothèque sont des disques de jeux désormais affichés comme un seul. Les retirer fait perdre leur temps de jeu. Si vous les gardez, chaque disque reste un jeu à part.",
+  "discs.spare_remove": "Retirer",
+  "discs.spare_keep": "Garder les disques séparés",
+  "game.delete_text_discs":
+    "Supprime ses {count} disques ({size}) et le retire de votre bibliothèque. Cette action est irréversible.",
   "device.title": "Appareil",
   "device.arch": "Architecture",
   "device.vulkan": "Vulkan",

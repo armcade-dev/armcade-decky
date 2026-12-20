@@ -221,6 +221,17 @@ export const ui: Record<UiKey, string> = {
   "library_settings.title": "库",
   "library_settings.collections": "按平台分类的收藏夹",
   "library_settings.collections_help": "在库中为每个平台创建一个收藏夹",
+  "library_settings.group_discs": "将多光盘游戏显示为一个",
+  "library_settings.group_discs_help":
+    "将一个游戏的多张光盘显示为一个游戏。运行时 Armcade 会在光盘旁添加播放列表（.m3u）",
+  "discs.spare_title": "移除其他光盘的条目？",
+  "discs.spare_text.one":
+    "库中有 {count} 个条目是现已合并显示的游戏的光盘。移除后其游戏时间将丢失。如果保留，每张光盘仍是单独的游戏。",
+  "discs.spare_text.other":
+    "库中有 {count} 个条目是现已合并显示的游戏的光盘。移除后其游戏时间将丢失。如果保留，每张光盘仍是单独的游戏。",
+  "discs.spare_remove": "移除",
+  "discs.spare_keep": "保持光盘分开",
+  "game.delete_text_discs": "将删除其 {count} 张光盘（{size}）并从库中移除。此操作无法撤销。",
   "device.title": "设备",
   "device.arch": "架构",
   "device.vulkan": "Vulkan",

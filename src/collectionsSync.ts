@@ -56,6 +56,13 @@ export function syncCollections(games: LibraryGame[]): Promise<void> {
   }).then(() => undefined);
 }
 
+// Whether a multi-disc game is one game: saved in the same turn as the collections' IDs, which are the same file.
+export function saveGroupDiscs(on: boolean): Promise<void> {
+  return inTurn(async () => {
+    await saveSettings({ ...(await loadSettings()), group_discs: on });
+  }).then(() => undefined);
+}
+
 // Turns the collections per platform on or off; they follow at the library's next reading.
 export function setPlatformCollections(on: boolean): Promise<void> {
   return inTurn(async () => {

@@ -27,11 +27,12 @@ import { errorText, nameOf, t, tn } from "./i18n";
 import { useImportActivity } from "./Import";
 import { filtered, hasOwn, platformCounts, problemsOf } from "./filter";
 import type { Filter, LibraryGame } from "./filter";
-import { forgetLibrary, removeGames, useLibrary, useRaLibrary } from "./library";
+import { forgetLibrary, readLibrary, removeGames, setGroupDiscs, useLibrary, useRaLibrary } from "./library";
 import { ADD_ROUTE, gameRoute, takeGamesOf } from "./navigation";
 import { inPlatformOrder, platformShortName } from "./platforms";
 import { raMark } from "./raView";
 import { canHide, setHidden } from "./steam";
+import type { Shortcut } from "./steam";
 import { createStore } from "./store";
 import { stepTab, Tabs } from "./Tabs";
 import type { Tab } from "./Tabs";
@@ -83,6 +84,45 @@ function GameLabel(props: {
   );
 }
 
+// The discs' entries being asked about: one question, however often the library is read meanwhile.
+let askingSpare = false;
+
+// Entries left on the discs of games now shown as one: removing them loses their playtime, so it is asked. Kept,
+// every disc stays a game of its own: the setting goes off. Dismissed, it is asked again at a later reading.
+function SpareModal({ count, closeModal }: { count: number; closeModal?: () => void }) {
+  // The entries there when it is answered, not when it was asked.
+  const remove = async () => {
+    const library = await readLibrary();
+    if (!("code" in library)) removeGames(library.spare.map((s) => s.appid));
+  };
+  const answer = (act?: () => void) => () => {
+    askingSpare = false;
+    act?.();
+  };
+  return (
+    <ConfirmModal
+      strTitle={t("discs.spare_title")}
+      strDescription={tn("discs.spare_text", count)}
+      strOKButtonText={t("discs.spare_remove")}
+      strMiddleButtonText={t("discs.spare_keep")}
+      bDestructiveWarning
+      closeModal={closeModal}
+      onOK={answer(remove)}
+      onMiddleButton={answer(() => {
+        setGroupDiscs(false);
+        closeModal?.();
+      })}
+      onCancel={answer()}
+    />
+  );
+}
+
+function askSpare(spare: Shortcut[]) {
+  if (askingSpare) return;
+  askingSpare = true;
+  showModal(<SpareModal count={spare.length} />);
+}
+
 // Games: the ones in Steam, to manage. Not a library to play from: Steam's is. Bringing games in has a page of
 // its own.
 export function GamesPage() {
@@ -93,6 +133,10 @@ export function GamesPage() {
   const [limit, setLimit] = useState(WINDOW);
   const [selected, setSelected] = useState<Set<number> | undefined>(); // undefined: not selecting
   const end = useRef<HTMLDivElement>(null);
+  const spare = library && !("code" in library) ? library.spare : undefined;
+  useEffect(() => {
+    if (spare?.length) askSpare(spare);
+  }, [spare]);
 
   // A platform's "See games" opens this page on its tab.
   useEffect(() => {
