@@ -10,6 +10,10 @@ All notable changes to this project are documented here. The format follows
 
 - PSP DLC, with a CLI that lists it: found by Import and on the PSP's page like Switch updates and DLC, and copied
   to PPSSPP's updates folder (`ROMs/psp_updates` when it has none). Import offers each platform's in turn.
+- 3DS updates and DLC, with a CLI that lists them: their CIAs are found by Import and on the 3DS's page like Switch
+  updates and DLC, an update shown by its version ("Update 2.4.0"), and copied to Azahar's updates folder
+  (`ROMs/n3ds_updates` when it has none), which the CLI unpacks them into. An encrypted one is shown with its
+  problem and cannot be ticked.
 
 ### Fixed
 

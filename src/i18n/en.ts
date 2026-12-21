@@ -445,6 +445,7 @@ export const errors: Record<ErrorCode, string> = {
   no_network: "Not connected to a network. Turn on Wi-Fi and try again.",
   game_missing: "Game file not found: {path}. Connect its SD card or USB drive and try again.",
   game_unknown: "Not a game for a supported platform: {path}",
+  game_encrypted: "This 3DS game, update or DLC is still encrypted. Decrypt it (GodMode9) to play it.",
   disc_key_missing: "This disc is encrypted. Put its key (.dkey or .key, with the same name) in the same folder.",
   holds_games: "This game's folder also holds other games ({game}). Move them to their own folders first.",
   game_unidentified: "This game could not be identified, so it uses the emulator's settings",

@@ -433,6 +433,7 @@ export const errors: Record<ErrorCode, string> = {
   no_network: "未连接到网络。请打开 Wi-Fi，然后重试。",
   game_missing: "找不到游戏文件：{path}。请连接游戏所在的 SD 卡或 U 盘，然后重试。",
   game_unknown: "不是受支持平台的游戏：{path}",
+  game_encrypted: "此 3DS 游戏、更新或 DLC 仍处于加密状态。请先解密（GodMode9）再游玩。",
   disc_key_missing: "此光盘已加密。请将其密钥文件（.dkey 或 .key，文件名相同）放在同一文件夹中。",
   holds_games: "此游戏的文件夹中还有其他游戏（{game}）。请先将它们移到各自的文件夹中。",
   game_unidentified: "无法识别此游戏，因此将使用模拟器设置",

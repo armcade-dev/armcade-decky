@@ -444,6 +444,7 @@ export const errors: Record<ErrorCode, string> = {
   game_missing:
     "No se encuentra el archivo del juego: {path}. Conecta su tarjeta SD o unidad USB y vuelve a intentarlo.",
   game_unknown: "No es un juego de una plataforma compatible: {path}",
+  game_encrypted: "Este juego, actualización o DLC de 3DS sigue cifrado. Descífralo (GodMode9) para jugarlo.",
   disc_key_missing: "Este disco está cifrado. Pon su clave (.dkey o .key, con el mismo nombre) en la misma carpeta.",
   holds_games:
     "La carpeta de este juego también contiene otros juegos ({game}). Muévelos antes a sus propias carpetas.",

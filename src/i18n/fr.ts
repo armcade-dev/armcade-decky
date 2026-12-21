@@ -445,6 +445,7 @@ export const errors: Record<ErrorCode, string> = {
   no_network: "Aucune connexion réseau. Activez le Wi-Fi et réessayez.",
   game_missing: "Fichier du jeu introuvable : {path}. Connectez sa carte SD ou sa clé USB et réessayez.",
   game_unknown: "Ce n’est pas un jeu d’une plateforme prise en charge : {path}",
+  game_encrypted: "Ce jeu, cette mise à jour ou ce DLC 3DS est encore chiffré. Déchiffrez-le (GodMode9) pour y jouer.",
   disc_key_missing: "Ce disque est chiffré. Placez sa clé (.dkey ou .key, du même nom) dans le même dossier.",
   holds_games:
     "Le dossier de ce jeu contient aussi d’autres jeux ({game}). Déplacez-les d’abord dans leurs propres dossiers.",
