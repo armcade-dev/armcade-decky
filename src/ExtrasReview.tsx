@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { FaCheckSquare, FaRegSquare } from "react-icons/fa";
 import * as cli from "./cli";
 import type { Root } from "./cli";
-import { type Extra, type GameExtras, type Offer, release } from "./extras";
+import { type Extra, type GameExtras, type Offer, updateVersion, usable } from "./extras";
 import { errorText, t, tn } from "./i18n";
 import { libraryRoots, needed, updatesDest } from "./install";
 import { withJob, withProgress } from "./jobs";
@@ -93,7 +93,7 @@ interface ReviewProps {
 // The updates and DLC found, by game, to tick the ones to copy. X copies from any row, Y ticks or unticks them all.
 export function ExtrasReview({ games, picked, onPick, place, copy, children }: ReviewProps) {
   const offers = games.flatMap((g) => g.offers);
-  const fresh = offers.filter((o) => !o.present);
+  const fresh = offers.filter((o) => !o.present && usable(o.extra));
   const chosen = fresh.filter((o) => picked.has(o.extra.path));
   const size = needed(chosen.map((o) => o.extra));
   const tooBig = place.free !== undefined && size > place.free;
@@ -134,15 +134,17 @@ export function ExtrasReview({ games, picked, onPick, place, copy, children }: R
               key={extra.path}
               icon={present || picked.has(extra.path) ? <FaCheckSquare /> : <FaRegSquare />}
               name={
-                extra.kind === "update"
-                  ? t("extras.update", { version: extra.version !== undefined ? release(extra.version) : "" }).trim()
-                  : t("extras.dlc")
+                extra.kind === "update" ? t("extras.update", { version: updateVersion(extra) }).trim() : t("extras.dlc")
               }
-              note={[extra.path.slice(extra.path.lastIndexOf("/") + 1), present && t("extras.present")]
+              note={[
+                extra.path.slice(extra.path.lastIndexOf("/") + 1),
+                present && t("extras.present"),
+                ...(extra.problems ?? []).map((p) => errorText(p)),
+              ]
                 .filter(Boolean)
                 .join(" · ")}
               end={sizeText(extra.size)}
-              onClick={present ? undefined : () => toggle(extra.path)}
+              onClick={present || !usable(extra) ? undefined : () => toggle(extra.path)}
             />
           ))}
         </Focusable>

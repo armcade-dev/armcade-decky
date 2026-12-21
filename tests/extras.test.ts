@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Extra, extrasIn, matchExtras, readsExtras, release, systemOf, ticked } from "../src/extras.ts";
+import {
+  type Extra,
+  extrasIn,
+  matchExtras,
+  readsExtras,
+  release,
+  systemOf,
+  ticked,
+  updateVersion,
+} from "../src/extras.ts";
 
 const zelda = "switch:01007EF00011E000";
 const mario = "switch:0100152000022000";
@@ -78,10 +87,38 @@ test("an update older than the one there is not ticked", () => {
   );
 });
 
+test("an extra with problems is offered but never ticked: the newest that plays is", () => {
+  const sun = "n3ds:0004000000164800";
+  const games3ds = [{ identity: sun, title: "Pokémon Sun" }];
+  const encrypted = { code: "game_encrypted", params: { path: "/sd/sun.cia" }, message: "" };
+  const found = [
+    { ...extra("/sd/sun-v2.4.0.piratelegit.cia", "update", sun, "n3ds:0004000E00164800", 2112), problems: [encrypted] },
+    extra("/sd/sun-v2.4.0.decrypted.cia", "update", sun, "n3ds:0004000E00164800", 2112),
+    { ...extra("/sd/sun-dlc.cia", "dlc", sun, "n3ds:0004008C00164800"), problems: [encrypted] },
+  ];
+  const [entry] = matchExtras(found, games3ds, []).games;
+  assert.deepEqual(
+    entry.offers.map((o) => [o.extra.path, o.picked]),
+    [
+      ["/sd/sun-v2.4.0.piratelegit.cia", false],
+      ["/sd/sun-v2.4.0.decrypted.cia", true],
+      ["/sd/sun-dlc.cia", false],
+    ],
+  );
+});
+
 test("an update's release number is its version over 65536", () => {
   assert.equal(release(0), 0);
   assert.equal(release(65536), 1);
   assert.equal(release(1507328), 23);
+});
+
+test("an update is known by its release on Switch, its version on 3DS", () => {
+  assert.equal(updateVersion(extra("/usb/zelda-v3.nsp", "update", zelda, "switch:01007EF00011E800", 196608)), "3");
+  const sun = "n3ds:0004000000164800";
+  assert.equal(updateVersion(extra("/usb/sun.cia", "update", sun, "n3ds:0004000E00164800", 2112)), "2.4.0");
+  assert.equal(updateVersion(extra("/usb/sun.cia", "update", sun, "n3ds:0004000E00164800", 0)), "0.0.0");
+  assert.equal(updateVersion(extra("/usb/sun.cia", "update", sun, "n3ds:0004000E00164800")), "");
 });
 
 test("the offers ticked by default are those to copy at first", () => {
