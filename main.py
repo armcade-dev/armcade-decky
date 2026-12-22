@@ -68,6 +68,7 @@ class Plugin:
     async def _cli(self, *args: str, job: str | None = None, stdin: bytes | None = None) -> dict:
         """Runs armcade; with a job ID, relays its progress lines to the frontend as `progress` events, numbered,
         and a listing's items as `items` events, a batch at a time."""
+        self.jobs.starting_job(job)
         await self.ready.wait()
 
         async def relay(msg: dict):
@@ -156,6 +157,10 @@ class Plugin:
         """The preparation running, with its last event, or how the last one ended (told once): what a page asks
         for as it opens. None without any."""
         return self.preparation.state(self.jobs.last)
+
+    async def games_prepare_told(self, job: str) -> None:
+        """The frontend showed how the preparation ended: `games_prepare_state` does not tell it again."""
+        self.preparation.told(job)
 
     async def games_prepare_wait(self, job: str) -> dict | None:
         """The result of the preparation running, for a frontend that did not start it."""

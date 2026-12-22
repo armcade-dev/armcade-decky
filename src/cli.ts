@@ -224,6 +224,8 @@ export interface PrepareState {
 export const gamesPrepare = callable<[job: string, path: string], Envelope<Prepared>>("games_prepare");
 // What a page asks as it opens: the preparation running, or how one ended that nobody was told of (told once).
 export const gamesPrepareState = callable<[], PrepareState | null>("games_prepare_state");
+// This frontend showed how the preparation ended: the next one to load is not told of it again.
+export const gamesPrepareTold = callable<[job: string], void>("games_prepare_told");
 // The result of a preparation that is running, for a page that did not start it; null when it is not.
 export const gamesPrepareWait = callable<[job: string], Envelope<Prepared> | null>("games_prepare_wait");
 // Stops a running job, which then answers `cancelled`.

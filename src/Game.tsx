@@ -166,7 +166,11 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
   };
   // A game that must be prepared for its emulator is, from here: a job of minutes that installs the emulator too.
   const preparation = usePreparation(readable ? game.path : undefined);
-  const preparable = readable && game.problems.some((p) => p.code === "game_not_prepared");
+  // Preparing a game the installed build cannot run would take minutes for nothing.
+  const preparable =
+    readable &&
+    game.problems.some((p) => p.code === "game_not_prepared") &&
+    !game.problems.some((p) => p.code === "game_unsupported");
   const beingPrepared = preparing(preparation.own);
   useEffect(() => {
     if (preparation.own?.ended && !preparation.own.error) refresh(); // prepared: nothing stops it now

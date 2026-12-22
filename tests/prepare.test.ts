@@ -15,6 +15,7 @@ const failure = (code: string, params = {}): Envelope<Prepared> => ({
 function fake(state: PrepareState | null = null) {
   const calls: string[] = [];
   const told: string[] = [];
+  const acknowledged: string[] = [];
   const listeners = new Map<string, (event: Progress) => void>();
   let finish: (result: Envelope<Prepared> | null) => void = () => {};
   const running = () => new Promise<Envelope<Prepared> | null>((resolve) => (finish = resolve));
@@ -34,6 +35,7 @@ function fake(state: PrepareState | null = null) {
       return running();
     },
     state: async () => state,
+    told: async (job) => acknowledged.push(job),
     cancel: async (job) => calls.push(`cancel ${job}`),
     prepared: () => calls.push("prepared"),
     ended: (path, error) => told.push(error ? `${path} ${error.code}` : path),
@@ -46,6 +48,7 @@ function fake(state: PrepareState | null = null) {
     store,
     calls,
     told,
+    acknowledged,
     event,
     finish: (r: typeof prepared | null) => finish(r),
   };
@@ -201,4 +204,17 @@ test("a preparation the backend no longer knows of ends with no error", async ()
   assert.deepEqual(p.store.get(), { job: "job-old", path: PATH, progress: 0, ended: true, error: undefined });
   assert.deepEqual(p.calls, ["wait job-old"]);
   assert.deepEqual(p.told, []);
+});
+
+test("the backend is told a preparation's end was shown, so no later frontend shows it again", async () => {
+  const p = fake();
+  const done = p.start(PATH);
+  assert.deepEqual(p.acknowledged, []);
+  p.finish(prepared);
+  await done;
+  assert.deepEqual(p.acknowledged, ["job-1"]);
+
+  const taken = fake({ job: "job-old", path: PATH, event: null, result: failure("disk_low") });
+  await taken.restore();
+  assert.deepEqual(taken.acknowledged, ["job-old"]);
 });

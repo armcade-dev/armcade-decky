@@ -253,6 +253,27 @@ class JobsTest(unittest.TestCase):
         jobs = armcade_cli.Jobs()
         self.assertFalse(jobs.cancel("gone"))
         self.assertEqual(jobs.waiting, set())
+        self.assertEqual(jobs.dropped, set())
+
+    def test_a_job_cancelled_before_its_process_is_there_is_stopped_as_soon_as_it_is(self):
+        class Proc:
+            returncode = None
+            signals: list = []
+
+            def send_signal(self, sig):
+                self.signals.append(sig)
+
+            def terminate(self):
+                self.signals.append("terminate")
+
+        jobs = armcade_cli.Jobs()
+        jobs.starting_job("a")
+        self.assertTrue(jobs.cancel("a"))
+        proc = Proc()
+        jobs.started("a")(proc)
+        self.assertEqual(len(proc.signals), 1)
+        jobs.finished("a")
+        self.assertEqual((jobs.starting, jobs.dropped, jobs.procs), (set(), set(), {}))
 
 
     def test_a_jobs_events_are_numbered_and_its_last_kept_until_it_ends(self):
@@ -269,6 +290,21 @@ class JobsTest(unittest.TestCase):
 
 class PreparationTest(unittest.TestCase):
     PREPARED = {"ok": True, "data": {"path": "/r/a.nup", "emulator": "banana-native", "pack": "/packs/a"}}
+
+    def test_an_end_the_frontend_showed_is_not_told_again(self):
+        async def scenario():
+            preparation = armcade_cli.Preparation()
+
+            async def work():
+                return self.PREPARED
+
+            await preparation.run("job-1", "/r/a.nup", work)
+            preparation.told("job-2")  # not this one's
+            still = preparation.current is not None
+            preparation.told("job-1")
+            return still, preparation.state(lambda job: None)
+
+        self.assertEqual(asyncio.run(scenario()), (True, None))
 
     def test_one_at_a_time_and_its_state_while_it_runs(self):
         async def scenario():

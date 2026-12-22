@@ -19,6 +19,7 @@ export interface Backend {
   prepare: (job: string, path: string) => Promise<Envelope<Prepared>>;
   wait: (job: string) => Promise<Envelope<Prepared> | null>;
   state: () => Promise<PrepareState | null>;
+  told: (job: string) => Promise<unknown>; // this frontend showed how the job ended: no other is told again
   cancel: (job: string) => Promise<unknown>;
   prepared: () => void; // a game was prepared: what the plugin read of the games is stale
   ended: (path: string, error?: CliError) => void; // it ended, well or with error (not cancelled): the user is told
@@ -34,6 +35,7 @@ export function createPreparations(store: Store<Preparation | undefined>, backen
   const end = (job: string, path: string, result: Envelope<Prepared> | null) => {
     const error = result && !result.ok && result.error.code !== "cancelled" ? result.error : undefined;
     store.set({ job, path, progress: 0, ended: true, error });
+    void backend.told(job).catch(() => {}); // the backend gone: it has nothing left to tell either
     if (result?.ok) backend.prepared();
     if (result?.ok || error) backend.ended(path, error);
   };
@@ -72,8 +74,9 @@ export function createPreparations(store: Store<Preparation | undefined>, backen
       if (preparing(now)) backend.cancel(now.job);
     },
 
-    // What a page does as it opens: a preparation the backend runs, or one that ended with nobody to tell, that
-    // this frontend does not know of (it was loaded again meanwhile) is taken up where it is.
+    // What the plugin does as it loads, and a page as it opens: a preparation the backend runs, or one that ended
+    // with nobody to tell, that this frontend does not know of (it was loaded again meanwhile) is taken up where it
+    // is.
     async restore(): Promise<void> {
       const state = await backend.state();
       if (!state || state.job === store.get()?.job) return;

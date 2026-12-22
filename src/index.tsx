@@ -5,12 +5,14 @@ import { patchGameMenu } from "./contextMenu";
 import { ArmcadeIcon } from "./icons";
 import { ROUTE } from "./navigation";
 import { ArmcadePage } from "./Page";
+import { restorePreparation } from "./PrepareStatus";
 import { StatusPanel } from "./StatusPanel";
 
 export default definePlugin(() => {
   routerHook.addRoute(ROUTE, ArmcadePage);
   const unpatchGameMenu = patchGameMenu();
   const unpatchAppPage = patchAppPage();
+  restorePreparation();
   return {
     name: "Armcade",
     titleView: (

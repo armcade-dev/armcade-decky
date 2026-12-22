@@ -38,12 +38,18 @@ const preparations = createPreparations(preparation, {
   prepare: cli.gamesPrepare,
   wait: cli.gamesPrepareWait,
   state: cli.gamesPrepareState,
+  told: cli.gamesPrepareTold,
   cancel: cli.jobCancel,
   prepared: forgetLibrary,
   ended: (path, error) => void tell(path, error).catch((e) => console.error("Armcade: preparation toast", e)),
 });
 
 export const prepare = (path: string) => preparations.start(path);
+
+// As the plugin loads: a preparation that went on, or ended, while no frontend was there is taken up at once, so
+// its toast needs no game page opened.
+export const restorePreparation = () =>
+  void preparations.restore().catch((e) => console.error("Armcade: preparation", e));
 
 // The preparation as a game's page needs it: the game's own (running, or how the last one ended) and whether another
 // game's is running, as there is one at a time. The backend is asked as the page opens.
