@@ -508,6 +508,7 @@ export const errors: Record<ErrorCode, string | string[]> = {
     "{emulator} ist für {actual} erstellt, dieses Gerät nutzt {expected}. Deinstalliere es und installiere es neu.",
   invalid_file: [
     "{path} ist keine gültige {key}-Datei. Wähle eine andere Datei.",
+    "Der Download des Kerns {core} ist ungültig. Versuche es erneut.",
     "Der Download von {emulator} ist ungültig. Versuche es erneut.",
     "Eine heruntergeladene Datei ist ungültig. Versuche es erneut.",
   ],

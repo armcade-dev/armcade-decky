@@ -500,6 +500,7 @@ export const errors: Record<ErrorCode, string | string[]> = {
     "{emulator} は {actual} 向けですが、このデバイスは {expected} です。アンインストールしてから、もう一度インストールしてください。",
   invalid_file: [
     "{path} は有効な {key} ではありません。別のファイルを選んでください。",
+    "コア {core} のダウンロードが無効です。もう一度お試しください。",
     "{emulator} のダウンロードが無効です。もう一度お試しください。",
     "ダウンロードしたファイルが無効です。もう一度お試しください。",
   ],

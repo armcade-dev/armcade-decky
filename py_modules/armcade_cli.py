@@ -321,6 +321,13 @@ class Jobs:
         process stopped before it could answer answers nothing, which is then no failure)."""
         return job is not None and (job in self.dropped or job in self.stopped)
 
+    def outcome(self, job: str | None, result: dict) -> dict:
+        """The result of a job's armcade as the user sees it: one stopped before it could answer (armcade answers
+        `cancelled` only once it listens for the signal) was cancelled, not a failure. Any answer it gave stays."""
+        if self.cancelled(job) and not result.get("ok") and result.get("error", {}).get("code") == "cli_failed":
+            return error("cancelled", {}, "cancelled as it started")
+        return result
+
     def cancel(self, job: str) -> bool:
         """Stops a job: a running one is asked to (it answers `cancelled`), one whose process is not there yet is as
         soon as it is, and a waiting one never starts. False when it is none of them."""

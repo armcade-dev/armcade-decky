@@ -11,7 +11,7 @@ import {
   showModal,
   ToggleField,
 } from "@decky/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { FaGamepad } from "react-icons/fa";
 import * as cli from "./cli";
@@ -175,10 +175,15 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
   const solvedHere = (code: string, byPreparing: boolean) =>
     code === "game_not_prepared" || (byPreparing && code === "emulator_missing");
   const beingPrepared = preparing(preparation.own);
+  const wasPrepared = useRef(false);
   useEffect(() => {
     // Prepared, nothing stops it now; failed, what it did on the way (installing the emulator) still shows, and
     // so does what the emulator then said of the game.
-    if (preparation.own?.ended) refresh();
+    if (beingPrepared) wasPrepared.current = true;
+    else if (preparation.own?.ended && wasPrepared.current) {
+      wasPrepared.current = false; // once: a page opened after the end loaded the game as it is now
+      refresh();
+    }
   }, [preparation.own?.job, preparation.own?.ended]);
   // While its files are being moved, deleted or prepared, or what it needs installed, the game is not played,
   // moved, removed or deleted again.

@@ -86,9 +86,7 @@ class Plugin:
                 items.add if job else None,
             )
             await items.flush()
-            # Stopped before it could answer (armcade answers `cancelled` only once it listens for the signal).
-            if self.jobs.cancelled(job) and result.get("error", {}).get("code") == "cli_failed":
-                result = armcade_cli.error("cancelled", {}, "cancelled as it started")
+            result = self.jobs.outcome(job, result)
         finally:
             self.jobs.finished(job)
         if not result.get("ok"):

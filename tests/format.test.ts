@@ -98,3 +98,16 @@ test("what stops a preparation has a text in every language, with or without wha
     assert.ok(fitting(errors.disk_low, { path: "/home", free: 1, needed: 2, emulator: "Banana Native" }));
   }
 });
+
+test("a download that is not valid names what was downloaded, in every language", () => {
+  for (const errors of [en, es, fr, de, pt, ru, zh, ja]) {
+    const file = fitting(errors.invalid_file, { path: "/b/scph.bin", key: "bios" });
+    assert.ok(file?.includes("{path}") && file.includes("{key}"));
+    const core = fitting(errors.invalid_file, { emulator: "RetroArch", core: "snes9x" });
+    assert.ok(core?.includes("{core}") && !core.includes("{emulator}"));
+    const emulator = fitting(errors.invalid_file, { emulator: "Banana Native" });
+    assert.ok(emulator?.includes("{emulator}"));
+    const other = fitting(errors.invalid_file, { resource: "assets" });
+    assert.ok(other && !other.includes("{"));
+  }
+});

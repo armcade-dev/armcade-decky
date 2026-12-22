@@ -22,7 +22,7 @@ export interface Backend {
   told: (job: string) => Promise<unknown>; // this frontend showed how the job ended: no other is told again
   cancel: (job: string) => Promise<unknown>;
   prepared: () => void; // a game was prepared: what the plugin read of the games is stale
-  ended: (path: string, error?: CliError) => void; // it ended, well or with error (not cancelled): the user is told
+  ended: (path: string, error?: CliError) => void | Promise<void>; // it ended, well or with error (not cancelled): the user is told
 }
 
 export const preparing = (p: Preparation | undefined): p is Preparation => p !== undefined && !p.ended;
@@ -35,9 +35,12 @@ export function createPreparations(store: Store<Preparation | undefined>, backen
   const end = (job: string, path: string, result: Envelope<Prepared> | null) => {
     const error = result && !result.ok && result.error.code !== "cancelled" ? result.error : undefined;
     store.set({ job, path, progress: 0, ended: true, error });
-    void backend.told(job).catch(() => {}); // the backend gone: it has nothing left to tell either
     if (result?.ok) backend.prepared();
-    if (result?.ok || error) backend.ended(path, error);
+    // The backend forgets the end once the user was told, not before: a frontend loaded again meanwhile tells it.
+    void Promise.resolve(result?.ok || error ? backend.ended(path, error) : undefined)
+      .catch(() => {})
+      .then(() => backend.told(job))
+      .catch(() => {}); // the backend gone: it has nothing left to tell either
   };
 
   // Shows the job's events until `result` comes. Events are numbered: one that comes late, after a newer one or
@@ -80,6 +83,8 @@ export function createPreparations(store: Store<Preparation | undefined>, backen
     async restore(): Promise<void> {
       const state = await backend.state();
       if (!state || state.job === store.get()?.job) return;
+      // An end nobody was told of does not take the place of the preparation this frontend has just started.
+      if (state.result && preparing(store.get())) return;
       if (state.result) return end(state.job, state.path, state.result);
       store.set({ job: state.job, path: state.path, step: state.event?.step, progress: state.event?.progress ?? 0 });
       await follow(state.job, state.path, () => backend.wait(state.job), state.event?.seq);

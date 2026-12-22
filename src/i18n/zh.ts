@@ -469,6 +469,7 @@ export const errors: Record<ErrorCode, string | string[]> = {
   arch_mismatch: "{emulator} 是为 {actual} 构建的，而此设备是 {expected}。请卸载后重新安装。",
   invalid_file: [
     "{path} 不是有效的 {key}。请选择其他文件。",
+    "核心 {core} 的下载文件无效。请重试。",
     "{emulator} 的下载文件无效。请重试。",
     "下载的文件无效。请重试。",
   ],

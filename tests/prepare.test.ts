@@ -213,10 +213,12 @@ test("the backend is told a preparation's end was shown, so no later frontend sh
   assert.deepEqual(p.acknowledged, []);
   p.finish(prepared);
   await done;
+  await new Promise((r) => setImmediate(r)); // after the user was told
   assert.deepEqual(p.acknowledged, ["job-1"]);
 
   const taken = fake({ job: "job-old", path: PATH, event: null, result: failure("disk_low") });
   await taken.restore();
+  await new Promise((r) => setImmediate(r));
   assert.deepEqual(taken.acknowledged, ["job-old"]);
 });
 
@@ -233,5 +235,27 @@ test("a preparation that ends while two pages ask about it is told once, by the 
   await first;
   assert.equal(p.store.get()?.error?.code, "disk_low");
   assert.deepEqual(p.told, [`${PATH} disk_low`]);
+  await new Promise((r) => setImmediate(r));
   assert.deepEqual(p.acknowledged, ["job-old"]);
+});
+
+test("an end nobody was told of does not replace the preparation just started", async () => {
+  const p = fake({ job: "job-old", path: "/roms/other.nup", event: null, result: failure("disk_low") });
+  const done = p.start(PATH); // job-1, its call in flight
+  await p.restore(); // a page opens meanwhile
+  assert.equal(p.store.get()?.job, "job-1");
+  assert.equal(preparing(p.store.get()), true);
+  assert.deepEqual(p.told, []);
+  p.finish(prepared);
+  await done;
+});
+
+test("the backend is told the end was shown only after the user was told", async () => {
+  const p = fake(null);
+  const done = p.start(PATH);
+  p.finish(prepared);
+  await done;
+  assert.deepEqual(p.told, [PATH]);
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(p.acknowledged, ["job-1"]);
 });

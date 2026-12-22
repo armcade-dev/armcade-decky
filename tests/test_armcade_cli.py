@@ -293,6 +293,25 @@ class JobsTest(unittest.TestCase):
         jobs.finished("a")
         self.assertFalse(jobs.cancelled("a"))
 
+    def test_a_job_stopped_before_it_answers_was_cancelled_and_any_answer_stays(self):
+        class Proc:
+            returncode = None
+
+            def terminate(self):
+                pass
+
+        jobs = armcade_cli.Jobs()
+        killed = armcade_cli.error("cli_failed", {"exit": -15, "stderr": ""}, "no answer")
+        failed = armcade_cli.error("disk_low", {"path": "/home"}, "no room")
+        done = {"ok": True, "data": {}}
+        self.assertEqual(jobs.outcome("a", killed), killed)  # nobody asked it to stop: a crash
+        jobs.started("a")(Proc())
+        jobs.cancel("a")
+        self.assertEqual(jobs.outcome("a", killed)["error"]["code"], "cancelled")
+        self.assertEqual(jobs.outcome("a", failed), failed)
+        self.assertEqual(jobs.outcome("a", done), done)
+        self.assertEqual(jobs.outcome(None, killed), killed)
+
     def test_unloading_stops_a_job_whose_process_is_not_there_yet(self):
         jobs = armcade_cli.Jobs()
         jobs.starting_job("a")

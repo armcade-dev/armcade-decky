@@ -496,6 +496,7 @@ export const errors: Record<ErrorCode, string | string[]> = {
   arch_mismatch: "{emulator} is built for {actual} and this device is {expected}. Uninstall it and install it again.",
   invalid_file: [
     "{path} is not a valid {key}. Choose another file.",
+    "The download of the {core} core is not valid. Try again.",
     "The download of {emulator} is not valid. Try again.",
     "A downloaded file is not valid. Try again.",
   ],

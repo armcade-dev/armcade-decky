@@ -503,6 +503,7 @@ export const errors: Record<ErrorCode, string | string[]> = {
     "{emulator} está compilado para {actual} y este dispositivo es {expected}. Desinstálalo y vuelve a instalarlo.",
   invalid_file: [
     "{path} no es un archivo {key} válido. Elige otro archivo.",
+    "La descarga del núcleo {core} no es válida. Vuelve a intentarlo.",
     "La descarga de {emulator} no es válida. Vuelve a intentarlo.",
     "Un archivo descargado no es válido. Vuelve a intentarlo.",
   ],
