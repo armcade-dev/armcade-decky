@@ -4,6 +4,7 @@ import {
   type Extra,
   extrasIn,
   matchExtras,
+  nameClash,
   readsExtras,
   release,
   systemOf,
@@ -156,6 +157,11 @@ test("only the games an emulator's builds run read the updates copied to its fol
   assert.equal(readsExtras({ emulator: "eden-nightly" }, "eden", emulators), true);
   assert.equal(readsExtras({ emulator: "banana-native" }, "eden", emulators), false); // a .nup
   assert.equal(readsExtras({}, "eden", emulators), true); // a CLI that does not say what runs it
+});
+
+test("only an extra without identity can clash by name with another", () => {
+  assert.equal(nameClash(extra("/usb/zelda-v1.nsp", "update", zelda, "switch:01007EF00011E800", 65536)), false);
+  assert.equal(nameClash({ ...extra("/usb/ULUS10418", "dlc", "psp:ULUS10418", ""), identity: undefined }), true);
 });
 
 test("an extra's platform is its game's", () => {

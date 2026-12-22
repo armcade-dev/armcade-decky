@@ -21,6 +21,7 @@ All notable changes to this project are documented here. The format follows
   updates and DLC, an update shown by its version ("Update 2.4.0"), and copied to Azahar's updates folder
   (`ROMs/n3ds_updates` when it has none), which the CLI unpacks them into. An encrypted one is shown with its
   problem and cannot be ticked.
+- A PSP DLC not copied because another pack of its game has the same folder name is reported.
 
 ### Changed
 

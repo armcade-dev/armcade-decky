@@ -1,5 +1,6 @@
-// Updates and DLC (Switch files, PSP DLC folders, 3DS CIAs and installed titles): which of those found in a folder belong to games of the library,
-// and which to copy. Pure, so it is tested without Steam or the CLI. Where they go is install.ts's `updatesDest`.
+// Updates and DLC (Switch files, PSP DLC folders, 3DS CIAs and installed titles): which of those found in a folder
+// belong to games of the library, and which to copy. Pure, so it is tested without Steam or the CLI. Where they go is
+// install.ts's `updatesDest`.
 
 import type { CliError } from "./cli";
 
@@ -68,6 +69,10 @@ export function extrasIn(items: object[]): Extra[] {
 
 // Whether an extra can be copied: one with problems would not play.
 export const usable = (extra: Extra): boolean => !extra.problems?.length;
+
+// Whether a file of an extra's name where it goes may be another extra: without an identity (PSP DLC, whose packs all
+// take their game's ID as name) only the name says it is there, so one not copied for its name is worth telling.
+export const nameClash = (extra: Extra): boolean => extra.identity === undefined;
 
 const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 

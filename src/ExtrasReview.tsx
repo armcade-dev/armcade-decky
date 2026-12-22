@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { FaCheckSquare, FaRegSquare } from "react-icons/fa";
 import * as cli from "./cli";
 import type { Root } from "./cli";
-import { type Extra, type GameExtras, type Offer, updateVersion, usable } from "./extras";
+import { type Extra, type GameExtras, nameClash, type Offer, updateVersion, usable } from "./extras";
 import { errorText, t, tn } from "./i18n";
 import { libraryRoots, needed, updatesDest } from "./install";
 import { withJob, withProgress } from "./jobs";
@@ -51,7 +51,7 @@ export interface Copying {
 }
 
 // Copies the offers to where the emulator reads them, one at a time, then points the emulator at that folder when it
-// must be. A cancel stops the rest; one already there counts as no failure.
+// must be. A cancel stops the rest; one already there counts as no failure, unless only its name is.
 export async function copyExtras(
   offers: Offer[],
   place: Place,
@@ -72,7 +72,7 @@ export async function copyExtras(
     );
     if (result.ok) copied++;
     else if (result.error.code === "cancelled") break;
-    else if (result.error.code !== "already_exists") failed.push(errorText(result.error));
+    else if (result.error.code !== "already_exists" || nameClash(extra)) failed.push(errorText(result.error));
   }
   if (copied > 0 && place.dest.set) {
     const set = await cli.configSet(place.emulator, UPDATES_DIR, place.dest.dir, null, null);
