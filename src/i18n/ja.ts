@@ -136,6 +136,16 @@ export const ui: Record<UiKey, string> = {
   "game.remove_help": "ライブラリから削除します。ファイルはディスクに残ります。",
   "game.play": "プレイ",
   "game.fix_button": "解決",
+  "game.prepare": "準備",
+  "prepare.starting": "準備中…",
+  "prepare.download": "エミュレーターをインストール中… {percent}%",
+  "prepare.tools": "ツールをダウンロード中…",
+  "prepare.code": "ゲームコードを書き換え中…",
+  "prepare.extract": "ゲームのシェーダーを検索中… {percent}%",
+  "prepare.shaders": "シェーダーを変換中… {percent}%",
+  "prepare.awake": "10 分ほどかかることがあります。本体をスリープさせないでください。スリープすると準備が止まります。",
+  "prepare.done": "{game} をプレイできます",
+  "prepare.failed": "{game} を準備できませんでした",
   "game.artwork": "アートワークを変更",
   "artwork.title": "{name} のアートワーク",
   "artwork.search": "ゲーム名",
@@ -436,7 +446,7 @@ export const names: Record<string, string> = {
   "help.title_keys": "チケットなしで吸い出したゲーム用の title.keys ファイル",
 };
 
-export const errors: Record<ErrorCode, string> = {
+export const errors: Record<ErrorCode, string | string[]> = {
   usage: "無効なコマンドです：{detail}",
   not_found: "見つかりません：{id}",
   pairing_not_found:
@@ -449,16 +459,51 @@ export const errors: Record<ErrorCode, string> = {
     "このディスクは暗号化されています。同じ名前のキー（.dkey または .key）を同じフォルダーに置いてください。",
   holds_games:
     "このゲームのフォルダーには、ほかのゲーム（{game}）も入っています。先にそれぞれ別のフォルダーに移動してください。",
-  game_unidentified: "このゲームを識別できなかったため、エミュレーターの設定を使用します",
+  game_unidentified: [
+    "このゲームを識別できなかったため、{emulator} で準備できません",
+    "このゲームを識別できなかったため、エミュレーターの設定を使用します",
+  ],
   not_a_game: "これはアップデートまたは DLC です。本編のゲームからプレイしてください。",
   emulator_missing: "{emulator} がインストールされていません",
   emulator_unmanaged:
     "{emulator} は Armcade の外でインストールされています。インストールした場所でアップデートまたはアンインストールしてください。",
   core_missing: "{emulator} には {core} コアが必要です",
-  emulator_unsupported: "このデバイスで {system} のゲームを動かせるエミュレーターはありません",
+  emulator_unsupported: [
+    "{emulator} は {system} のゲームを動かせません",
+    "{emulator} はこのデバイスでは動作しません",
+    "このデバイスで {system} のゲームを動かせるエミュレーターはありません",
+  ],
+  format_unsupported: [
+    "{emulator} は .{format} ファイルを読み込めません",
+    "このデバイスには .{format} ファイルを読み込めるエミュレーターがありません",
+  ],
+  game_not_prepared: [
+    "このゲームは、プレイする前に一度 {emulator} 用に準備する必要があります",
+    "このゲームは、プレイする前に一度準備する必要があります",
+  ],
+  game_unsupported: [
+    "この {emulator} のビルドにはこのゲームが含まれていません",
+    "インストールされているエミュレーターのビルドにはこのゲームが含まれていません",
+  ],
+  game_running: [
+    "{emulator} でゲームが実行中です。終了してからもう一度お試しください。",
+    "ゲームが実行中です。終了してからもう一度お試しください。",
+  ],
+  prepare_busy: "別のゲームを準備中です。完了してからもう一度お試しください。",
+  prepare_failed: ["ゲームを準備できませんでした。ログは本体にあります：{log}", "ゲームを準備できませんでした"],
+  prepare_unsupported: ["{emulator} はこのゲームをそのまま実行します。準備は不要です", "このゲームは準備不要です"],
+  game_name_invalid: [
+    "ファイル名の末尾にゲームの ID が必要です。ファイル名の末尾が [{title_id}] になるように変更してから、ゲームをもう一度追加してください。",
+    "ファイル名の末尾に、角かっこで囲んだゲームの ID が必要です。ファイル名を変更してから、ゲームをもう一度追加してください。",
+  ],
   arch_mismatch:
     "{emulator} は {actual} 向けですが、このデバイスは {expected} です。アンインストールしてから、もう一度インストールしてください。",
-  invalid_file: "{path} は有効な {key} ではありません。別のファイルを選んでください。",
+  invalid_file: [
+    "{path} は有効な {key} ではありません。別のファイルを選んでください。",
+    "コア {core} のダウンロードが無効です。もう一度お試しください。",
+    "{emulator} のダウンロードが無効です。もう一度お試しください。",
+    "ダウンロードしたファイルが無効です。もう一度お試しください。",
+  ],
   version_invalid: "無効なバージョン名です：{version}",
   version_current: "{emulator} は {version} を使用中です。先に別のバージョンに切り替えてください。",
   already_exists: "すでに存在します：{path}",
@@ -468,7 +513,10 @@ export const errors: Record<ErrorCode, string> = {
   setting_differs: "{key} はプラットフォームごとに異なります。プラットフォームを選んでください。",
   setting_unsupported: "{emulator} には {key} の設定がありません",
   setting_scope: "{key} はこのレベルでは設定できません",
-  download_failed: "ダウンロードに失敗しました：{url}。インターネット接続を確認して、もう一度お試しください。",
+  download_failed: [
+    "ダウンロードに失敗しました：{url}。インターネット接続を確認して、もう一度お試しください。",
+    "ダウンロードに失敗しました。インターネット接続を確認して、もう一度お試しください。",
+  ],
   ra_unsupported: "RetroAchievements は {format} ファイルを読み込めません",
   ra_unhashable: "RetroAchievements はこのダンプを識別できません。破損している可能性があります",
   ra_dump_unknown: "RetroAchievements にはこのダンプの実績がありません",

@@ -26,6 +26,7 @@ const PLATFORMS: Record<string, Platform> = {
   wii: { name: "Wii", maker: "Nintendo", kind: "console", year: 2006 },
   wiiu: { name: "Wii U", maker: "Nintendo", kind: "console", year: 2012 },
   switch: { name: "Nintendo Switch", short: "Switch", maker: "Nintendo", kind: "console", year: 2017 },
+  switch2: { name: "Nintendo Switch 2", short: "Switch 2", maker: "Nintendo", kind: "console", year: 2025 },
   gb: { name: "Game Boy", short: "GB", maker: "Nintendo", kind: "handheld", year: 1989 },
   gbc: { name: "Game Boy Color", short: "GBC", maker: "Nintendo", kind: "handheld", year: 1998 },
   gba: { name: "Game Boy Advance", short: "GBA", maker: "Nintendo", kind: "handheld", year: 2001 },

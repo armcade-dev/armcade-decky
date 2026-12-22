@@ -27,20 +27,34 @@ const parent = (path: string) => path.slice(0, path.lastIndexOf("/")) || "/";
 // game of the library and little else, in a few listings however many games there are.
 export const libraryDirs = (paths: string[]): string[] => [...new Set(paths.map(parent))];
 
-// Games with their platform's problems (doctor's: an emulator, a BIOS or keys missing) before their own.
-export function withPlatform(games: Game[], systems: SystemStatus[]): Game[] {
-  const platform = new Map(systems.map((s) => [s.system, s.problems]));
-  return games.map((g) => ({ ...g, problems: [...(platform.get(g.system) ?? []), ...(g.problems ?? [])] }));
+// Games with their platform's problems (doctor's: an emulator, a BIOS or keys missing) before their own. A game the
+// CLI says runs with another emulator than its platform's (its own choice, a format only that one reads) has that
+// emulator's problems instead, from `emulators list`.
+export function withPlatform(
+  games: Game[],
+  systems: SystemStatus[],
+  emulators: { id: string; problems: CliError[] }[] = [],
+): Game[] {
+  const platform = new Map(systems.map((s) => [s.system, s]));
+  return games.map((g) => {
+    const status = platform.get(g.system);
+    const shared =
+      g.emulator && g.emulator !== status?.emulator
+        ? (emulators.find((e) => e.id === g.emulator)?.problems ?? [])
+        : (status?.problems ?? []);
+    return { ...g, problems: [...shared, ...(g.problems ?? [])] };
+  });
 }
 
-// Each shortcut with what the listing says of its file: the game, with its platform's problems (doctor's) before
-// its own; or why there is none (the file is gone, or is no game). A shortcut on one of a game's files is that
-// game's: a disc of a multi-disc game listed as one.
+// Each shortcut with what the listing says of its file: the game, with its platform's problems (doctor's), or its
+// own emulator's, before its own; or why there is none (the file is gone, or is no game). A shortcut on one of a
+// game's files is that game's: a disc of a multi-disc game listed as one.
 export function joinLibrary(
   shortcuts: Shortcut[],
   hidden: (appid: number) => boolean,
   items: (Game | { path: string; reason: string })[],
   systems: SystemStatus[],
+  emulators: { id: string; problems: CliError[] }[] = [],
 ): LibraryGame[] {
   const byPath = new Map(items.map((i) => [i.path, i]));
   const byFile = new Map(items.flatMap((i) => ("files" in i ? i.files.map((f) => [f, i] as const) : [])));
@@ -50,7 +64,7 @@ export function joinLibrary(
     if (!item) return { ...entry, error: { code: "game_missing", params: { path: shortcut.path }, message: "" } };
     if (!("system" in item) || item.kind !== "game")
       return { ...entry, error: { code: "game_unknown", params: { path: shortcut.path }, message: "" } };
-    return { ...entry, game: withPlatform([item], systems)[0] };
+    return { ...entry, game: withPlatform([item], systems, emulators)[0] };
   });
 }
 

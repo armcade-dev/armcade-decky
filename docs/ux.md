@@ -101,7 +101,7 @@ has a settings and a system files section for each, named after the build.
 | Available: "Install" (its main build) and "Details" | CLI `emulators install` |
 | An emulator: its installed builds (the main one when none is) with install and remove, and "Update to X" only when there is one, with a progress bar; the other builds unfold from "3 more builds" | CLI `emulators install`, `update`, `remove` |
 | A build installed outside Armcade (`install`: `system`, `flatpak`): no update nor uninstall, which are done where it was installed; it says how it was installed | CLI `emulators list` |
-| An installed build: "Open" starts it with no game, on its own interface, from a shortcut removed when it closes: for what Armcade offers no setting for | CLI `emulators open <build>`, plugin |
+| An installed build: "Open" starts it with no game, on its own interface, from a shortcut removed when it closes: for what Armcade offers no setting for. Not offered for a build the CLI says is not `openable`: alone, it shows nothing a controller can drive | CLI `emulators open <build>`, `emulators list`, plugin |
 | "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
 | System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |
 | The platforms it runs, each opening its page | CLI `systems list` |
@@ -123,6 +123,7 @@ has a settings and a system files section for each, named after the build.
 |---|---|
 | Artwork, system, emulator, problems, extras (Switch updates and DLC) | CLI `games show` |
 | Play | plugin (`SteamClient.Apps.RunGame`) |
+| Prepare, in place of "Install" and "Fix", for a game its emulator must prepare once (`game_not_prepared`): it takes minutes and installs the emulator too. Its step in words, a bar (moving alone until the step sends a progress), "keep the device awake" and "Cancel"; one game at a time, another's page says so. It goes on with the page closed: the page finds it again, and a toast that opens the page says the game is ready, or that it failed when its page, which says why, is not open | CLI `games prepare` |
 | Remove from library: removes the Steam shortcut | plugin |
 | Change artwork: a page of its own (see [Artwork](#artwork)) | plugin |
 | RetroAchievements: a summary card (unlocked of all, percent, points earned of all, a bar, hardcore and missable left; signed out, the set's achievements and points and a way to sign in), the story (a bar of its steps, the win condition gold once earned, its count and in hardcore when it differs, the next milestone or "Beaten"; with progress, one card: the story on the left and the achievements as numbers on the right, the story's bar replacing the achievements' one), up to six unlocked badges; a refused sign-in, offline or no set for the dump said in one line | CLI `retroachievements show` |
@@ -130,7 +131,7 @@ has a settings and a system files section for each, named after the build.
 | Game settings: each shows whether it is the game's own or the emulator's | CLI `config specs --game` |
 | "Back to the emulator's value" per setting | CLI `config unset --game` |
 | A `game_unidentified` game (e.g. an XCI without keys): settings section disabled, with the reason | CLI `config specs --game` |
-| Advanced: emulator for this game, or back to the platform's (e.g. TOTK on the GCC build) | CLI `games use` |
+| Advanced: emulator for this game, among those `games show` says can run it (every one of its platform with a CLI that does not say), or back to the platform's (e.g. TOTK on the GCC build) | CLI `games use`, `games show` |
 | Hide in Steam: out of Steam's library, still one of Armcade's | plugin (`collectionStore.SetAppsAsHidden`) |
 
 ### Storage
@@ -201,10 +202,12 @@ path used, a convenience only).
    disk, and kept where they are the page says they play only while it is connected. Games in a `ROMs` folder are
    not asked about. X adds from any row.
 3. A shortcut per selected game, named after its `title`, with its artwork (see [Artwork](#artwork)).
-4. **Install what is needed**: the emulators the imported games lack (`emulator_missing`), with progress. Always,
+4. **Install what is needed**: the emulators the imported games lack (`emulator_missing`), with progress: each
+   game's own, as the listing gives it, which may not be its platform's (a format only one emulator reads). Always,
    not only on first run: importing the first PS2 folder later would otherwise leave ARMSX2 to the first "Play",
    which downloads it behind gamescope with nothing on screen.
-5. **Updates and DLC** found in the same search (Switch), for the games added or ones the library has: by game,
+5. **Updates and DLC** found in the same search (Switch), for the games added or ones the library has that run
+   with the emulator whose folder they are copied to (another emulator's games would never read them): by game,
    each with its release ("Update 23", the number the file carries; the version players see is not in it), size and
    file name; the newest update and the DLC not already in the emulator's updates folder come ticked. They are
    copied to that folder, which the emulator is pointed at when it was unset; "Skip" leaves them. A pick of only

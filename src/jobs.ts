@@ -11,11 +11,21 @@ export interface JobEvents<I> {
   onItems?: (items: I[]) => void;
 }
 
-// Runs a CLI job, passing on its events. The job ID tells this job's events from others'.
+// An ID for a job, which tells its events from others'.
+export const newJob = () => `job-${Date.now()}-${next++}`;
+
+// Passes on the progress events of a job, whoever started it, until the function returned is called.
+export function listenJob(job: string, onEvent: (event: Progress) => void): () => void {
+  const listener = addEventListener<[string, Progress]>("progress", (id, msg) => {
+    if (id === job) onEvent(msg);
+  });
+  return () => removeEventListener("progress", listener);
+}
+
+// Runs a CLI job, passing on its events.
 export async function withJob<T, I = never>(run: (job: string) => Promise<T>, events: JobEvents<I> = {}) {
-  const job = `job-${Date.now()}-${next++}`;
-  const progress = addEventListener<[string, Progress]>("progress", (id, msg) => {
-    if (id !== job) return;
+  const job = newJob();
+  const stop = listenJob(job, (msg) => {
     events.onProgress?.(msg.progress);
     events.onStep?.(msg.step, msg.item);
   });
@@ -25,7 +35,7 @@ export async function withJob<T, I = never>(run: (job: string) => Promise<T>, ev
   try {
     return await run(job);
   } finally {
-    removeEventListener("progress", progress);
+    stop();
     removeEventListener("items", items);
   }
 }

@@ -30,3 +30,9 @@ test("a platform is shown by its machine's name, shorter where room is short; it
   assert.equal(platformName("zx"), "zx");
   assert.equal(platformShortName("zx"), "zx");
 });
+
+test("the Switch 2 has its name and goes after the Switch", () => {
+  assert.equal(platformName("switch2"), "Nintendo Switch 2");
+  assert.equal(platformShortName("switch2"), "Switch 2");
+  assert.deepEqual(inPlatformOrder(["switch2", "psx", "switch"]), ["switch", "switch2", "psx"]);
+});

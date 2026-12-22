@@ -271,34 +271,80 @@ class Jobs:
 
     def __init__(self):
         self.procs: dict[str, asyncio.subprocess.Process] = {}
+        self.events: dict[str, dict] = {}
         self.waiting: set[str] = set()
         self.dropped: set[str] = set()
+        self.starting: set[str] = set()
+        self.stopped: set[str] = set()
         self.turn = asyncio.Lock()
 
+    def event(self, job: str, msg: dict) -> dict:
+        """A job's progress line as it goes to the frontend: numbered (`seq`, from 1), as events are not sure to
+        arrive, nor in order, and kept as the job's last until it ends."""
+        seq = self.events.get(job, {}).get("seq", 0) + 1
+        self.events[job] = {**msg, "seq": seq}
+        return self.events[job]
+
+    def last(self, job: str) -> dict | None:
+        """The last event of a running job, for a page that opens while it runs."""
+        return self.events.get(job)
+
+    def starting_job(self, job: str | None) -> None:
+        """A job whose process is about to be started: from here on it can be cancelled."""
+        if job is not None:
+            self.starting.add(job)
+
     def started(self, job: str | None) -> Callable[[asyncio.subprocess.Process], None] | None:
-        """What `run` calls with the job's process, so it can be cancelled."""
+        """What `run` calls with the job's process, so it can be cancelled: at once, when it already was."""
         if job is None:
             return None
-        return lambda proc: self.procs.__setitem__(job, proc)
+
+        def keep(proc: asyncio.subprocess.Process) -> None:
+            self.procs[job] = proc
+            self.starting.discard(job)
+            if job in self.dropped and cancel(proc):
+                self.stopped.add(job)
+
+        return keep
 
     def finished(self, job: str | None) -> None:
         if job is not None:
             self.procs.pop(job, None)
+            self.events.pop(job, None)
+            self.starting.discard(job)
+            self.stopped.discard(job)
+            if job not in self.waiting:
+                self.dropped.discard(job)
+
+    def cancelled(self, job: str | None) -> bool:
+        """Whether the job was asked to stop: before its process was there (it need not start), or after (a
+        process stopped before it could answer answers nothing, which is then no failure)."""
+        return job is not None and (job in self.dropped or job in self.stopped)
+
+    def outcome(self, job: str | None, result: dict) -> dict:
+        """The result of a job's armcade as the user sees it: one stopped before it could answer (armcade answers
+        `cancelled` only once it listens for the signal) was cancelled, not a failure. Any answer it gave stays."""
+        if self.cancelled(job) and not result.get("ok") and result.get("error", {}).get("code") == "cli_failed":
+            return error("cancelled", {}, "cancelled as it started")
+        return result
 
     def cancel(self, job: str) -> bool:
-        """Stops a job: a running one is asked to (it answers `cancelled`), a waiting one never starts. False when
-        it is neither."""
+        """Stops a job: a running one is asked to (it answers `cancelled`), one whose process is not there yet is as
+        soon as it is, and a waiting one never starts. False when it is none of them."""
         proc = self.procs.get(job)
         if proc is not None:
-            return cancel(proc)
-        if job in self.waiting:
+            if not cancel(proc):
+                return False
+            self.stopped.add(job)
+            return True
+        if job in self.waiting or job in self.starting:
             self.dropped.add(job)
             return True
         return False
 
     def cancel_all(self) -> None:
         """Stops everything, for when the plugin unloads: a job left alone would finish with nobody to act on it."""
-        self.dropped |= self.waiting
+        self.dropped |= self.waiting | self.starting
         for proc in list(self.procs.values()):
             cancel(proc)
 
@@ -315,6 +361,53 @@ class Jobs:
             if job is not None:
                 self.waiting.discard(job)
                 self.dropped.discard(job)
+
+
+class Preparation:
+    """The game being prepared (`games prepare`), one at a time, or the last one until the frontend is told how it
+    ended. It takes minutes, and the frontend may be loaded again meanwhile (Steam restarts), losing the call that
+    waited for it: the new one asks for `state`, and `wait`s for one still running."""
+
+    def __init__(self):
+        self.current: dict | None = None
+
+    async def run(self, job: str, path: str, work: Callable[[], Awaitable[dict]]) -> dict:
+        """Runs work, the preparation of path, unless one is running: then it answers `prepare_busy`, as armcade
+        does."""
+        if self.current is not None and self.current["result"] is None:
+            return error("prepare_busy", {}, "another game is being prepared")
+        current = self.current = {"job": job, "path": path, "result": None, "ended": asyncio.Event()}
+        result = error("internal", {}, "the preparation ended without a result")
+        try:
+            result = await work()
+        finally:
+            current["result"] = result
+            current["ended"].set()
+        return result
+
+    def state(self, last: Callable[[str], dict | None]) -> dict | None:
+        """The preparation's job and path with its last event (from `last`) while it runs, or its result, until
+        the frontend says it showed it (`told`): asking forgets nothing, as two pages may ask at once, and one that
+        asked may be gone before it shows anything. None when there is nothing to tell."""
+        current = self.current
+        if current is None:
+            return None
+        return {"job": current["job"], "path": current["path"], "event": last(current["job"]),
+                "result": current["result"]}
+
+    def told(self, job: str) -> None:
+        """The frontend showed how the preparation job ended: it is not told again."""
+        current = self.current
+        if current is not None and current["job"] == job and current["result"] is not None:
+            self.current = None
+
+    async def wait(self, job: str) -> dict | None:
+        """The result of the preparation job once it ends; None when it is not the one running."""
+        current = self.current
+        if current is None or current["job"] != job:
+            return None
+        await current["ended"].wait()
+        return current["result"]
 
 
 async def list_paths(

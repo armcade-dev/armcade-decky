@@ -22,3 +22,9 @@ export function format(template: string, values: Values = {}): string {
 export function fits(template: string, values: Values = {}): boolean {
   return [...template.matchAll(placeholder)].every((m) => has(values, m[1]));
 }
+
+// The first of a code's texts that fits the values: a code that comes with different params (a format one emulator
+// does not read, or none on the device) has a text for each, the one asking for most first. None fits: undefined.
+export function fitting(templates: string | string[], values: Values = {}): string | undefined {
+  return [templates].flat().find((template) => fits(template, values));
+}
