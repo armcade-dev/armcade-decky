@@ -459,13 +459,17 @@ export const errors: Record<ErrorCode, string | string[]> = {
   disc_key_missing:
     "Este disco é criptografado. Coloque a chave dele (.dkey ou .key, com o mesmo nome) na mesma pasta.",
   holds_games: "A pasta deste jogo também contém outros jogos ({game}). Mova-os antes para pastas próprias.",
-  game_unidentified: "Não foi possível identificar este jogo, então ele usa as configurações do emulador",
+  game_unidentified: [
+    "Não foi possível identificar este jogo, então {emulator} não consegue prepará-lo",
+    "Não foi possível identificar este jogo, então ele usa as configurações do emulador",
+  ],
   not_a_game: "Isto é uma atualização ou um DLC. Jogue a partir do jogo principal.",
   emulator_missing: "{emulator} não está instalado",
   emulator_unmanaged: "{emulator} está instalado fora do Armcade. Atualize ou desinstale-o onde ele foi instalado.",
   core_missing: "{emulator} precisa do núcleo {core}",
   emulator_unsupported: [
-    "{emulator} não lê arquivos .{format}",
+    "{emulator} não roda jogos de {system}",
+    "{emulator} não funciona neste dispositivo",
     "Nenhum emulador roda jogos de {system} neste dispositivo",
   ],
   format_unsupported: [
@@ -509,7 +513,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   setting_differs: "{key} é diferente em cada plataforma. Escolha uma plataforma.",
   setting_unsupported: "{emulator} não tem a configuração {key}",
   setting_scope: "{key} não pode ser alterado neste nível",
-  download_failed: "Falha no download: {url}. Verifique sua conexão com a internet e tente novamente.",
+  download_failed: [
+    "Falha no download: {url}. Verifique sua conexão com a internet e tente novamente.",
+    "Falha no download. Verifique sua conexão com a internet e tente novamente.",
+  ],
   ra_unsupported: "O RetroAchievements não consegue ler arquivos {format}",
   ra_unhashable: "O RetroAchievements não consegue identificar este dump: ele pode estar danificado",
   ra_dump_unknown: "O RetroAchievements não tem conquistas para este dump",

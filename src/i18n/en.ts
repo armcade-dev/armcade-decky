@@ -456,12 +456,19 @@ export const errors: Record<ErrorCode, string | string[]> = {
   game_unknown: "Not a game for a supported platform: {path}",
   disc_key_missing: "This disc is encrypted. Put its key (.dkey or .key, with the same name) in the same folder.",
   holds_games: "This game's folder also holds other games ({game}). Move them to their own folders first.",
-  game_unidentified: "This game could not be identified, so it uses the emulator's settings",
+  game_unidentified: [
+    "This game could not be identified, so {emulator} cannot prepare it",
+    "This game could not be identified, so it uses the emulator's settings",
+  ],
   not_a_game: "This is an update or DLC. Play it from its game.",
   emulator_missing: "{emulator} is not installed",
   emulator_unmanaged: "{emulator} is installed outside Armcade. Update or remove it where it was installed.",
   core_missing: "{emulator} needs the {core} core",
-  emulator_unsupported: ["{emulator} does not read .{format} files", "No emulator runs {system} games on this device"],
+  emulator_unsupported: [
+    "{emulator} does not run {system} games",
+    "{emulator} does not run on this device",
+    "No emulator runs {system} games on this device",
+  ],
   format_unsupported: ["{emulator} does not read .{format} files", "No emulator on this device reads .{format} files"],
   game_not_prepared: [
     "This game must be prepared for {emulator} once before it can be played",
@@ -496,7 +503,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   setting_differs: "{key} is different on each platform. Choose a platform.",
   setting_unsupported: "{emulator} has no setting {key}",
   setting_scope: "{key} cannot be set at this level",
-  download_failed: "Download failed: {url}. Check your internet connection and try again.",
+  download_failed: [
+    "Download failed: {url}. Check your internet connection and try again.",
+    "Download failed. Check your internet connection and try again.",
+  ],
   ra_unsupported: "RetroAchievements cannot read {format} files",
   ra_unhashable: "RetroAchievements cannot identify this dump: it may be damaged",
   ra_dump_unknown: "RetroAchievements has no achievements for this dump",

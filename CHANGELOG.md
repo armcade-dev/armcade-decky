@@ -28,6 +28,8 @@ All notable changes to this project are documented here. The format follows
 
 - Updating Armcade from its quick access panel or Settings › About: the button stayed after the update until the
   panel was opened again, inviting a second install.
+- An emulator that does not run a system, or does not run on the device, was reported as "No emulator runs…" or
+  in the CLI's English: it now has a text of its own.
 
 ## [0.5.0] - 2026-12-20
 

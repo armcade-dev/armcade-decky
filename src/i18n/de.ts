@@ -460,14 +460,18 @@ export const errors: Record<ErrorCode, string | string[]> = {
   disc_key_missing:
     "Diese Disc ist verschlüsselt. Lege ihren Schlüssel (.dkey oder .key, gleicher Name) in denselben Ordner.",
   holds_games: "Der Ordner dieses Spiels enthält auch andere Spiele ({game}). Verschiebe sie zuerst in eigene Ordner.",
-  game_unidentified: "Dieses Spiel wurde nicht erkannt und verwendet deshalb die Emulator-Einstellungen",
+  game_unidentified: [
+    "Dieses Spiel wurde nicht erkannt, deshalb kann {emulator} es nicht vorbereiten",
+    "Dieses Spiel wurde nicht erkannt und verwendet deshalb die Emulator-Einstellungen",
+  ],
   not_a_game: "Das ist ein Update oder DLC. Starte es über das zugehörige Spiel.",
   emulator_missing: "{emulator} ist nicht installiert",
   emulator_unmanaged:
     "{emulator} ist außerhalb von Armcade installiert. Aktualisiere oder entferne es dort, wo es installiert wurde.",
   core_missing: "{emulator} benötigt den Core {core}",
   emulator_unsupported: [
-    "{emulator} kann .{format}-Dateien nicht lesen",
+    "{emulator} kann keine Spiele für {system} ausführen",
+    "{emulator} läuft nicht auf diesem Gerät",
     "Kein Emulator kann Spiele für {system} auf diesem Gerät ausführen",
   ],
   format_unsupported: [
@@ -511,7 +515,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   setting_differs: "{key} ist auf jeder Plattform anders. Wähle eine Plattform.",
   setting_unsupported: "{emulator} hat keine Einstellung {key}",
   setting_scope: "{key} kann auf dieser Ebene nicht festgelegt werden",
-  download_failed: "Download fehlgeschlagen: {url}. Prüfe deine Internetverbindung und versuche es erneut.",
+  download_failed: [
+    "Download fehlgeschlagen: {url}. Prüfe deine Internetverbindung und versuche es erneut.",
+    "Download fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.",
+  ],
   ra_unsupported: "RetroAchievements kann {format}-Dateien nicht lesen",
   ra_unhashable: "RetroAchievements kann diesen Dump nicht erkennen: Er ist möglicherweise beschädigt",
   ra_dump_unknown: "RetroAchievements hat keine Errungenschaften für diesen Dump",

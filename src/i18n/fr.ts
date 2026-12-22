@@ -458,14 +458,18 @@ export const errors: Record<ErrorCode, string | string[]> = {
   disc_key_missing: "Ce disque est chiffré. Placez sa clé (.dkey ou .key, du même nom) dans le même dossier.",
   holds_games:
     "Le dossier de ce jeu contient aussi d’autres jeux ({game}). Déplacez-les d’abord dans leurs propres dossiers.",
-  game_unidentified: "Ce jeu n’a pas pu être identifié : il utilise donc les paramètres de l’émulateur",
+  game_unidentified: [
+    "Ce jeu n’a pas pu être identifié : {emulator} ne peut donc pas le préparer",
+    "Ce jeu n’a pas pu être identifié : il utilise donc les paramètres de l’émulateur",
+  ],
   not_a_game: "Ceci est une mise à jour ou un DLC. Lancez-le depuis son jeu.",
   emulator_missing: "{emulator} n’est pas installé",
   emulator_unmanaged:
     "{emulator} est installé en dehors d’Armcade. Mettez-le à jour ou désinstallez-le là où il a été installé.",
   core_missing: "{emulator} a besoin du cœur {core}",
   emulator_unsupported: [
-    "{emulator} ne lit pas les fichiers .{format}",
+    "{emulator} ne fait pas tourner les jeux {system}",
+    "{emulator} ne fonctionne pas sur cet appareil",
     "Aucun émulateur ne fait tourner les jeux {system} sur cet appareil",
   ],
   format_unsupported: [
@@ -509,7 +513,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   setting_differs: "{key} diffère selon la plateforme. Choisissez une plateforme.",
   setting_unsupported: "{emulator} n’a pas de paramètre {key}",
   setting_scope: "{key} ne peut pas être défini à ce niveau",
-  download_failed: "Échec du téléchargement : {url}. Vérifiez votre connexion Internet et réessayez.",
+  download_failed: [
+    "Échec du téléchargement : {url}. Vérifiez votre connexion Internet et réessayez.",
+    "Échec du téléchargement. Vérifiez votre connexion Internet et réessayez.",
+  ],
   ra_unsupported: "RetroAchievements ne peut pas lire les fichiers {format}",
   ra_unhashable: "RetroAchievements ne peut pas identifier ce dump : il est peut-être endommagé",
   ra_dump_unknown: "RetroAchievements n’a aucun succès pour ce dump",

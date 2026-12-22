@@ -59,6 +59,30 @@ test("a format nothing reads has a text in every language, for one emulator or f
   }
 });
 
+test("an emulator that cannot be used has a text for each way the CLI says it", () => {
+  for (const errors of [en, es, fr, de, pt, ru, zh, ja]) {
+    const forSystem = fitting(errors.emulator_unsupported, { emulator: "Eden", system: "ps2" });
+    assert.ok(forSystem?.includes("{emulator}") && forSystem.includes("{system}"));
+    const forDevice = fitting(errors.emulator_unsupported, { emulator: "Banana Native", arch: "x86_64" });
+    assert.ok(forDevice?.includes("{emulator}") && !forDevice.includes("{system}"));
+    const none = fitting(errors.emulator_unsupported, { system: "switch2", arch: "x86_64" });
+    assert.ok(none?.includes("{system}") && !none.includes("{emulator}"));
+  }
+});
+
+test("a preparation's own failures do not borrow the texts of other commands", () => {
+  for (const errors of [en, es, fr, de, pt, ru, zh, ja]) {
+    // Its download names no URL, and its unidentified game is not about settings.
+    const download = fitting(errors.download_failed, { path: "/r/a.nup", emulator: "Banana Native" });
+    assert.ok(download && !download.includes("{"));
+    assert.ok(fitting(errors.download_failed, { url: "https://x" })?.includes("{url}"));
+    const settings = fitting(errors.game_unidentified, { path: "/r/a.nup" });
+    const preparing = fitting(errors.game_unidentified, { path: "/r/a.nup", emulator: "Banana Native" });
+    assert.ok(settings && !settings.includes("{emulator}"));
+    assert.ok(preparing?.includes("{emulator}"));
+  }
+});
+
 test("what stops a preparation has a text in every language, with or without what it names", () => {
   for (const errors of [en, es, fr, de, pt, ru, zh, ja]) {
     assert.ok(fitting(errors.game_running, { emulator: "Banana Native" })?.includes("{emulator}"));

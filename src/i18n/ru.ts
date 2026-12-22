@@ -456,12 +456,19 @@ export const errors: Record<ErrorCode, string | string[]> = {
   game_unknown: "Это не игра для поддерживаемой платформы: {path}",
   disc_key_missing: "Этот диск зашифрован. Положите его ключ (.dkey или .key с тем же именем) в ту же папку.",
   holds_games: "В папке этой игры есть и другие игры ({game}). Сначала переместите их в отдельные папки.",
-  game_unidentified: "Не удалось определить игру, поэтому для неё действуют настройки эмулятора",
+  game_unidentified: [
+    "Не удалось определить игру, поэтому {emulator} не может её подготовить",
+    "Не удалось определить игру, поэтому для неё действуют настройки эмулятора",
+  ],
   not_a_game: "Это обновление или DLC. Запускайте его через саму игру.",
   emulator_missing: "{emulator} не установлен",
   emulator_unmanaged: "{emulator} установлен вне Armcade. Обновите или удалите его там, где он был установлен.",
   core_missing: "Для {emulator} нужно ядро {core}",
-  emulator_unsupported: ["{emulator} не читает файлы .{format}", "На этом устройстве нет эмулятора для игр {system}"],
+  emulator_unsupported: [
+    "{emulator} не запускает игры {system}",
+    "{emulator} не работает на этом устройстве",
+    "На этом устройстве нет эмулятора для игр {system}",
+  ],
   format_unsupported: [
     "{emulator} не читает файлы .{format}",
     "На этом устройстве нет эмулятора, читающего файлы .{format}",
@@ -499,7 +506,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   setting_differs: "Параметр {key} отличается на разных платформах. Выберите платформу.",
   setting_unsupported: "В {emulator} нет параметра {key}",
   setting_scope: "Параметр {key} нельзя задать на этом уровне",
-  download_failed: "Ошибка загрузки: {url}. Проверьте подключение к интернету и повторите попытку.",
+  download_failed: [
+    "Ошибка загрузки: {url}. Проверьте подключение к интернету и повторите попытку.",
+    "Ошибка загрузки. Проверьте подключение к интернету и повторите попытку.",
+  ],
   ra_unsupported: "RetroAchievements не может читать файлы {format}",
   ra_unhashable: "RetroAchievements не может опознать этот дамп: возможно, он повреждён",
   ra_dump_unknown: "В RetroAchievements нет достижений для этого дампа",

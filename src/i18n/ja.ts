@@ -458,14 +458,18 @@ export const errors: Record<ErrorCode, string | string[]> = {
     "このディスクは暗号化されています。同じ名前のキー（.dkey または .key）を同じフォルダーに置いてください。",
   holds_games:
     "このゲームのフォルダーには、ほかのゲーム（{game}）も入っています。先にそれぞれ別のフォルダーに移動してください。",
-  game_unidentified: "このゲームを識別できなかったため、エミュレーターの設定を使用します",
+  game_unidentified: [
+    "このゲームを識別できなかったため、{emulator} で準備できません",
+    "このゲームを識別できなかったため、エミュレーターの設定を使用します",
+  ],
   not_a_game: "これはアップデートまたは DLC です。本編のゲームからプレイしてください。",
   emulator_missing: "{emulator} がインストールされていません",
   emulator_unmanaged:
     "{emulator} は Armcade の外でインストールされています。インストールした場所でアップデートまたはアンインストールしてください。",
   core_missing: "{emulator} には {core} コアが必要です",
   emulator_unsupported: [
-    "{emulator} は .{format} ファイルを読み込めません",
+    "{emulator} は {system} のゲームを動かせません",
+    "{emulator} はこのデバイスでは動作しません",
     "このデバイスで {system} のゲームを動かせるエミュレーターはありません",
   ],
   format_unsupported: [
@@ -503,7 +507,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   setting_differs: "{key} はプラットフォームごとに異なります。プラットフォームを選んでください。",
   setting_unsupported: "{emulator} には {key} の設定がありません",
   setting_scope: "{key} はこのレベルでは設定できません",
-  download_failed: "ダウンロードに失敗しました：{url}。インターネット接続を確認して、もう一度お試しください。",
+  download_failed: [
+    "ダウンロードに失敗しました：{url}。インターネット接続を確認して、もう一度お試しください。",
+    "ダウンロードに失敗しました。インターネット接続を確認して、もう一度お試しください。",
+  ],
   ra_unsupported: "RetroAchievements は {format} ファイルを読み込めません",
   ra_unhashable: "RetroAchievements はこのダンプを識別できません。破損している可能性があります",
   ra_dump_unknown: "RetroAchievements にはこのダンプの実績がありません",

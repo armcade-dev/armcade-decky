@@ -456,13 +456,17 @@ export const errors: Record<ErrorCode, string | string[]> = {
   disc_key_missing: "Este disco está cifrado. Pon su clave (.dkey o .key, con el mismo nombre) en la misma carpeta.",
   holds_games:
     "La carpeta de este juego también contiene otros juegos ({game}). Muévelos antes a sus propias carpetas.",
-  game_unidentified: "No se ha podido identificar este juego, así que usa los ajustes del emulador",
+  game_unidentified: [
+    "No se ha podido identificar este juego, así que {emulator} no puede prepararlo",
+    "No se ha podido identificar este juego, así que usa los ajustes del emulador",
+  ],
   not_a_game: "Es una actualización o un DLC. Juégalo desde su juego.",
   emulator_missing: "{emulator} no está instalado",
   emulator_unmanaged: "{emulator} está instalado fuera de Armcade. Actualízalo o desinstálalo donde se instaló.",
   core_missing: "{emulator} necesita el núcleo {core}",
   emulator_unsupported: [
-    "{emulator} no lee archivos .{format}",
+    "{emulator} no ejecuta juegos de {system}",
+    "{emulator} no funciona en este dispositivo",
     "Ningún emulador ejecuta juegos de {system} en este dispositivo",
   ],
   format_unsupported: [
@@ -506,7 +510,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   setting_differs: "{key} es distinto en cada plataforma. Elige una plataforma.",
   setting_unsupported: "{emulator} no tiene el ajuste {key}",
   setting_scope: "{key} no se puede cambiar a este nivel",
-  download_failed: "Error en la descarga: {url}. Comprueba tu conexión a internet y vuelve a intentarlo.",
+  download_failed: [
+    "Error en la descarga: {url}. Comprueba tu conexión a internet y vuelve a intentarlo.",
+    "Error en la descarga. Comprueba tu conexión a internet y vuelve a intentarlo.",
+  ],
   ra_unsupported: "RetroAchievements no puede leer archivos {format}",
   ra_unhashable: "RetroAchievements no puede identificar este volcado: puede estar dañado",
   ra_dump_unknown: "RetroAchievements no tiene logros para este volcado",
