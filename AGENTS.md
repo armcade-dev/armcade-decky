@@ -33,7 +33,10 @@ Read before changing anything: [`docs/ux.md`](docs/ux.md) (principles and naviga
 - Translate `code` and `params`; `message` is an English fallback only.
 - A job's progress reaches the frontend as `progress` events with the job ID the frontend gave. Decky promises
   neither their delivery nor their order: the backend numbers them (`seq`, from 1) and keeps each running job's last
-  one, for a page that opens mid-job to start from.
+  one, for a page that opens mid-job to start from; a preparation's page drops an event older than one it has shown.
+- A job that outlives its page (`games prepare`, minutes, during which Steam may load the frontend again) keeps its
+  state in the backend, one preparation at a time: a page asks `games_prepare_state` as it opens (the one running,
+  with its last event, or how the last one ended, told once) and takes up a running one with `games_prepare_wait`.
 - Settings screens come from `config specs --emulator <e> [--system <s>] [--game <path>]`. Never hardcode a
   setting's options: each emulator offers its own.
 - Run the CLI with an explicit environment: no Decky `LD_LIBRARY_PATH`, `XDG_RUNTIME_DIR=/run/user/<uid>`.

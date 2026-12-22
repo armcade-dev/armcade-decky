@@ -139,6 +139,15 @@ export const ui: Record<UiKey, string> = {
   "game.remove_help": "Entfernt es aus deiner Bibliothek. Die Dateien bleiben auf dem Datenträger.",
   "game.play": "Spielen",
   "game.fix_button": "Beheben",
+  "game.prepare": "Vorbereiten",
+  "prepare.starting": "Wird vorbereitet…",
+  "prepare.tools": "Werkzeuge werden heruntergeladen…",
+  "prepare.code": "Spielcode wird umgeschrieben…",
+  "prepare.extract": "Shader des Spiels werden gesucht… {percent} %",
+  "prepare.shaders": "Shader werden übersetzt… {percent} %",
+  "prepare.awake": "Das kann 10 Minuten dauern. Lass das Gerät an: Im Standby bricht die Vorbereitung ab.",
+  "prepare.done": "{game} ist spielbereit",
+  "prepare.failed": "{game} konnte nicht vorbereitet werden",
   "game.artwork": "Artwork ändern",
   "artwork.title": "Artwork für {name}",
   "artwork.search": "Spielname",
@@ -465,9 +474,30 @@ export const errors: Record<ErrorCode, string | string[]> = {
     "{emulator} kann .{format}-Dateien nicht lesen",
     "Kein Emulator auf diesem Gerät kann .{format}-Dateien lesen",
   ],
+  game_not_prepared: [
+    "Dieses Spiel muss einmal für {emulator} vorbereitet werden, bevor es gespielt werden kann",
+    "Dieses Spiel muss einmal vorbereitet werden, bevor es gespielt werden kann",
+  ],
   game_unsupported: [
     "Dieser Build von {emulator} enthält dieses Spiel nicht",
     "Der installierte Build des Emulators enthält dieses Spiel nicht",
+  ],
+  game_running: [
+    "In {emulator} läuft ein Spiel. Schließe es und versuche es erneut.",
+    "Es läuft ein Spiel. Schließe es und versuche es erneut.",
+  ],
+  prepare_busy: "Ein anderes Spiel wird gerade vorbereitet. Versuche es erneut, wenn es fertig ist.",
+  prepare_failed: [
+    "Das Spiel konnte nicht vorbereitet werden. Das Protokoll liegt auf dem Gerät: {log}",
+    "Das Spiel konnte nicht vorbereitet werden",
+  ],
+  prepare_unsupported: [
+    "{emulator} startet dieses Spiel so, wie es ist: Es gibt nichts vorzubereiten",
+    "Für dieses Spiel gibt es nichts vorzubereiten",
+  ],
+  game_name_invalid: [
+    "Der Dateiname muss mit der ID des Spiels enden. Benenne die Datei so um, dass ihr Name auf [{title_id}] endet, und füge das Spiel erneut hinzu.",
+    "Der Dateiname muss mit der ID des Spiels in eckigen Klammern enden. Benenne die Datei um und füge das Spiel erneut hinzu.",
   ],
   arch_mismatch:
     "{emulator} ist für {actual} erstellt, dieses Gerät nutzt {expected}. Deinstalliere es und installiere es neu.",

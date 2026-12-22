@@ -10,6 +10,11 @@ All notable changes to this project are documented here. The format follows
 
 - Nintendo Switch 2 as a platform, with the Switch's icon, and its games (`.nup`), which Banana Native runs. Needs
   a CLI that knows them.
+- A game's page: "Prepare", for a game its emulator must prepare once before it runs (a Switch 2 game for Banana
+  Native; it rewrites the game's code and translates its shaders, for minutes). It installs the emulator when
+  missing, shows each step with a bar and can be cancelled. One game is prepared at a time, and it goes on with the
+  page closed: the page finds it again, and a toast says when the game is ready or could not be prepared. Needs the
+  CLI's `games prepare`.
 
 ### Changed
 

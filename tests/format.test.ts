@@ -38,10 +38,13 @@ test("a code with several texts takes the first that fits its values, none when 
   assert.equal(fitting(invalidFile, {}), undefined);
 });
 
-test("a game that is not in the build has a text in every language, with or without its emulator", () => {
+test("a game that is not prepared, or not in the build, has a text in every language, with or without its emulator", () => {
   for (const errors of [en, es, fr, de, pt, ru, zh, ja]) {
-    assert.ok(fitting(errors.game_unsupported, { emulator: "Banana Native" })?.includes("{emulator}"));
-    assert.ok(fitting(errors.game_unsupported, {}));
+    for (const code of ["game_not_prepared", "game_unsupported"] as const) {
+      const named = fitting(errors[code], { emulator: "Banana Native" });
+      assert.ok(named?.includes("{emulator}"), code);
+      assert.ok(fitting(errors[code], {}), code);
+    }
   }
 });
 
@@ -53,5 +56,21 @@ test("a format nothing reads has a text in every language, for one emulator or f
     assert.ok(none?.includes(".{format}") && !none.includes("{emulator}"));
     // A system no emulator runs keeps its text when the error names no format.
     assert.ok(fitting(errors.emulator_unsupported, { system: "switch2", arch: "x86_64" })?.includes("{system}"));
+  }
+});
+
+test("what stops a preparation has a text in every language, with or without what it names", () => {
+  for (const errors of [en, es, fr, de, pt, ru, zh, ja]) {
+    assert.ok(fitting(errors.game_running, { emulator: "Banana Native" })?.includes("{emulator}"));
+    assert.ok(fitting(errors.game_running, {}));
+    assert.ok(fitting(errors.prepare_failed, { path: "/r/a.nup", log: "/home/a/prepare.log" })?.includes("{log}"));
+    assert.ok(fitting(errors.prepare_failed, {}));
+    assert.ok(fitting(errors.prepare_busy, {}));
+    const params = { path: "/r/a.nup", emulator: "Banana Native" };
+    assert.ok(fitting(errors.prepare_unsupported, params)?.includes("{emulator}"));
+    assert.ok(fitting(errors.prepare_unsupported, {}));
+    assert.ok(fitting(errors.game_name_invalid, { ...params, title_id: "0100ABCD01234000" })?.includes("[{title_id}]"));
+    assert.ok(fitting(errors.game_name_invalid, params));
+    assert.ok(fitting(errors.disk_low, { path: "/home", free: 1, needed: 2, emulator: "Banana Native" }));
   }
 });

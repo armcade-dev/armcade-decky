@@ -123,6 +123,7 @@ has a settings and a system files section for each, named after the build.
 |---|---|
 | Artwork, system, emulator, problems, extras (Switch updates and DLC) | CLI `games show` |
 | Play | plugin (`SteamClient.Apps.RunGame`) |
+| Prepare, in place of "Install" and "Fix", for a game its emulator must prepare once (`game_not_prepared`): it takes minutes and installs the emulator too. Its step in words, a bar (moving alone until the step sends a progress), "keep the device awake" and "Cancel"; one game at a time, another's page says so. It goes on with the page closed: the page finds it again, and a toast that opens the page says the game is ready, or that it failed when its page, which says why, is not open | CLI `games prepare` |
 | Remove from library: removes the Steam shortcut | plugin |
 | Change artwork: a page of its own (see [Artwork](#artwork)) | plugin |
 | RetroAchievements: a summary card (unlocked of all, percent, points earned of all, a bar, hardcore and missable left; signed out, the set's achievements and points and a way to sign in), the story (a bar of its steps, the win condition gold once earned, its count and in hardcore when it differs, the next milestone or "Beaten"; with progress, one card: the story on the left and the achievements as numbers on the right, the story's bar replacing the achievements' one), up to six unlocked badges; a refused sign-in, offline or no set for the dump said in one line | CLI `retroachievements show` |

@@ -19,7 +19,13 @@ export type ErrorCode =
   | "core_missing"
   | "emulator_unsupported"
   | "format_unsupported"
+  | "game_not_prepared"
   | "game_unsupported"
+  | "game_running"
+  | "prepare_busy"
+  | "prepare_failed"
+  | "prepare_unsupported"
+  | "game_name_invalid"
   | "arch_mismatch"
   | "invalid_file"
   | "version_invalid"
@@ -199,6 +205,27 @@ export const gamesCandidates = callable<[job: string, dir: string], Envelope<Lis
 export const gamesHere = callable<[job: string, dir: string], Envelope<Listing<Candidate>>>("games_here");
 // Deletes a game's files, every one of them, and forgets the emulator chosen for it.
 export const gamesRemove = callable<[path: string], Envelope<{ path: string }>>("games_remove");
+// A game prepared for its emulator: `pack` is what the emulator runs in its place.
+export interface Prepared {
+  path: string;
+  emulator: string;
+  pack: string;
+}
+// The preparation the backend runs, with its last event, or how the last one ended.
+export interface PrepareState {
+  job: string;
+  path: string;
+  event: Progress | null;
+  result: Envelope<Prepared> | null;
+}
+// Prepares a game for its emulator, which takes minutes: a job, one at a time, with the steps `tools`, `code`,
+// `extract` and `shaders` (`tools` has no real progress: it stays 0). It goes on in the backend whatever becomes of
+// the page.
+export const gamesPrepare = callable<[job: string, path: string], Envelope<Prepared>>("games_prepare");
+// What a page asks as it opens: the preparation running, or how one ended that nobody was told of (told once).
+export const gamesPrepareState = callable<[], PrepareState | null>("games_prepare_state");
+// The result of a preparation that is running, for a page that did not start it; null when it is not.
+export const gamesPrepareWait = callable<[job: string], Envelope<Prepared> | null>("games_prepare_wait");
 // Stops a running job, which then answers `cancelled`.
 export const jobCancel = callable<[job: string], boolean>("job_cancel");
 // cores: a frontend's to install too.

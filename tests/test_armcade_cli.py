@@ -267,6 +267,75 @@ class JobsTest(unittest.TestCase):
         self.assertEqual(jobs.last("b")["seq"], 1)
 
 
+class PreparationTest(unittest.TestCase):
+    PREPARED = {"ok": True, "data": {"path": "/r/a.nup", "emulator": "banana-native", "pack": "/packs/a"}}
+
+    def test_one_at_a_time_and_its_state_while_it_runs(self):
+        async def scenario():
+            preparation = armcade_cli.Preparation()
+            release = asyncio.Event()
+            last = {"job-1": {"step": "shaders", "progress": 0.4, "seq": 3}}
+
+            async def work():
+                await release.wait()
+                return self.PREPARED
+
+            self.assertIsNone(preparation.state(last.get))
+            first = asyncio.ensure_future(preparation.run("job-1", "/r/a.nup", work))
+            await asyncio.sleep(0)
+            busy = await preparation.run("job-2", "/r/b.nup", work)
+            running = preparation.state(last.get)
+            waiting = asyncio.ensure_future(preparation.wait("job-1"))
+            other = await preparation.wait("job-2")
+            release.set()
+            return busy, running, await first, await waiting, other
+
+        busy, running, first, waited, other = asyncio.run(scenario())
+        self.assertEqual(busy["error"]["code"], "prepare_busy")
+        self.assertEqual(
+            running,
+            {"job": "job-1", "path": "/r/a.nup", "event": {"step": "shaders", "progress": 0.4, "seq": 3}, "result": None},
+        )
+        self.assertEqual(first, self.PREPARED)
+        self.assertEqual(waited, self.PREPARED)  # a frontend that did not start it gets the same result
+        self.assertIsNone(other)
+
+    def test_how_it_ended_is_told_once_and_another_can_start(self):
+        async def scenario():
+            preparation = armcade_cli.Preparation()
+            failed = armcade_cli.error("prepare_failed", {"log": "/logs/a.log"}, "failed")
+
+            async def fail():
+                return failed
+
+            async def work():
+                return self.PREPARED
+
+            await preparation.run("job-1", "/r/a.nup", fail)
+            told = preparation.state(lambda job: None)
+            again = preparation.state(lambda job: None)
+            second = await preparation.run("job-2", "/r/a.nup", work)
+            return failed, told, again, second
+
+        failed, told, again, second = asyncio.run(scenario())
+        self.assertEqual(told, {"job": "job-1", "path": "/r/a.nup", "event": None, "result": failed})
+        self.assertIsNone(again)
+        self.assertEqual(second, self.PREPARED)
+
+    def test_work_that_raises_still_ends_the_preparation(self):
+        async def scenario():
+            preparation = armcade_cli.Preparation()
+
+            async def work():
+                raise OSError("gone")
+
+            with self.assertRaises(OSError):
+                await preparation.run("job-1", "/r/a.nup", work)
+            return preparation.state(lambda job: None)
+
+        self.assertEqual(asyncio.run(scenario())["result"]["error"]["code"], "internal")
+
+
 class MountsTest(unittest.TestCase):
     def test_mount_root(self):
         self.assertEqual(armcade_cli.mount_root("/run/media/armada/SANDISK/ROMs/gc/a.rvz"), "/run/media/armada/SANDISK")

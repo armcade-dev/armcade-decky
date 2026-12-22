@@ -136,6 +136,15 @@ export const ui: Record<UiKey, string> = {
   "game.remove_help": "Lo quita de tu biblioteca. Sus archivos se quedan en el disco.",
   "game.play": "Jugar",
   "game.fix_button": "Resolver",
+  "game.prepare": "Preparar",
+  "prepare.starting": "Preparando…",
+  "prepare.tools": "Descargando las herramientas…",
+  "prepare.code": "Reescribiendo el código del juego…",
+  "prepare.extract": "Buscando los shaders del juego… {percent} %",
+  "prepare.shaders": "Traduciendo shaders… {percent} %",
+  "prepare.awake": "Puede tardar 10 minutos. Mantén el dispositivo encendido: se detiene si entra en reposo.",
+  "prepare.done": "{game} está listo para jugar",
+  "prepare.failed": "No se pudo preparar {game}",
   "game.artwork": "Cambiar imágenes",
   "artwork.title": "Imágenes de {name}",
   "artwork.search": "Nombre del juego",
@@ -460,9 +469,30 @@ export const errors: Record<ErrorCode, string | string[]> = {
     "{emulator} no lee archivos .{format}",
     "Ningún emulador de este dispositivo lee archivos .{format}",
   ],
+  game_not_prepared: [
+    "Hay que preparar este juego para {emulator} una vez antes de poder jugarlo",
+    "Hay que preparar este juego una vez antes de poder jugarlo",
+  ],
   game_unsupported: [
     "Esta compilación de {emulator} no incluye este juego",
     "La compilación instalada de su emulador no incluye este juego",
+  ],
+  game_running: [
+    "Hay un juego abierto en {emulator}. Ciérralo y vuelve a intentarlo.",
+    "Hay un juego abierto. Ciérralo y vuelve a intentarlo.",
+  ],
+  prepare_busy: "Se está preparando otro juego. Vuelve a intentarlo cuando termine.",
+  prepare_failed: [
+    "No se pudo preparar el juego. El registro está en el dispositivo: {log}",
+    "No se pudo preparar el juego",
+  ],
+  prepare_unsupported: [
+    "{emulator} ejecuta este juego tal cual: no hay nada que preparar",
+    "No hay nada que preparar para este juego",
+  ],
+  game_name_invalid: [
+    "El nombre del archivo debe terminar con el ID del juego. Renombra el archivo para que su nombre termine en [{title_id}] y vuelve a añadir el juego.",
+    "El nombre del archivo debe terminar con el ID del juego entre corchetes. Renombra el archivo y vuelve a añadir el juego.",
   ],
   arch_mismatch:
     "{emulator} está compilado para {actual} y este dispositivo es {expected}. Desinstálalo y vuelve a instalarlo.",

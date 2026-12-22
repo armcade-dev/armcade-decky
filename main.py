@@ -25,6 +25,7 @@ class Plugin:
     async def _main(self):
         self.ready = asyncio.Event()
         self.jobs = armcade_cli.Jobs()
+        self.preparation = armcade_cli.Preparation()
         self.receiver: receive.Receiver | None = None
         self.binary = armcade_cli.stable_path(decky.DECKY_USER_HOME)
         self.env = armcade_cli.environment(dict(os.environ), decky.DECKY_USER_HOME, os.getuid())
@@ -145,6 +146,20 @@ class Plugin:
     async def games_remove(self, path: str) -> dict:
         """Deletes a game's files and forgets its choice; the frontend removes its shortcut."""
         return await self.jobs.in_turn(None, lambda: self._cli("games", "remove", path))
+
+    async def games_prepare(self, job: str, path: str) -> dict:
+        """Prepares a game for its emulator (it rewrites its code, for minutes), one at a time: a job whose steps
+        are `tools`, `code`, `extract` and `shaders`. Cancelled like any job."""
+        return await self.preparation.run(job, path, lambda: self._cli("games", "prepare", path, job=job))
+
+    async def games_prepare_state(self) -> dict | None:
+        """The preparation running, with its last event, or how the last one ended (told once): what a page asks
+        for as it opens. None without any."""
+        return self.preparation.state(self.jobs.last)
+
+    async def games_prepare_wait(self, job: str) -> dict | None:
+        """The result of the preparation running, for a frontend that did not start it."""
+        return await self.preparation.wait(job)
 
     async def job_cancel(self, job: str) -> bool:
         """Stops a job, running or waiting its turn: it answers `cancelled`. False when it is neither."""

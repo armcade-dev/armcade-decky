@@ -330,6 +330,48 @@ class Jobs:
                 self.dropped.discard(job)
 
 
+class Preparation:
+    """The game being prepared (`games prepare`), one at a time, or the last one until the frontend is told how it
+    ended. It takes minutes, and the frontend may be loaded again meanwhile (Steam restarts), losing the call that
+    waited for it: the new one asks for `state`, and `wait`s for one still running."""
+
+    def __init__(self):
+        self.current: dict | None = None
+
+    async def run(self, job: str, path: str, work: Callable[[], Awaitable[dict]]) -> dict:
+        """Runs work, the preparation of path, unless one is running: then it answers `prepare_busy`, as armcade
+        does."""
+        if self.current is not None and self.current["result"] is None:
+            return error("prepare_busy", {}, "another game is being prepared")
+        current = self.current = {"job": job, "path": path, "result": None, "ended": asyncio.Event()}
+        result = error("internal", {}, "the preparation ended without a result")
+        try:
+            result = await work()
+        finally:
+            current["result"] = result
+            current["ended"].set()
+        return result
+
+    def state(self, last: Callable[[str], dict | None]) -> dict | None:
+        """The preparation's job and path with its last event (from `last`) while it runs, or its result. One that
+        ended is told once; None when there is nothing to tell."""
+        current = self.current
+        if current is None:
+            return None
+        if current["result"] is not None:
+            self.current = None
+        return {"job": current["job"], "path": current["path"], "event": last(current["job"]),
+                "result": current["result"]}
+
+    async def wait(self, job: str) -> dict | None:
+        """The result of the preparation job once it ends; None when it is not the one running."""
+        current = self.current
+        if current is None or current["job"] != job:
+            return None
+        await current["ended"].wait()
+        return current["result"]
+
+
 async def list_paths(
     cli, paths: list[str], flags: list[str], at_once: int = 500, command: tuple[str, ...] = ("games", "list")
 ) -> dict:
