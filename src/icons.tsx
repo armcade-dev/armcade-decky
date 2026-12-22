@@ -8,9 +8,12 @@ import { platformIcons } from "./platformIcons";
 import { coverUrls } from "./steam";
 import { useStore } from "./useStore";
 
+// The consoles drawn with another's icon: the set has none of their own.
+const ICON_OF: Record<string, string> = { switch2: "switch" };
+
 // A console's icon from RetroArch's XMB monochrome set, in the text's colour; a pad for one the set lacks.
 export function PlatformIcon({ system }: { system: string }) {
-  const icon = platformIcons[system];
+  const icon = platformIcons[ICON_OF[system] ?? system];
   if (!icon) return <FaGamepad />;
   return (
     <svg

@@ -115,7 +115,7 @@ export interface Game {
   kind: "game" | "update" | "dlc";
   identity?: string;
   base?: string; // an update's or DLC's game identity
-  version?: number; // an update's or DLC's
+  version?: number; // an update's or DLC's; a game's when its file carries it (.nup: 0 for the base game)
   files: string[]; // every file of the game, path first; a disc set's: its discs', after its path once written
   size: number; // bytes of files
   problems: CliError[]; // what stops this game itself (a missing disc key); its platform's are doctor's

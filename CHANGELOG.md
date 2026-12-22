@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Nintendo Switch 2 as a platform, with the Switch's icon, and its games (`.nup`), which Banana Native runs. Needs
+  a CLI that knows them.
+
 ### Fixed
 
 - Updating Armcade from its quick access panel or Settings › About: the button stayed after the update until the
