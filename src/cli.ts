@@ -147,12 +147,14 @@ export interface Listing<T> {
   items?: T[]; // absent when there are none
 }
 
-// A job's progress line, relayed by the backend as a `progress` event with the job ID the frontend gave.
+// A job's progress line, relayed by the backend as a `progress` event with the job ID the frontend gave and its
+// number among the job's (`seq`, from 1): events are not sure to arrive, nor in order.
 export interface Progress {
   type: "progress";
   step: string;
   item: string;
   progress: number;
+  seq?: number;
 }
 
 export interface Installed {

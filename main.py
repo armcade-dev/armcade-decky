@@ -65,12 +65,12 @@ class Plugin:
             decky.logger.info(f"armcade updated from {result['data']['current']} to {result['data']['latest']}")
 
     async def _cli(self, *args: str, job: str | None = None, stdin: bytes | None = None) -> dict:
-        """Runs armcade; with a job ID, relays its progress lines to the frontend as `progress` events, and a
-        listing's items as `items` events, a batch at a time."""
+        """Runs armcade; with a job ID, relays its progress lines to the frontend as `progress` events, numbered,
+        and a listing's items as `items` events, a batch at a time."""
         await self.ready.wait()
 
         async def relay(msg: dict):
-            await decky.emit("progress", job, msg)
+            await decky.emit("progress", job, self.jobs.event(job, msg))
 
         async def send(batch: list[dict]):
             await decky.emit("items", job, batch)

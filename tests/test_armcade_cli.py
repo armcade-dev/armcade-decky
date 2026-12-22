@@ -255,6 +255,18 @@ class JobsTest(unittest.TestCase):
         self.assertEqual(jobs.waiting, set())
 
 
+    def test_a_jobs_events_are_numbered_and_its_last_kept_until_it_ends(self):
+        jobs = armcade_cli.Jobs()
+        self.assertIsNone(jobs.last("a"))
+        self.assertEqual(jobs.event("a", {"step": "tools", "progress": 0}), {"step": "tools", "progress": 0, "seq": 1})
+        self.assertEqual(jobs.event("b", {"step": "copy", "progress": 0.5})["seq"], 1)
+        self.assertEqual(jobs.event("a", {"step": "shaders", "progress": 0.4})["seq"], 2)
+        self.assertEqual(jobs.last("a"), {"step": "shaders", "progress": 0.4, "seq": 2})
+        jobs.finished("a")
+        self.assertIsNone(jobs.last("a"))
+        self.assertEqual(jobs.last("b")["seq"], 1)
+
+
 class MountsTest(unittest.TestCase):
     def test_mount_root(self):
         self.assertEqual(armcade_cli.mount_root("/run/media/armada/SANDISK/ROMs/gc/a.rvz"), "/run/media/armada/SANDISK")

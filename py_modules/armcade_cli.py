@@ -271,9 +271,21 @@ class Jobs:
 
     def __init__(self):
         self.procs: dict[str, asyncio.subprocess.Process] = {}
+        self.events: dict[str, dict] = {}
         self.waiting: set[str] = set()
         self.dropped: set[str] = set()
         self.turn = asyncio.Lock()
+
+    def event(self, job: str, msg: dict) -> dict:
+        """A job's progress line as it goes to the frontend: numbered (`seq`, from 1), as events are not sure to
+        arrive, nor in order, and kept as the job's last until it ends."""
+        seq = self.events.get(job, {}).get("seq", 0) + 1
+        self.events[job] = {**msg, "seq": seq}
+        return self.events[job]
+
+    def last(self, job: str) -> dict | None:
+        """The last event of a running job, for a page that opens while it runs."""
+        return self.events.get(job)
 
     def started(self, job: str | None) -> Callable[[asyncio.subprocess.Process], None] | None:
         """What `run` calls with the job's process, so it can be cancelled."""
@@ -284,6 +296,7 @@ class Jobs:
     def finished(self, job: str | None) -> None:
         if job is not None:
             self.procs.pop(job, None)
+            self.events.pop(job, None)
 
     def cancel(self, job: str) -> bool:
         """Stops a job: a running one is asked to (it answers `cancelled`), a waiting one never starts. False when
