@@ -18,6 +18,8 @@ export type ErrorCode =
   | "emulator_unmanaged"
   | "core_missing"
   | "emulator_unsupported"
+  | "format_unsupported"
+  | "game_unsupported"
   | "arch_mismatch"
   | "invalid_file"
   | "version_invalid"
@@ -92,6 +94,7 @@ export interface Emulator {
   current?: { version: string; installed_at: string; icon?: string }; // icon: a file its AppImage carries
   cores?: CoreStatus[]; // a frontend's (RetroArch): it runs games with one of them
   problems: CliError[];
+  openable?: boolean; // false: opened with no game, it shows nothing a controller can drive (absent: it does)
 }
 
 // A core a frontend offers: one it recommends, for these systems and best first, or another one installed.
@@ -120,6 +123,8 @@ export interface Game {
   size: number; // bytes of files
   problems: CliError[]; // what stops this game itself (a missing disc key); its platform's are doctor's
   own?: boolean; // it has an emulator or settings of its own
+  emulator?: string; // what runs it on this device, which may not be its system's (a newer CLI gives it)
+  emulator_choice?: "game" | "system" | "default";
   discs?: Disc[]; // a disc set's, in order: a multi-disc game listed as one
 }
 
@@ -268,6 +273,7 @@ export const gamesUse = callable<
 // A game as `games show` gives it: also its updates and DLC, what runs it on this device, and what stops it.
 export interface GameDetail extends Game {
   extras: string[]; // Switch updates and DLC found next to it
+  emulators?: string[]; // the emulators that can run it on this device (a newer CLI gives them)
   emulator?: string;
   problems: CliError[];
   emulator_choice: "game" | "system" | "default";

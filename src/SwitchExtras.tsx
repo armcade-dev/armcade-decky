@@ -4,7 +4,7 @@ import { ReactNode, useEffect, useState } from "react";
 import * as cli from "./cli";
 import { lines, Loading, SubPage } from "./common";
 import { copyExtras, type Copying, ExtrasReview, findPlace, listExtras, type Place } from "./ExtrasReview";
-import { type GameExtras, matchExtras, type Offer, ticked } from "./extras";
+import { type GameExtras, matchExtras, type Offer, readsExtras, ticked } from "./extras";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { useLibrary } from "./library";
 import { pickPath } from "./Picker";
@@ -44,7 +44,10 @@ export function SwitchExtrasPage({ system }: { system: string }) {
     extrasStep.set({ kind: "scanning", dir });
     const [found, there] = [await listExtras(dir), await listExtras(place.dest.dir)];
     if (!found.ok) return extrasStep.set({ kind: "error", text: errorText(found.error) });
-    const matched = matchExtras(found.data.items ?? [], games, there.ok ? (there.data.items ?? []) : []);
+    // Only the games that emulator runs read what is copied to its folder.
+    const emulators = library && !("code" in library) ? library.emulators : [];
+    const reading = games.filter((g) => readsExtras(g, place.emulator, emulators));
+    const matched = matchExtras(found.data.items ?? [], reading, there.ok ? (there.data.items ?? []) : []);
     extrasStep.set({ kind: "review", dir, ...matched, picked: ticked(matched.games) });
   };
 

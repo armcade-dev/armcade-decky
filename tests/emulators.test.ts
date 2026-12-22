@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Emulator } from "../src/cli.ts";
-import { buildActions, configs, programs, sharesWith } from "../src/emulators.ts";
+import { buildActions, choicesFor, configs, programs, sharesWith } from "../src/emulators.ts";
 
 const build = (id: string, install: Emulator["install"], installed = true): Emulator => ({
   id,
@@ -67,4 +67,23 @@ test("a build's settings are shared with the installed builds of its config only
     ["dolphin-dev"],
   );
   assert.deepEqual(sharesWith(list[2], list), []);
+});
+
+test("a build the CLI says shows nothing a controller can drive is not opened", () => {
+  const closed = (install: Emulator["install"]) => ({ ...build("banana-native", install), openable: false });
+  assert.deepEqual(buildActions(closed("appimage"), true), ["update", "remove"]);
+  assert.deepEqual(buildActions(closed("system"), false), []);
+  assert.deepEqual(buildActions({ ...build("dolphin", "appimage"), openable: true }, false), ["open", "remove"]);
+});
+
+test("a game is offered the emulators the CLI says can run it, else every one of its system", () => {
+  const list = [
+    build("dolphin", "appimage"),
+    build("dolphin-dev", "appimage"),
+    { ...build("eden", "appimage"), systems: ["switch"] },
+  ];
+  const ids = (found: Emulator[]) => found.map((e) => e.id);
+  assert.deepEqual(ids(choicesFor({ system: "gc" }, list)), ["dolphin", "dolphin-dev"]);
+  assert.deepEqual(ids(choicesFor({ system: "gc", emulators: ["dolphin-dev"] }, list)), ["dolphin-dev"]);
+  assert.deepEqual(ids(choicesFor({ system: "gc", emulators: [] }, list)), []);
 });

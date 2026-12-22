@@ -457,7 +457,18 @@ export const errors: Record<ErrorCode, string | string[]> = {
   emulator_unmanaged:
     "{emulator} ist außerhalb von Armcade installiert. Aktualisiere oder entferne es dort, wo es installiert wurde.",
   core_missing: "{emulator} benötigt den Core {core}",
-  emulator_unsupported: "Kein Emulator kann Spiele für {system} auf diesem Gerät ausführen",
+  emulator_unsupported: [
+    "{emulator} kann .{format}-Dateien nicht lesen",
+    "Kein Emulator kann Spiele für {system} auf diesem Gerät ausführen",
+  ],
+  format_unsupported: [
+    "{emulator} kann .{format}-Dateien nicht lesen",
+    "Kein Emulator auf diesem Gerät kann .{format}-Dateien lesen",
+  ],
+  game_unsupported: [
+    "Dieser Build von {emulator} enthält dieses Spiel nicht",
+    "Der installierte Build des Emulators enthält dieses Spiel nicht",
+  ],
   arch_mismatch:
     "{emulator} ist für {actual} erstellt, dieses Gerät nutzt {expected}. Deinstalliere es und installiere es neu.",
   invalid_file: "{path} ist keine gültige {key}-Datei. Wähle eine andere Datei.",

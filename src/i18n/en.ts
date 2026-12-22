@@ -452,7 +452,12 @@ export const errors: Record<ErrorCode, string | string[]> = {
   emulator_missing: "{emulator} is not installed",
   emulator_unmanaged: "{emulator} is installed outside Armcade. Update or remove it where it was installed.",
   core_missing: "{emulator} needs the {core} core",
-  emulator_unsupported: "No emulator runs {system} games on this device",
+  emulator_unsupported: ["{emulator} does not read .{format} files", "No emulator runs {system} games on this device"],
+  format_unsupported: ["{emulator} does not read .{format} files", "No emulator on this device reads .{format} files"],
+  game_unsupported: [
+    "This build of {emulator} does not include this game",
+    "The installed build of its emulator does not include this game",
+  ],
   arch_mismatch: "{emulator} is built for {actual} and this device is {expected}. Uninstall it and install it again.",
   invalid_file: "{path} is not a valid {key}. Choose another file.",
   version_invalid: "Invalid version name: {version}",

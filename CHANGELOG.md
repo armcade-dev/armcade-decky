@@ -11,6 +11,14 @@ All notable changes to this project are documented here. The format follows
 - Nintendo Switch 2 as a platform, with the Switch's icon, and its games (`.nup`), which Banana Native runs. Needs
   a CLI that knows them.
 
+### Changed
+
+- A game counts on the emulator that runs it, which may not be its platform's (its own choice, or a format only one
+  emulator reads): the Games list and the import review show that emulator's problems, the import installs it, and a
+  game's page offers only the emulators that can run it.
+- Updates and DLC are offered only to the games whose emulator reads the folder they are copied to.
+- An emulator that shows nothing a controller can drive when opened with no game (Banana Native) has no "Open".
+
 ### Fixed
 
 - Updating Armcade from its quick access panel or Settings › About: the button stayed after the update until the

@@ -93,6 +93,7 @@ async function load(): Promise<Library | CliError> {
     isHidden,
     items,
     doctor.data.systems,
+    list.data.emulators,
   );
   return { games, emulators: list.data.emulators, spare };
 }

@@ -19,7 +19,7 @@ import type { CliError, Emulator, GameDetail, Root } from "./cli";
 import { ActionStatus, Loading, SubPage, tappable, useActions } from "./common";
 import { CoreChoice } from "./Cores";
 import { EmulatorSettings } from "./EmulatorSettings";
-import { namesOf } from "./emulators";
+import { choicesFor, namesOf } from "./emulators";
 import { Cover, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t } from "./i18n";
 import { installDir, kept, rootOf } from "./install";
@@ -425,7 +425,7 @@ interface ChoiceProps {
 // than its platform's when a frontend (RetroArch) runs it.
 function EmulatorChoice({ game, emulators, setError, refresh }: ChoiceProps) {
   const actions = useActions("game-core", refresh);
-  const choices = emulators.filter((e) => e.systems.includes(game.system));
+  const choices = choicesFor(game, emulators);
   if (choices.length < 2 && !emulatorOf(game, emulators)?.cores) return null;
   const use = async (emulator: string | null, core?: string) => {
     setError(undefined);

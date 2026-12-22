@@ -42,12 +42,21 @@ export function sharesWith(e: Emulator, emulators: Emulator[]): Emulator[] {
   return (group ?? []).filter((b) => b.id !== e.id);
 }
 
+// The emulators a game can be played with: the ones the CLI says can run it on this device (a format only some
+// read), else every one that runs its system.
+export function choicesFor(game: { system: string; emulators?: string[] }, emulators: Emulator[]): Emulator[] {
+  const able = game.emulators;
+  return emulators.filter((e) => (able ? able.includes(e.id) : e.systems.includes(game.system)));
+}
+
 export type BuildAction = "install" | "update" | "open" | "remove";
 
 // What a build's row offers. Armcade installs, updates and removes only what it installed (`appimage`); a build
-// installed outside it is opened like any other, and changed where it was installed.
+// installed outside it is opened like any other, and changed where it was installed. One the CLI says is not
+// `openable` (alone, it shows nothing a controller can drive) is never opened.
 export function buildActions(e: Emulator, update: boolean): BuildAction[] {
   if (!e.installed) return e.install === "appimage" ? ["install"] : [];
-  if (e.install !== "appimage") return ["open"];
-  return [...(update ? (["update"] as const) : []), "open", "remove"];
+  const open = e.openable === false ? [] : (["open"] as const);
+  if (e.install !== "appimage") return [...open];
+  return [...(update ? (["update"] as const) : []), ...open, "remove"];
 }

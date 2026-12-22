@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Extra, extrasIn, matchExtras, release, ticked } from "../src/extras.ts";
+import { extrasIn, matchExtras, readsExtras, release, ticked, type Extra } from "../src/extras.ts";
 
 const zelda = "switch:01007EF00011E000";
 const mario = "switch:0100152000022000";
@@ -107,4 +107,16 @@ test("a listing's updates and DLC are told from its games and the files not reco
     extrasIn(items).map((e) => e.path),
     ["/usb/zelda-v1.nsp", "/usb/zelda-dlc.nsp"],
   );
+});
+
+test("only the games an emulator's builds run read the updates copied to its folder", () => {
+  const emulators = [
+    { id: "eden", adapter: "eden" },
+    { id: "eden-nightly", adapter: "eden" },
+    { id: "banana-native", adapter: "banana-native" },
+  ];
+  assert.equal(readsExtras({ emulator: "eden" }, "eden", emulators), true);
+  assert.equal(readsExtras({ emulator: "eden-nightly" }, "eden", emulators), true);
+  assert.equal(readsExtras({ emulator: "banana-native" }, "eden", emulators), false); // a .nup
+  assert.equal(readsExtras({}, "eden", emulators), true); // a CLI that does not say what runs it
 });
