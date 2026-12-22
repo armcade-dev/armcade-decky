@@ -8,7 +8,7 @@ import * as ru from "./ru";
 import * as zh from "./zh";
 import * as ja from "./ja";
 import type { UiKey } from "./en";
-import { fits, format } from "./format";
+import { fitting, format } from "./format";
 import { type Language, pickLanguage } from "./language";
 import { platformName } from "../platforms";
 
@@ -91,10 +91,10 @@ function displayParams(params: Params, emulators: Record<string, string>): Param
   return out;
 }
 
-// An error or problem in the user's language; the CLI's English message when the code is unknown, or when its text
-// names a value this error does not carry.
+// An error or problem in the user's language; the CLI's English message when the code is unknown, or when none of
+// its texts fits: each names a value this error does not carry.
 export function errorText(err: CliError, emulators: Record<string, string> = {}): string {
-  const template = lang().errors[err.code as ErrorCode];
   const params = displayParams(err.params ?? {}, emulators);
-  return template && fits(template, params) ? format(template, params) : err.message;
+  const template = fitting(lang().errors[err.code as ErrorCode] ?? [], params);
+  return template ? format(template, params) : err.message;
 }

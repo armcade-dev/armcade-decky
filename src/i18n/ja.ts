@@ -436,7 +436,7 @@ export const names: Record<string, string> = {
   "help.title_keys": "チケットなしで吸い出したゲーム用の title.keys ファイル",
 };
 
-export const errors: Record<ErrorCode, string> = {
+export const errors: Record<ErrorCode, string | string[]> = {
   usage: "無効なコマンドです：{detail}",
   not_found: "見つかりません：{id}",
   pairing_not_found:

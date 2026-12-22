@@ -426,7 +426,7 @@ export const names: Record<string, string> = {
   "help.dc_bios": "Dreamcast BIOS（dc_boot.bin，2 MB）。添加后可运行更多游戏。",
 };
 
-export const errors: Record<ErrorCode, string> = {
+export const errors: Record<ErrorCode, string | string[]> = {
   usage: "无效的命令：{detail}",
   not_found: "未找到：{id}",
   pairing_not_found: "没有浏览器在等待代码 {code}。请核对浏览器中显示的代码，然后重试。",

@@ -438,7 +438,7 @@ export const names: Record<string, string> = {
   "help.dc_bios": "Un BIOS Dreamcast (dc_boot.bin, 2 Mo). Il permet de faire fonctionner davantage de jeux.",
 };
 
-export const errors: Record<ErrorCode, string> = {
+export const errors: Record<ErrorCode, string | string[]> = {
   usage: "Commande non valide : {detail}",
   not_found: "Introuvable : {id}",
   pairing_not_found: "Aucun navigateur n’attend avec le code {code}. Vérifiez le code dans le navigateur et réessayez.",

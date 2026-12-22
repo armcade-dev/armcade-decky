@@ -440,7 +440,7 @@ export const names: Record<string, string> = {
   "help.dc_bios": "Ein Dreamcast-BIOS (dc_boot.bin, 2 MB). Damit laufen mehr Spiele.",
 };
 
-export const errors: Record<ErrorCode, string> = {
+export const errors: Record<ErrorCode, string | string[]> = {
   usage: "Ungültiger Befehl: {detail}",
   not_found: "Nicht gefunden: {id}",
   pairing_not_found: "Kein Browser wartet mit dem Code {code}. Prüfe den Code im Browser und versuche es erneut.",
