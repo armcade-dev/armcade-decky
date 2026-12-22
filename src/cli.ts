@@ -222,7 +222,7 @@ export interface PrepareState {
 // `extract` and `shaders` (`tools` has no real progress: it stays 0). It goes on in the backend whatever becomes of
 // the page.
 export const gamesPrepare = callable<[job: string, path: string], Envelope<Prepared>>("games_prepare");
-// What a page asks as it opens: the preparation running, or how one ended that nobody was told of (told once).
+// What a page asks as it opens: the preparation running, or how one ended, until gamesPrepareTold says it was shown.
 export const gamesPrepareState = callable<[], PrepareState | null>("games_prepare_state");
 // This frontend showed how the preparation ended: the next one to load is not told of it again.
 export const gamesPrepareTold = callable<[job: string], void>("games_prepare_told");

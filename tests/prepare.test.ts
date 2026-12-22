@@ -49,6 +49,7 @@ function fake(state: PrepareState | null = null) {
     calls,
     told,
     acknowledged,
+    setState: (next: PrepareState | null) => (state = next),
     event,
     finish: (r: typeof prepared | null) => finish(r),
   };
@@ -217,4 +218,20 @@ test("the backend is told a preparation's end was shown, so no later frontend sh
   const taken = fake({ job: "job-old", path: PATH, event: null, result: failure("disk_low") });
   await taken.restore();
   assert.deepEqual(taken.acknowledged, ["job-old"]);
+});
+
+test("a preparation that ends while two pages ask about it is told once, by the one that follows it", async () => {
+  const p = fake({ job: "job-old", path: PATH, event: null, result: null });
+  const first = p.restore(); // the plugin as it loads: it is running
+  await Promise.resolve();
+  const ended = failure("disk_low", { path: "/home" });
+  p.setState({ job: "job-old", path: PATH, event: null, result: ended }); // it ends; the backend keeps its result
+  await p.restore(); // a page opens: the same job, already followed
+  assert.equal(preparing(p.store.get()), true);
+  assert.deepEqual(p.told, []);
+  p.finish(ended); // what the first was waiting for
+  await first;
+  assert.equal(p.store.get()?.error?.code, "disk_low");
+  assert.deepEqual(p.told, [`${PATH} disk_low`]);
+  assert.deepEqual(p.acknowledged, ["job-old"]);
 });

@@ -138,6 +138,7 @@ export const ui: Record<UiKey, string> = {
   "game.fix_button": "Resolver",
   "game.prepare": "Preparar",
   "prepare.starting": "Preparando…",
+  "prepare.download": "Instalando el emulador… {percent} %",
   "prepare.tools": "Descargando las herramientas…",
   "prepare.code": "Reescribiendo el código del juego…",
   "prepare.extract": "Buscando los shaders del juego… {percent} %",
@@ -500,7 +501,11 @@ export const errors: Record<ErrorCode, string | string[]> = {
   ],
   arch_mismatch:
     "{emulator} está compilado para {actual} y este dispositivo es {expected}. Desinstálalo y vuelve a instalarlo.",
-  invalid_file: "{path} no es un archivo {key} válido. Elige otro archivo.",
+  invalid_file: [
+    "{path} no es un archivo {key} válido. Elige otro archivo.",
+    "La descarga de {emulator} no es válida. Vuelve a intentarlo.",
+    "Un archivo descargado no es válido. Vuelve a intentarlo.",
+  ],
   version_invalid: "Nombre de versión no válido: {version}",
   version_current: "{emulator} está usando la versión {version}. Cambia antes a otra versión.",
   already_exists: "Ya existe: {path}",

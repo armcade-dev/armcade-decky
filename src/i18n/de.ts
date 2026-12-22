@@ -141,6 +141,7 @@ export const ui: Record<UiKey, string> = {
   "game.fix_button": "Beheben",
   "game.prepare": "Vorbereiten",
   "prepare.starting": "Wird vorbereitet…",
+  "prepare.download": "Emulator wird installiert… {percent} %",
   "prepare.tools": "Werkzeuge werden heruntergeladen…",
   "prepare.code": "Spielcode wird umgeschrieben…",
   "prepare.extract": "Shader des Spiels werden gesucht… {percent} %",
@@ -505,7 +506,11 @@ export const errors: Record<ErrorCode, string | string[]> = {
   ],
   arch_mismatch:
     "{emulator} ist für {actual} erstellt, dieses Gerät nutzt {expected}. Deinstalliere es und installiere es neu.",
-  invalid_file: "{path} ist keine gültige {key}-Datei. Wähle eine andere Datei.",
+  invalid_file: [
+    "{path} ist keine gültige {key}-Datei. Wähle eine andere Datei.",
+    "Der Download von {emulator} ist ungültig. Versuche es erneut.",
+    "Eine heruntergeladene Datei ist ungültig. Versuche es erneut.",
+  ],
   version_invalid: "Ungültiger Versionsname: {version}",
   version_current: "{emulator} verwendet gerade {version}. Wechsle zuerst zu einer anderen Version.",
   already_exists: "Bereits vorhanden: {path}",

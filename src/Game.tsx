@@ -171,9 +171,14 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
     readable &&
     game.problems.some((p) => p.code === "game_not_prepared") &&
     !game.problems.some((p) => p.code === "game_unsupported");
+  // What the page's own button solves: preparing a game installs its emulator too.
+  const solvedHere = (code: string, byPreparing: boolean) =>
+    code === "game_not_prepared" || (byPreparing && code === "emulator_missing");
   const beingPrepared = preparing(preparation.own);
   useEffect(() => {
-    if (preparation.own?.ended && !preparation.own.error) refresh(); // prepared: nothing stops it now
+    // Prepared, nothing stops it now; failed, what it did on the way (installing the emulator) still shows, and
+    // so does what the emulator then said of the game.
+    if (preparation.own?.ended) refresh();
   }, [preparation.own?.job, preparation.own?.ended]);
   // While its files are being moved, deleted or prepared, or what it needs installed, the game is not played,
   // moved, removed or deleted again.
@@ -321,7 +326,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
         <Field focusable description={errorText({ code: "prepare_busy", message: "" })} />
       )}
       {/* What installing or preparing does not solve is solved on its platform's page. */}
-      {readable && (installable || preparable) && problems.some((p) => p.code !== "game_not_prepared") && (
+      {readable && (installable || preparable) && problems.some((p) => !solvedHere(p.code, preparable)) && (
         <Field
           focusable
           label={t("game.fix")}

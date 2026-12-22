@@ -71,7 +71,7 @@ export function createPreparations(store: Store<Preparation | undefined>, backen
     // Stops the preparation: it ends as cancelled, with no error to show.
     cancel() {
       const now = store.get();
-      if (preparing(now)) backend.cancel(now.job);
+      if (preparing(now)) void backend.cancel(now.job).catch(() => {}); // the backend gone: so is the job
     },
 
     // What the plugin does as it loads, and a page as it opens: a preparation the backend runs, or one that ended

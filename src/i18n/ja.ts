@@ -138,6 +138,7 @@ export const ui: Record<UiKey, string> = {
   "game.fix_button": "解決",
   "game.prepare": "準備",
   "prepare.starting": "準備中…",
+  "prepare.download": "エミュレーターをインストール中… {percent}%",
   "prepare.tools": "ツールをダウンロード中…",
   "prepare.code": "ゲームコードを書き換え中…",
   "prepare.extract": "ゲームのシェーダーを検索中… {percent}%",
@@ -497,7 +498,11 @@ export const errors: Record<ErrorCode, string | string[]> = {
   ],
   arch_mismatch:
     "{emulator} は {actual} 向けですが、このデバイスは {expected} です。アンインストールしてから、もう一度インストールしてください。",
-  invalid_file: "{path} は有効な {key} ではありません。別のファイルを選んでください。",
+  invalid_file: [
+    "{path} は有効な {key} ではありません。別のファイルを選んでください。",
+    "{emulator} のダウンロードが無効です。もう一度お試しください。",
+    "ダウンロードしたファイルが無効です。もう一度お試しください。",
+  ],
   version_invalid: "無効なバージョン名です：{version}",
   version_current: "{emulator} は {version} を使用中です。先に別のバージョンに切り替えてください。",
   already_exists: "すでに存在します：{path}",

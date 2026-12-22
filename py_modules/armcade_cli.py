@@ -275,6 +275,7 @@ class Jobs:
         self.waiting: set[str] = set()
         self.dropped: set[str] = set()
         self.starting: set[str] = set()
+        self.stopped: set[str] = set()
         self.turn = asyncio.Lock()
 
     def event(self, job: str, msg: dict) -> dict:
@@ -301,8 +302,8 @@ class Jobs:
         def keep(proc: asyncio.subprocess.Process) -> None:
             self.procs[job] = proc
             self.starting.discard(job)
-            if job in self.dropped:
-                cancel(proc)
+            if job in self.dropped and cancel(proc):
+                self.stopped.add(job)
 
         return keep
 
@@ -311,15 +312,24 @@ class Jobs:
             self.procs.pop(job, None)
             self.events.pop(job, None)
             self.starting.discard(job)
+            self.stopped.discard(job)
             if job not in self.waiting:
                 self.dropped.discard(job)
+
+    def cancelled(self, job: str | None) -> bool:
+        """Whether the job was asked to stop: before its process was there (it need not start), or after (a
+        process stopped before it could answer answers nothing, which is then no failure)."""
+        return job is not None and (job in self.dropped or job in self.stopped)
 
     def cancel(self, job: str) -> bool:
         """Stops a job: a running one is asked to (it answers `cancelled`), one whose process is not there yet is as
         soon as it is, and a waiting one never starts. False when it is none of them."""
         proc = self.procs.get(job)
         if proc is not None:
-            return cancel(proc)
+            if not cancel(proc):
+                return False
+            self.stopped.add(job)
+            return True
         if job in self.waiting or job in self.starting:
             self.dropped.add(job)
             return True
@@ -327,7 +337,7 @@ class Jobs:
 
     def cancel_all(self) -> None:
         """Stops everything, for when the plugin unloads: a job left alone would finish with nobody to act on it."""
-        self.dropped |= self.waiting
+        self.dropped |= self.waiting | self.starting
         for proc in list(self.procs.values()):
             cancel(proc)
 
@@ -369,13 +379,12 @@ class Preparation:
         return result
 
     def state(self, last: Callable[[str], dict | None]) -> dict | None:
-        """The preparation's job and path with its last event (from `last`) while it runs, or its result. One that
-        ended is told once; None when there is nothing to tell."""
+        """The preparation's job and path with its last event (from `last`) while it runs, or its result, until
+        the frontend says it showed it (`told`): asking forgets nothing, as two pages may ask at once, and one that
+        asked may be gone before it shows anything. None when there is nothing to tell."""
         current = self.current
         if current is None:
             return None
-        if current["result"] is not None:
-            self.current = None
         return {"job": current["job"], "path": current["path"], "event": last(current["job"]),
                 "result": current["result"]}
 

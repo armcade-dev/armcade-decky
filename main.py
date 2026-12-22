@@ -79,11 +79,16 @@ class Plugin:
 
         items = armcade_cli.Batches(send)
         try:
+            if self.jobs.cancelled(job):
+                return armcade_cli.error("cancelled", {}, "cancelled before it started")
             result = await armcade_cli.run(
                 self.binary, list(args), self.env, relay if job else None, stdin, self.jobs.started(job),
                 items.add if job else None,
             )
             await items.flush()
+            # Stopped before it could answer (armcade answers `cancelled` only once it listens for the signal).
+            if self.jobs.cancelled(job) and result.get("error", {}).get("code") == "cli_failed":
+                result = armcade_cli.error("cancelled", {}, "cancelled as it started")
         finally:
             self.jobs.finished(job)
         if not result.get("ok"):
@@ -154,8 +159,8 @@ class Plugin:
         return await self.preparation.run(job, path, lambda: self._cli("games", "prepare", path, job=job))
 
     async def games_prepare_state(self) -> dict | None:
-        """The preparation running, with its last event, or how the last one ended (told once): what a page asks
-        for as it opens. None without any."""
+        """The preparation running, with its last event, or how the last one ended (until `games_prepare_told`):
+        what a page asks for as it opens. None without any."""
         return self.preparation.state(self.jobs.last)
 
     async def games_prepare_told(self, job: str) -> None:

@@ -56,7 +56,7 @@ export const restorePreparation = () =>
 export function usePreparation(path: string | undefined): { own?: Preparation; busy: boolean } {
   const now = useStore(preparation);
   useEffect(() => {
-    preparations.restore();
+    restorePreparation();
   }, []);
   useEffect(() => {
     if (!path) return;
@@ -68,6 +68,7 @@ export function usePreparation(path: string | undefined): { own?: Preparation; b
 }
 
 const steps: Record<string, UiKey> = {
+  download: "prepare.download", // its emulator is installed first, when missing
   tools: "prepare.tools",
   code: "prepare.code",
   extract: "prepare.extract",
