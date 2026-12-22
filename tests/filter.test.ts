@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { programs } from "../src/emulators.ts";
-import { filtered, hasOwn, joinLibrary, libraryDirs, platformCounts } from "../src/filter.ts";
+import { filtered, hasOwn, joinLibrary, libraryDirs, platformCounts, withPlatform } from "../src/filter.ts";
 import type { Filter, LibraryGame } from "../src/filter.ts";
 
 function game(name: string, system: string, more: Partial<LibraryGame> & { own?: boolean; identity?: string } = {}) {
@@ -109,4 +109,29 @@ test("builds are grouped under their program, named after its main build", () =>
   const [eden, dolphin] = programs(list);
   assert.deepEqual([eden.name, eden.builds.length, eden.systems], ["Eden", 2, ["switch"]]);
   assert.deepEqual([dolphin.name, dolphin.systems], ["Dolphin", ["gc", "wii"]]);
+});
+
+test("a game another emulator runs has that emulator's problems, not its platform's", () => {
+  const problem = (code: string) => ({ code, params: {}, message: "" });
+  const systems = [
+    { system: "switch", emulator: "eden", choice: "default", problems: [problem("system_files_missing")] },
+  ];
+  const emulators = [{ id: "banana-native", problems: [problem("emulator_missing")] }];
+  const game = (path: string, emulator?: string, problems: ReturnType<typeof problem>[] = []) =>
+    ({ path, system: "switch", emulator, problems }) as unknown as Game;
+  const codes = (games: Game[]) => games.map((g) => g.problems.map((p) => p.code));
+  assert.deepEqual(
+    codes(
+      withPlatform(
+        [
+          game("/r/a.nup", "banana-native", [problem("game_not_prepared")]),
+          game("/r/b.nsp", "eden"),
+          game("/r/c.nsp"), // a CLI that does not say what runs it: its platform's
+        ],
+        systems,
+        emulators,
+      ),
+    ),
+    [["emulator_missing", "game_not_prepared"], ["system_files_missing"], ["system_files_missing"]],
+  );
 });

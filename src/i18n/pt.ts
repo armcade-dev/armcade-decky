@@ -137,6 +137,17 @@ export const ui: Record<UiKey, string> = {
   "game.remove_help": "Remove da sua biblioteca. Os arquivos continuam no disco.",
   "game.play": "Jogar",
   "game.fix_button": "Corrigir",
+  "game.prepare": "Preparar",
+  "prepare.starting": "Preparando…",
+  "prepare.download": "Instalando o emulador… {percent}%",
+  "prepare.tools": "Baixando as ferramentas…",
+  "prepare.code": "Reescrevendo o código do jogo…",
+  "prepare.extract": "Procurando os shaders do jogo… {percent}%",
+  "prepare.shaders": "Traduzindo shaders… {percent}%",
+  "prepare.awake":
+    "Pode levar 10 minutos. Mantenha o dispositivo ligado: a preparação para se ele entrar em suspensão.",
+  "prepare.done": "{game} está pronto para jogar",
+  "prepare.failed": "Não foi possível preparar {game}",
   "game.artwork": "Alterar imagens",
   "artwork.title": "Imagens de {name}",
   "artwork.search": "Nome do jogo",
@@ -438,7 +449,7 @@ export const names: Record<string, string> = {
   "help.dc_bios": "A BIOS do Dreamcast (dc_boot.bin, 2 MB). Mais jogos funcionam com ela.",
 };
 
-export const errors: Record<ErrorCode, string> = {
+export const errors: Record<ErrorCode, string | string[]> = {
   usage: "Comando inválido: {detail}",
   not_found: "Não encontrado: {id}",
   pairing_not_found:
@@ -451,15 +462,56 @@ export const errors: Record<ErrorCode, string> = {
   disc_key_missing:
     "Este disco é criptografado. Coloque a chave dele (.dkey ou .key, com o mesmo nome) na mesma pasta.",
   holds_games: "A pasta deste jogo também contém outros jogos ({game}). Mova-os antes para pastas próprias.",
-  game_unidentified: "Não foi possível identificar este jogo, então ele usa as configurações do emulador",
+  game_unidentified: [
+    "Não foi possível identificar este jogo, então {emulator} não consegue prepará-lo",
+    "Não foi possível identificar este jogo, então ele usa as configurações do emulador",
+  ],
   not_a_game: "Isto é uma atualização ou um DLC. Jogue a partir do jogo principal.",
   emulator_missing: "{emulator} não está instalado",
   emulator_unmanaged: "{emulator} está instalado fora do Armcade. Atualize ou desinstale-o onde ele foi instalado.",
   core_missing: "{emulator} precisa do núcleo {core}",
-  emulator_unsupported: "Nenhum emulador roda jogos de {system} neste dispositivo",
+  emulator_unsupported: [
+    "{emulator} não roda jogos de {system}",
+    "{emulator} não funciona neste dispositivo",
+    "Nenhum emulador roda jogos de {system} neste dispositivo",
+  ],
+  format_unsupported: [
+    "{emulator} não lê arquivos .{format}",
+    "Nenhum emulador neste dispositivo lê arquivos .{format}",
+  ],
+  game_not_prepared: [
+    "Este jogo precisa ser preparado uma vez para {emulator} antes de poder ser jogado",
+    "Este jogo precisa ser preparado uma vez antes de poder ser jogado",
+  ],
+  game_unsupported: [
+    "Esta compilação de {emulator} não inclui este jogo",
+    "A compilação instalada do emulador não inclui este jogo",
+  ],
+  game_running: [
+    "Há um jogo aberto no {emulator}. Feche-o e tente novamente.",
+    "Há um jogo aberto. Feche-o e tente novamente.",
+  ],
+  prepare_busy: "Outro jogo está sendo preparado. Tente novamente quando terminar.",
+  prepare_failed: [
+    "Não foi possível preparar o jogo. O registro está no dispositivo: {log}",
+    "Não foi possível preparar o jogo",
+  ],
+  prepare_unsupported: [
+    "O {emulator} executa este jogo como ele é: não há nada para preparar",
+    "Não há nada para preparar neste jogo",
+  ],
+  game_name_invalid: [
+    "O nome do arquivo precisa terminar com o ID do jogo. Renomeie o arquivo para que o nome termine com [{title_id}] e adicione o jogo novamente.",
+    "O nome do arquivo precisa terminar com o ID do jogo entre colchetes. Renomeie o arquivo e adicione o jogo novamente.",
+  ],
   arch_mismatch:
     "{emulator} foi compilado para {actual} e este dispositivo é {expected}. Desinstale e instale de novo.",
-  invalid_file: "{path} não é um {key} válido. Escolha outro arquivo.",
+  invalid_file: [
+    "{path} não é um {key} válido. Escolha outro arquivo.",
+    "O download do núcleo {core} não é válido. Tente novamente.",
+    "O download de {emulator} não é válido. Tente novamente.",
+    "Um arquivo baixado não é válido. Tente novamente.",
+  ],
   version_invalid: "Nome de versão inválido: {version}",
   version_current: "{emulator} está usando a versão {version}. Mude para outra versão antes.",
   already_exists: "Já existe: {path}",
@@ -469,7 +521,10 @@ export const errors: Record<ErrorCode, string> = {
   setting_differs: "{key} é diferente em cada plataforma. Escolha uma plataforma.",
   setting_unsupported: "{emulator} não tem a configuração {key}",
   setting_scope: "{key} não pode ser alterado neste nível",
-  download_failed: "Falha no download: {url}. Verifique sua conexão com a internet e tente novamente.",
+  download_failed: [
+    "Falha no download: {url}. Verifique sua conexão com a internet e tente novamente.",
+    "Falha no download. Verifique sua conexão com a internet e tente novamente.",
+  ],
   ra_unsupported: "O RetroAchievements não consegue ler arquivos {format}",
   ra_unhashable: "O RetroAchievements não consegue identificar este dump: ele pode estar danificado",
   ra_dump_unknown: "O RetroAchievements não tem conquistas para este dump",

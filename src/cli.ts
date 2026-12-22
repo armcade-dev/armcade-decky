@@ -19,6 +19,14 @@ export type ErrorCode =
   | "emulator_unmanaged"
   | "core_missing"
   | "emulator_unsupported"
+  | "format_unsupported"
+  | "game_not_prepared"
+  | "game_unsupported"
+  | "game_running"
+  | "prepare_busy"
+  | "prepare_failed"
+  | "prepare_unsupported"
+  | "game_name_invalid"
   | "arch_mismatch"
   | "invalid_file"
   | "version_invalid"
@@ -93,6 +101,7 @@ export interface Emulator {
   current?: { version: string; installed_at: string; icon?: string }; // icon: a file its AppImage carries
   cores?: CoreStatus[]; // a frontend's (RetroArch): it runs games with one of them
   problems: CliError[];
+  openable?: boolean; // false: opened with no game, it shows nothing a controller can drive (absent: it does)
 }
 
 // A core a frontend offers: one it recommends, for these systems and best first, or another one installed.
@@ -116,11 +125,13 @@ export interface Game {
   kind: "game" | "update" | "dlc";
   identity?: string;
   base?: string; // an update's or DLC's game identity
-  version?: number; // an update's or DLC's
+  version?: number; // an update's or DLC's; a game's when its file carries it (.nup: 0 for the base game)
   files: string[]; // every file of the game, path first; a disc set's: its discs', after its path once written
   size: number; // bytes of files
   problems: CliError[]; // what stops this game itself (a missing disc key); its platform's are doctor's
   own?: boolean; // it has an emulator or settings of its own
+  emulator?: string; // what runs it on this device, which may not be its system's (a newer CLI gives it)
+  emulator_choice?: "game" | "system" | "default";
   discs?: Disc[]; // a disc set's, in order: a multi-disc game listed as one
 }
 
@@ -143,12 +154,14 @@ export interface Listing<T> {
   items?: T[]; // absent when there are none
 }
 
-// A job's progress line, relayed by the backend as a `progress` event with the job ID the frontend gave.
+// A job's progress line, relayed by the backend as a `progress` event with the job ID the frontend gave and its
+// number among the job's (`seq`, from 1): events are not sure to arrive, nor in order.
 export interface Progress {
   type: "progress";
   step: string;
   item: string;
   progress: number;
+  seq?: number;
 }
 
 export interface Installed {
@@ -193,6 +206,29 @@ export const gamesCandidates = callable<[job: string, dir: string], Envelope<Lis
 export const gamesHere = callable<[job: string, dir: string], Envelope<Listing<Candidate>>>("games_here");
 // Deletes a game's files, every one of them, and forgets the emulator chosen for it.
 export const gamesRemove = callable<[path: string], Envelope<{ path: string }>>("games_remove");
+// A game prepared for its emulator: `pack` is what the emulator runs in its place.
+export interface Prepared {
+  path: string;
+  emulator: string;
+  pack: string;
+}
+// The preparation the backend runs, with its last event, or how the last one ended.
+export interface PrepareState {
+  job: string;
+  path: string;
+  event: Progress | null;
+  result: Envelope<Prepared> | null;
+}
+// Prepares a game for its emulator, which takes minutes: a job, one at a time, with the steps `tools`, `code`,
+// `extract` and `shaders` (`tools` has no real progress: it stays 0). It goes on in the backend whatever becomes of
+// the page.
+export const gamesPrepare = callable<[job: string, path: string], Envelope<Prepared>>("games_prepare");
+// What a page asks as it opens: the preparation running, or how one ended, until gamesPrepareTold says it was shown.
+export const gamesPrepareState = callable<[], PrepareState | null>("games_prepare_state");
+// This frontend showed how the preparation ended: the next one to load is not told of it again.
+export const gamesPrepareTold = callable<[job: string], void>("games_prepare_told");
+// The result of a preparation that is running, for a page that did not start it; null when it is not.
+export const gamesPrepareWait = callable<[job: string], Envelope<Prepared> | null>("games_prepare_wait");
 // Stops a running job, which then answers `cancelled`.
 export const jobCancel = callable<[job: string], boolean>("job_cancel");
 // cores: a frontend's to install too.
@@ -269,6 +305,7 @@ export const gamesUse = callable<
 // A game as `games show` gives it: also its updates and DLC, what runs it on this device, and what stops it.
 export interface GameDetail extends Game {
   extras: string[]; // Switch updates and DLC found next to it
+  emulators?: string[]; // the emulators that can run it on this device (a newer CLI gives them)
   emulator?: string;
   problems: CliError[];
   emulator_choice: "game" | "system" | "default";

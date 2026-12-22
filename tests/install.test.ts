@@ -67,7 +67,7 @@ test("what is installed is each wanted platform's missing emulator, or a fronten
     { system: "ps2", emulator: "armsx2", choice: "default", problems: [missing("emulator_missing")] },
   ];
   assert.deepEqual(
-    [...toInstall(systems, new Set(["switch", "psx", "n64", "gc"]))],
+    [...toInstall(systems, [{ system: "switch" }, { system: "psx" }, { system: "n64" }, { system: "gc" }])],
     [
       ["eden", []],
       ["retroarch", ["pcsx", "mupen"]],
@@ -150,4 +150,25 @@ test("updates go to the emulator's folder when it can be written, else next to m
     dir: "/run/media/armada/SD/ROMs/psp_updates",
     set: true,
   });
+});
+
+test("a game another emulator than its platform's runs has that one installed, not its platform's", () => {
+  const missing = { code: "emulator_missing", params: {}, message: "" };
+  const systems = [{ system: "switch", emulator: "eden", choice: "default", problems: [missing] }];
+  const emulators = [
+    { id: "eden", problems: [missing] },
+    { id: "banana-native", problems: [missing] },
+    { id: "eden-nightly", problems: [] },
+  ];
+  const nup = { system: "switch", emulator: "banana-native" };
+  assert.deepEqual([...toInstall(systems, [nup, nup], emulators)], [["banana-native", []]]);
+  // With a game of the platform's emulator too, both; one already installed is not installed again.
+  assert.deepEqual(
+    [...toInstall(systems, [nup, { system: "switch", emulator: "eden" }], emulators)],
+    [
+      ["eden", []],
+      ["banana-native", []],
+    ],
+  );
+  assert.deepEqual([...toInstall(systems, [{ system: "switch", emulator: "eden-nightly" }], emulators)], []);
 });

@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Nintendo Switch 2 as a platform, with the Switch's icon, and its games (`.nup`), which Banana Native runs. Needs
+  a CLI that knows them.
+- A game's page: "Prepare", for a game its emulator must prepare once before it runs (a Switch 2 game for Banana
+  Native; it rewrites the game's code and translates its shaders, for minutes). It installs the emulator when
+  missing, shows each step with a bar and can be cancelled. One game is prepared at a time, and it goes on with the
+  page closed: the page finds it again, and a toast says when the game is ready or could not be prepared. Needs the
+  CLI's `games prepare`.
 - PSP DLC, with a CLI that lists it: found by Import and on the PSP's page like Switch updates and DLC, and copied
   to PPSSPP's updates folder (`ROMs/psp_updates` when it has none). Import offers each platform's in turn.
 - 3DS updates and DLC, with a CLI that lists them: their CIAs are found by Import and on the 3DS's page like Switch
@@ -15,10 +22,20 @@ All notable changes to this project are documented here. The format follows
   (`ROMs/n3ds_updates` when it has none), which the CLI unpacks them into. An encrypted one is shown with its
   problem and cannot be ticked.
 
+### Changed
+
+- A game counts on the emulator that runs it, which may not be its platform's (its own choice, or a format only one
+  emulator reads): the Games list and the import review show that emulator's problems, the import installs it, and a
+  game's page offers only the emulators that can run it.
+- Updates and DLC are offered only to the games whose emulator reads the folder they are copied to.
+- An emulator that shows nothing a controller can drive when opened with no game (Banana Native) has no "Open".
+
 ### Fixed
 
 - Updating Armcade from its quick access panel or Settings › About: the button stayed after the update until the
   panel was opened again, inviting a second install.
+- An emulator that does not run a system, or does not run on the device, was reported as "No emulator runs…" or
+  in the CLI's English: it now has a text of its own.
 
 ## [0.5.0] - 2026-12-20
 

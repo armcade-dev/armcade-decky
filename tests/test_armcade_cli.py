@@ -253,6 +253,183 @@ class JobsTest(unittest.TestCase):
         jobs = armcade_cli.Jobs()
         self.assertFalse(jobs.cancel("gone"))
         self.assertEqual(jobs.waiting, set())
+        self.assertEqual(jobs.dropped, set())
+
+    def test_a_job_cancelled_before_its_process_is_there_is_stopped_as_soon_as_it_is(self):
+        class Proc:
+            returncode = None
+            signals: list = []
+
+            def send_signal(self, sig):
+                self.signals.append(sig)
+
+            def terminate(self):
+                self.signals.append("terminate")
+
+        jobs = armcade_cli.Jobs()
+        self.assertFalse(jobs.cancelled("a"))
+        jobs.starting_job("a")
+        self.assertTrue(jobs.cancel("a"))
+        self.assertTrue(jobs.cancelled("a"))  # it need not start at all
+        proc = Proc()
+        jobs.started("a")(proc)
+        self.assertEqual(len(proc.signals), 1)
+        jobs.finished("a")
+        self.assertEqual((jobs.starting, jobs.dropped, jobs.stopped, jobs.procs), (set(), set(), set(), {}))
+        self.assertFalse(jobs.cancelled("a"))
+
+    def test_a_running_job_asked_to_stop_is_known_as_cancelled_until_it_ends(self):
+        class Proc:
+            returncode = None
+
+            def terminate(self):
+                pass
+
+        jobs = armcade_cli.Jobs()
+        jobs.started("a")(Proc())
+        self.assertFalse(jobs.cancelled("a"))
+        self.assertTrue(jobs.cancel("a"))
+        self.assertTrue(jobs.cancelled("a"))  # an armcade stopped before it answers is then no failure
+        jobs.finished("a")
+        self.assertFalse(jobs.cancelled("a"))
+
+    def test_a_job_stopped_before_it_answers_was_cancelled_and_any_answer_stays(self):
+        class Proc:
+            returncode = None
+
+            def terminate(self):
+                pass
+
+        jobs = armcade_cli.Jobs()
+        killed = armcade_cli.error("cli_failed", {"exit": -15, "stderr": ""}, "no answer")
+        failed = armcade_cli.error("disk_low", {"path": "/home"}, "no room")
+        done = {"ok": True, "data": {}}
+        self.assertEqual(jobs.outcome("a", killed), killed)  # nobody asked it to stop: a crash
+        jobs.started("a")(Proc())
+        jobs.cancel("a")
+        self.assertEqual(jobs.outcome("a", killed)["error"]["code"], "cancelled")
+        self.assertEqual(jobs.outcome("a", failed), failed)
+        self.assertEqual(jobs.outcome("a", done), done)
+        self.assertEqual(jobs.outcome(None, killed), killed)
+
+    def test_unloading_stops_a_job_whose_process_is_not_there_yet(self):
+        jobs = armcade_cli.Jobs()
+        jobs.starting_job("a")
+        jobs.cancel_all()
+        self.assertTrue(jobs.cancelled("a"))
+
+
+    def test_a_jobs_events_are_numbered_and_its_last_kept_until_it_ends(self):
+        jobs = armcade_cli.Jobs()
+        self.assertIsNone(jobs.last("a"))
+        self.assertEqual(jobs.event("a", {"step": "tools", "progress": 0}), {"step": "tools", "progress": 0, "seq": 1})
+        self.assertEqual(jobs.event("b", {"step": "copy", "progress": 0.5})["seq"], 1)
+        self.assertEqual(jobs.event("a", {"step": "shaders", "progress": 0.4})["seq"], 2)
+        self.assertEqual(jobs.last("a"), {"step": "shaders", "progress": 0.4, "seq": 2})
+        jobs.finished("a")
+        self.assertIsNone(jobs.last("a"))
+        self.assertEqual(jobs.last("b")["seq"], 1)
+
+
+class PreparationTest(unittest.TestCase):
+    PREPARED = {"ok": True, "data": {"path": "/r/a.nup", "emulator": "banana-native", "pack": "/packs/a"}}
+
+    def test_an_end_the_frontend_showed_is_not_told_again(self):
+        async def scenario():
+            preparation = armcade_cli.Preparation()
+
+            async def work():
+                return self.PREPARED
+
+            await preparation.run("job-1", "/r/a.nup", work)
+            preparation.told("job-2")  # not this one's
+            still = preparation.current is not None
+            preparation.told("job-1")
+            return still, preparation.state(lambda job: None)
+
+        self.assertEqual(asyncio.run(scenario()), (True, None))
+
+    def test_one_at_a_time_and_its_state_while_it_runs(self):
+        async def scenario():
+            preparation = armcade_cli.Preparation()
+            release = asyncio.Event()
+            last = {"job-1": {"step": "shaders", "progress": 0.4, "seq": 3}}
+
+            async def work():
+                await release.wait()
+                return self.PREPARED
+
+            self.assertIsNone(preparation.state(last.get))
+            first = asyncio.ensure_future(preparation.run("job-1", "/r/a.nup", work))
+            await asyncio.sleep(0)
+            busy = await preparation.run("job-2", "/r/b.nup", work)
+            running = preparation.state(last.get)
+            waiting = asyncio.ensure_future(preparation.wait("job-1"))
+            other = await preparation.wait("job-2")
+            release.set()
+            return busy, running, await first, await waiting, other
+
+        busy, running, first, waited, other = asyncio.run(scenario())
+        self.assertEqual(busy["error"]["code"], "prepare_busy")
+        self.assertEqual(
+            running,
+            {"job": "job-1", "path": "/r/a.nup", "event": {"step": "shaders", "progress": 0.4, "seq": 3}, "result": None},
+        )
+        self.assertEqual(first, self.PREPARED)
+        self.assertEqual(waited, self.PREPARED)  # a frontend that did not start it gets the same result
+        self.assertIsNone(other)
+
+    def test_how_it_ended_is_told_until_shown_and_another_can_start(self):
+        async def scenario():
+            preparation = armcade_cli.Preparation()
+            failed = armcade_cli.error("prepare_failed", {"log": "/logs/a.log"}, "failed")
+
+            async def fail():
+                return failed
+
+            async def work():
+                return self.PREPARED
+
+            await preparation.run("job-1", "/r/a.nup", fail)
+            told = preparation.state(lambda job: None)
+            asked_again = preparation.state(lambda job: None)  # two pages may ask at once: neither takes it away
+            waited = await preparation.wait("job-1")
+            preparation.told("job-1")
+            shown = preparation.state(lambda job: None)
+            second = await preparation.run("job-2", "/r/a.nup", work)
+            return failed, told, asked_again, waited, shown, second
+
+        failed, told, asked_again, waited, shown, second = asyncio.run(scenario())
+        self.assertEqual(told, {"job": "job-1", "path": "/r/a.nup", "event": None, "result": failed})
+        self.assertEqual(asked_again, told)
+        self.assertEqual(waited, failed)
+        self.assertIsNone(shown)
+        self.assertEqual(second, self.PREPARED)
+
+    def test_an_end_nobody_showed_does_not_stop_the_next(self):
+        async def scenario():
+            preparation = armcade_cli.Preparation()
+
+            async def work():
+                return self.PREPARED
+
+            await preparation.run("job-1", "/r/a.nup", work)
+            return await preparation.run("job-2", "/r/b.nup", work), preparation.state(lambda job: None)["job"]
+
+        self.assertEqual(asyncio.run(scenario()), (self.PREPARED, "job-2"))
+
+    def test_work_that_raises_still_ends_the_preparation(self):
+        async def scenario():
+            preparation = armcade_cli.Preparation()
+
+            async def work():
+                raise OSError("gone")
+
+            with self.assertRaises(OSError):
+                await preparation.run("job-1", "/r/a.nup", work)
+            return preparation.state(lambda job: None)
+
+        self.assertEqual(asyncio.run(scenario())["result"]["error"]["code"], "internal")
 
 
 class MountsTest(unittest.TestCase):

@@ -139,6 +139,16 @@ export const ui: Record<UiKey, string> = {
   "game.remove_help": "Entfernt es aus deiner Bibliothek. Die Dateien bleiben auf dem Datenträger.",
   "game.play": "Spielen",
   "game.fix_button": "Beheben",
+  "game.prepare": "Vorbereiten",
+  "prepare.starting": "Wird vorbereitet…",
+  "prepare.download": "Emulator wird installiert… {percent} %",
+  "prepare.tools": "Werkzeuge werden heruntergeladen…",
+  "prepare.code": "Spielcode wird umgeschrieben…",
+  "prepare.extract": "Shader des Spiels werden gesucht… {percent} %",
+  "prepare.shaders": "Shader werden übersetzt… {percent} %",
+  "prepare.awake": "Das kann 10 Minuten dauern. Lass das Gerät an: Im Standby bricht die Vorbereitung ab.",
+  "prepare.done": "{game} ist spielbereit",
+  "prepare.failed": "{game} konnte nicht vorbereitet werden",
   "game.artwork": "Artwork ändern",
   "artwork.title": "Artwork für {name}",
   "artwork.search": "Spielname",
@@ -440,7 +450,7 @@ export const names: Record<string, string> = {
   "help.dc_bios": "Ein Dreamcast-BIOS (dc_boot.bin, 2 MB). Damit laufen mehr Spiele.",
 };
 
-export const errors: Record<ErrorCode, string> = {
+export const errors: Record<ErrorCode, string | string[]> = {
   usage: "Ungültiger Befehl: {detail}",
   not_found: "Nicht gefunden: {id}",
   pairing_not_found: "Kein Browser wartet mit dem Code {code}. Prüfe den Code im Browser und versuche es erneut.",
@@ -453,16 +463,57 @@ export const errors: Record<ErrorCode, string> = {
   disc_key_missing:
     "Diese Disc ist verschlüsselt. Lege ihren Schlüssel (.dkey oder .key, gleicher Name) in denselben Ordner.",
   holds_games: "Der Ordner dieses Spiels enthält auch andere Spiele ({game}). Verschiebe sie zuerst in eigene Ordner.",
-  game_unidentified: "Dieses Spiel wurde nicht erkannt und verwendet deshalb die Emulator-Einstellungen",
+  game_unidentified: [
+    "Dieses Spiel wurde nicht erkannt, deshalb kann {emulator} es nicht vorbereiten",
+    "Dieses Spiel wurde nicht erkannt und verwendet deshalb die Emulator-Einstellungen",
+  ],
   not_a_game: "Das ist ein Update oder DLC. Starte es über das zugehörige Spiel.",
   emulator_missing: "{emulator} ist nicht installiert",
   emulator_unmanaged:
     "{emulator} ist außerhalb von Armcade installiert. Aktualisiere oder entferne es dort, wo es installiert wurde.",
   core_missing: "{emulator} benötigt den Core {core}",
-  emulator_unsupported: "Kein Emulator kann Spiele für {system} auf diesem Gerät ausführen",
+  emulator_unsupported: [
+    "{emulator} kann keine Spiele für {system} ausführen",
+    "{emulator} läuft nicht auf diesem Gerät",
+    "Kein Emulator kann Spiele für {system} auf diesem Gerät ausführen",
+  ],
+  format_unsupported: [
+    "{emulator} kann .{format}-Dateien nicht lesen",
+    "Kein Emulator auf diesem Gerät kann .{format}-Dateien lesen",
+  ],
+  game_not_prepared: [
+    "Dieses Spiel muss einmal für {emulator} vorbereitet werden, bevor es gespielt werden kann",
+    "Dieses Spiel muss einmal vorbereitet werden, bevor es gespielt werden kann",
+  ],
+  game_unsupported: [
+    "Dieser Build von {emulator} enthält dieses Spiel nicht",
+    "Der installierte Build des Emulators enthält dieses Spiel nicht",
+  ],
+  game_running: [
+    "In {emulator} läuft ein Spiel. Schließe es und versuche es erneut.",
+    "Es läuft ein Spiel. Schließe es und versuche es erneut.",
+  ],
+  prepare_busy: "Ein anderes Spiel wird gerade vorbereitet. Versuche es erneut, wenn es fertig ist.",
+  prepare_failed: [
+    "Das Spiel konnte nicht vorbereitet werden. Das Protokoll liegt auf dem Gerät: {log}",
+    "Das Spiel konnte nicht vorbereitet werden",
+  ],
+  prepare_unsupported: [
+    "{emulator} startet dieses Spiel so, wie es ist: Es gibt nichts vorzubereiten",
+    "Für dieses Spiel gibt es nichts vorzubereiten",
+  ],
+  game_name_invalid: [
+    "Der Dateiname muss mit der ID des Spiels enden. Benenne die Datei so um, dass ihr Name auf [{title_id}] endet, und füge das Spiel erneut hinzu.",
+    "Der Dateiname muss mit der ID des Spiels in eckigen Klammern enden. Benenne die Datei um und füge das Spiel erneut hinzu.",
+  ],
   arch_mismatch:
     "{emulator} ist für {actual} erstellt, dieses Gerät nutzt {expected}. Deinstalliere es und installiere es neu.",
-  invalid_file: "{path} ist keine gültige {key}-Datei. Wähle eine andere Datei.",
+  invalid_file: [
+    "{path} ist keine gültige {key}-Datei. Wähle eine andere Datei.",
+    "Der Download des Kerns {core} ist ungültig. Versuche es erneut.",
+    "Der Download von {emulator} ist ungültig. Versuche es erneut.",
+    "Eine heruntergeladene Datei ist ungültig. Versuche es erneut.",
+  ],
   version_invalid: "Ungültiger Versionsname: {version}",
   version_current: "{emulator} verwendet gerade {version}. Wechsle zuerst zu einer anderen Version.",
   already_exists: "Bereits vorhanden: {path}",
@@ -472,7 +523,10 @@ export const errors: Record<ErrorCode, string> = {
   setting_differs: "{key} ist auf jeder Plattform anders. Wähle eine Plattform.",
   setting_unsupported: "{emulator} hat keine Einstellung {key}",
   setting_scope: "{key} kann auf dieser Ebene nicht festgelegt werden",
-  download_failed: "Download fehlgeschlagen: {url}. Prüfe deine Internetverbindung und versuche es erneut.",
+  download_failed: [
+    "Download fehlgeschlagen: {url}. Prüfe deine Internetverbindung und versuche es erneut.",
+    "Download fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.",
+  ],
   ra_unsupported: "RetroAchievements kann {format}-Dateien nicht lesen",
   ra_unhashable: "RetroAchievements kann diesen Dump nicht erkennen: Er ist möglicherweise beschädigt",
   ra_dump_unknown: "RetroAchievements hat keine Errungenschaften für diesen Dump",

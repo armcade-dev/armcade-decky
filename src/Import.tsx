@@ -34,7 +34,7 @@ import { lines } from "./common";
 import { blockedPlatforms } from "./problems";
 import { copyExtras, ExtrasReview, findPlace, listExtras } from "./ExtrasReview";
 import type { Place } from "./ExtrasReview";
-import { extrasIn, matchExtras, systemOf, ticked } from "./extras";
+import { extrasIn, matchExtras, readsExtras, systemOf, ticked } from "./extras";
 import type { Extra, GameExtras, Offer } from "./extras";
 import { pickGames, Row } from "./Picker";
 import {
@@ -237,7 +237,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
   const review = async (listed: Game[], inLibrary: Set<string>, roots: Root[], dir?: string, extras: Extra[] = []) => {
     const [known, doctor] = [await cli.emulatorsList(), await cli.doctor()];
     if (known.ok) setEmulators(Object.fromEntries(known.data.emulators.map((e) => [e.id, e.name])));
-    const games = doctor.ok ? withPlatform(listed, doctor.data.systems) : listed;
+    const games = doctor.ok ? withPlatform(listed, doctor.data.systems, known.ok ? known.data.emulators : []) : listed;
     const selected = new Set(games.map((g) => g.path).filter((p) => !inLibrary.has(p)));
     const needs = doctor.ok ? Object.fromEntries(doctor.data.systems.map((s) => [s.system, s.problems])) : {};
     const dest = defaultDest([...selected], roots);
@@ -345,9 +345,11 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     forgetLibrary();
     const pending = [...failures];
     const systems = new Set(here.map((g) => g.system));
-    const platforms = await cli.doctor();
+    const [platforms, known] = [await cli.doctor(), await cli.emulatorsList()];
     if (!platforms.ok) pending.push(platforms.error);
-    for (const [emulator, cores] of platforms.ok ? toInstall(platforms.data.systems, systems) : []) {
+    // Each game's emulator, which may not be its platform's.
+    const lacking = platforms.ok ? toInstall(platforms.data.systems, here, known.ok ? known.data.emulators : []) : [];
+    for (const [emulator, cores] of lacking) {
       const installing = { kind: "installing" as const, emulator, started: Date.now() };
       setStep({ ...installing, progress: 0 });
       const result = await withProgress(
@@ -378,25 +380,34 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
   // no `done` to go to).
   const offerExtras = async (extras: Extra[], added: Game[], done?: Done): Promise<boolean> => {
     const finish = done ?? { kind: "done", added: 0, failed: 0, pending: [], blocked: [], extrasOnly: true };
-    const games = extras.length > 0 ? [...added, ...(await libraryGames())] : [];
-    const wanted = extras.filter((e) => games.some((g) => g.identity !== undefined && g.identity === e.base));
-    if (wanted.length === 0) {
+    const all = extras.length > 0 ? [...added, ...(await libraryGames())] : [];
+    const of = (games: Game[], among: Extra[]) =>
+      among.filter((e) => games.some((g) => g.identity !== undefined && g.identity === e.base));
+    const none = () => {
       if (done) setStep(done);
       return false;
-    }
-    const system = systemOf(wanted[0]);
-    const rest = wanted.filter((e) => systemOf(e) !== system);
+    };
+    const found = of(all, extras);
+    if (found.length === 0) return none();
+    const system = systemOf(found[0]);
+    const rest = found.filter((e) => systemOf(e) !== system);
     const place = await findPlace(
       system,
-      games.filter((g) => g.system === system).map((g) => g.path),
+      all.filter((g) => g.system === system).map((g) => g.path),
     );
     if (typeof place === "string") {
       await nextExtras(rest, added, { ...finish, pending: [...finish.pending, place] });
       return true;
     }
-    const here = wanted.filter((e) => systemOf(e) === system);
+    // Only the games that emulator runs read what is copied to its folder.
+    const known = await cli.emulatorsList();
+    const games = all.filter(
+      (g) => g.system === system && readsExtras(g, place.emulator, known.ok ? known.data.emulators : []),
+    );
+    const wanted = of(games, found);
+    if (wanted.length === 0) return rest.length > 0 ? offerExtras(rest, added, done) : none();
     const there = await listExtras(place.dest.dir);
-    const matched = matchExtras(here, games, there.ok ? (there.data.items ?? []) : []);
+    const matched = matchExtras(wanted, games, there.ok ? (there.data.items ?? []) : []);
     const picked = ticked(matched.games);
     setStep({ kind: "extras", games: matched.games, picked, place, done: finish, rest, added });
     return true;

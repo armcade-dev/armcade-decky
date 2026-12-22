@@ -1,4 +1,4 @@
-import type { SystemStatus } from "./cli";
+import type { CliError, SystemStatus } from "./cli";
 
 // Where the plugin keeps the games it manages: `<root>/ROMs/<system>`, the folder names ES-DE uses. The CLI knows
 // nothing of this layout: it lists, copies and moves in the folders it is given.
@@ -76,16 +76,29 @@ export function notGames(
   return paths.filter((p) => !kept.has(p));
 }
 
-// What a platform lacks that armcade installs, for the systems wanted: each emulator missing, or a frontend whose
-// core is, with those cores. From doctor's status of each system.
-export function toInstall(systems: SystemStatus[], wanted: Set<string>): Map<string, string[]> {
+// What these games lack that armcade installs: each emulator missing, or a frontend whose core is, with those cores.
+// A game runs with its platform's emulator (doctor's status of each system) unless the CLI names another for it (its
+// own choice, a format only that one reads): then that one is installed when missing (`emulators list`), not its
+// platform's.
+export function toInstall(
+  systems: SystemStatus[],
+  games: { system: string; emulator?: string }[],
+  emulators: { id: string; problems: CliError[] }[] = [],
+): Map<string, string[]> {
   const out = new Map<string, string[]>();
+  const platform = new Map(systems.map((s) => [s.system, s.emulator]));
+  const own = games.filter((g) => g.emulator && g.emulator !== platform.get(g.system));
+  const wanted = new Set(games.filter((g) => !own.includes(g)).map((g) => g.system));
   for (const s of systems) {
     if (!wanted.has(s.system) || !s.emulator) continue;
     const missing = s.problems.some((p) => p.code === "emulator_missing");
     const cores = s.problems.filter((p) => p.code === "core_missing").map((p) => String(p.params?.core));
     if (!missing && cores.length === 0) continue;
     out.set(s.emulator, [...new Set([...(out.get(s.emulator) ?? []), ...cores])]);
+  }
+  for (const { emulator } of own) {
+    const problems = emulators.find((e) => e.id === emulator)?.problems ?? [];
+    if (emulator && !out.has(emulator) && problems.some((p) => p.code === "emulator_missing")) out.set(emulator, []);
   }
   return out;
 }
