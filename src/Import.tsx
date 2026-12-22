@@ -30,7 +30,7 @@ import { errorText, nameOf, t, tn } from "./i18n";
 import { forgetLibrary, readLibrary } from "./library";
 import { GAMES, platformRoute } from "./navigation";
 import { ToneIcon } from "./icons";
-import { lines } from "./common";
+import { lines, Loading } from "./common";
 import { blockedPlatforms } from "./problems";
 import { copyExtras, ExtrasReview, findPlace, listExtras } from "./ExtrasReview";
 import type { Place } from "./ExtrasReview";
@@ -112,6 +112,8 @@ type Step =
       copied?: number;
       extrasOnly?: boolean;
     }
+  // Looking up the next platform's updates and DLC, with nothing to press meanwhile.
+  | { kind: "loading" }
   | { kind: "error"; error: CliError };
 
 // Where an import is and the emulators' names it shows: kept outside the page, so a copy that takes minutes is
@@ -415,6 +417,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
 
   // After a platform's updates and DLC: the next platform's, else done.
   const nextExtras = async (rest: Extra[], added: Game[], done: Done) => {
+    if (rest.length > 0) setStep({ kind: "loading" });
     if (rest.length === 0 || !(await offerExtras(rest, added, done))) setStep(done);
   };
 
@@ -593,6 +596,8 @@ function body(
         </>
       );
     }
+    case "loading":
+      return <Loading />;
     case "error":
       return (
         <>
