@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { FaCheckSquare, FaRegSquare } from "react-icons/fa";
 import * as cli from "./cli";
 import type { Root } from "./cli";
-import { type Extra, type GameExtras, type Offer, release } from "./extras";
+import { type Extra, type GameExtras, nameClash, type Offer, updateVersion, usable } from "./extras";
 import { errorText, t, tn } from "./i18n";
 import { libraryRoots, needed, updatesDest } from "./install";
 import { withJob, withProgress } from "./jobs";
@@ -14,8 +14,6 @@ import { sizeText } from "./size";
 
 // The emulator setting that names the folder its updates and DLC are read from.
 export const UPDATES_DIR = "updates.dir";
-// The platform whose updates and DLC are files of their own, copied next to its games.
-export const EXTRAS_SYSTEM = "switch";
 
 // Where this platform's updates are read from and where Armcade copies them.
 export interface Place {
@@ -35,7 +33,7 @@ export async function findPlace(system: string, gamePaths: string[]): Promise<Pl
   const setting = specs.data.settings.find((s) => s.key === UPDATES_DIR)?.value ?? "";
   const writable: Root[] = await cli.roots();
   const library = libraryRoots(writable, await cli.volumes());
-  const dest = updatesDest(setting, writable, library, gamePaths);
+  const dest = updatesDest(system, setting, writable, library, gamePaths);
   const root = [...writable].sort((a, b) => b.path.length - a.path.length).find((r) => dest.dir.startsWith(r.path));
   return { emulator, setting, dest, free: root?.free };
 }
@@ -53,7 +51,7 @@ export interface Copying {
 }
 
 // Copies the offers to where the emulator reads them, one at a time, then points the emulator at that folder when it
-// must be. A cancel stops the rest; one already there counts as no failure.
+// must be. A cancel stops the rest; one already there counts as no failure, unless only its name is.
 export async function copyExtras(
   offers: Offer[],
   place: Place,
@@ -74,7 +72,7 @@ export async function copyExtras(
     );
     if (result.ok) copied++;
     else if (result.error.code === "cancelled") break;
-    else if (result.error.code !== "already_exists") failed.push(errorText(result.error));
+    else if (result.error.code !== "already_exists" || nameClash(extra)) failed.push(errorText(result.error));
   }
   if (copied > 0 && place.dest.set) {
     const set = await cli.configSet(place.emulator, UPDATES_DIR, place.dest.dir, null, null);
@@ -95,7 +93,7 @@ interface ReviewProps {
 // The updates and DLC found, by game, to tick the ones to copy. X copies from any row, Y ticks or unticks them all.
 export function ExtrasReview({ games, picked, onPick, place, copy, children }: ReviewProps) {
   const offers = games.flatMap((g) => g.offers);
-  const fresh = offers.filter((o) => !o.present);
+  const fresh = offers.filter((o) => !o.present && usable(o.extra));
   const chosen = fresh.filter((o) => picked.has(o.extra.path));
   const size = needed(chosen.map((o) => o.extra));
   const tooBig = place.free !== undefined && size > place.free;
@@ -136,15 +134,17 @@ export function ExtrasReview({ games, picked, onPick, place, copy, children }: R
               key={extra.path}
               icon={present || picked.has(extra.path) ? <FaCheckSquare /> : <FaRegSquare />}
               name={
-                extra.kind === "update"
-                  ? t("extras.update", { version: extra.version !== undefined ? release(extra.version) : "" }).trim()
-                  : t("extras.dlc")
+                extra.kind === "update" ? t("extras.update", { version: updateVersion(extra) }).trim() : t("extras.dlc")
               }
-              note={[extra.path.slice(extra.path.lastIndexOf("/") + 1), present && t("extras.present")]
+              note={[
+                extra.path.slice(extra.path.lastIndexOf("/") + 1),
+                present && t("extras.present"),
+                ...(extra.problems ?? []).map((p) => errorText(p)),
+              ]
                 .filter(Boolean)
                 .join(" · ")}
               end={sizeText(extra.size)}
-              onClick={present ? undefined : () => toggle(extra.path)}
+              onClick={present || !usable(extra) ? undefined : () => toggle(extra.path)}
             />
           ))}
         </Focusable>

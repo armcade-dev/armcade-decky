@@ -455,6 +455,8 @@ export const errors: Record<ErrorCode, string | string[]> = {
   game_missing:
     "ゲームファイルが見つかりません：{path}。SD カードまたは USB ドライブを接続して、もう一度お試しください。",
   game_unknown: "対応プラットフォームのゲームではありません：{path}",
+  game_encrypted:
+    "この3DSのゲーム・更新データ・DLCはまだ暗号化されています。プレイするには復号してください（GodMode9）。",
   disc_key_missing:
     "このディスクは暗号化されています。同じ名前のキー（.dkey または .key）を同じフォルダーに置いてください。",
   holds_games:

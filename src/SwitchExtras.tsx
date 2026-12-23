@@ -8,7 +8,7 @@ import { type GameExtras, matchExtras, type Offer, readsExtras, ticked } from ".
 import { errorText, nameOf, t, tn } from "./i18n";
 import { useLibrary } from "./library";
 import { pickPath } from "./Picker";
-import { createStore } from "./store";
+import { createStore, type Store } from "./store";
 import { useStore } from "./useStore";
 
 type Step =
@@ -19,10 +19,17 @@ type Step =
   | { kind: "done"; copied: number; failed: string[] }
   | { kind: "error"; text: string };
 
-// Outlives the page: a copy goes on when it is left, and the page finds it again.
-const extrasStep = createStore<Step>({ kind: "start" });
+// Outlive the page: a copy goes on when it is left, and the page finds it again. One per platform, as each has a
+// folder of its own: what was found for one must never be copied to another's.
+const steps = new Map<string, Store<Step>>();
+function stepOf(system: string): Store<Step> {
+  let store = steps.get(system);
+  if (!store) steps.set(system, (store = createStore<Step>({ kind: "start" })));
+  return store;
+}
 
 export function SwitchExtrasPage({ system }: { system: string }) {
+  const extrasStep = stepOf(system);
   const step = useStore(extrasStep);
   const library = useLibrary();
   const [place, setPlace] = useState<Place | string | undefined>();
@@ -71,10 +78,16 @@ export function SwitchExtrasPage({ system }: { system: string }) {
   if (typeof place === "string") return <SubPage title={title}>{<Field focusable description={place} />}</SubPage>;
 
   const where = place.setting ? place.dest.dir : t("extras.folder_new", { dir: place.dest.dir });
-  return <SubPage title={title}>{body(step, place, where, { choose, copy })}</SubPage>;
+  return <SubPage title={title}>{body(step, place, where, { choose, copy, set: extrasStep.set })}</SubPage>;
 }
 
-function body(step: Step, place: Place, where: string, on: { choose: () => void; copy: (offers: Offer[]) => void }) {
+interface Actions {
+  choose: () => void;
+  copy: (offers: Offer[]) => void;
+  set: (step: Step) => void;
+}
+
+function body(step: Step, place: Place, where: string, on: Actions) {
   const choose = <DialogButton onClick={on.choose}>{t("extras.choose")}</DialogButton>;
   switch (step.kind) {
     case "start":
@@ -119,7 +132,7 @@ function body(step: Step, place: Place, where: string, on: { choose: () => void;
         </>
       );
     case "review":
-      return <Review step={step} place={place} choose={choose} copy={on.copy} />;
+      return <Review step={step} place={place} choose={choose} copy={on.copy} set={on.set} />;
   }
 }
 
@@ -128,8 +141,9 @@ function Review(props: {
   place: Place;
   choose: ReactNode;
   copy: (offers: Offer[]) => void;
+  set: (step: Step) => void;
 }) {
-  const { step, place, choose, copy } = props;
+  const { step, place, choose, copy, set } = props;
   const others = step.others > 0 && <Field focusable description={tn("extras.others", step.others)} />;
   if (step.games.length === 0) {
     return (
@@ -145,7 +159,7 @@ function Review(props: {
     <ExtrasReview
       games={step.games}
       picked={step.picked}
-      onPick={(picked) => extrasStep.set({ ...step, picked })}
+      onPick={(picked) => set({ ...step, picked })}
       place={place}
       copy={copy}
     >

@@ -457,6 +457,8 @@ export const errors: Record<ErrorCode, string | string[]> = {
   no_network: "Sem conexão com uma rede. Ative o Wi-Fi e tente novamente.",
   game_missing: "Arquivo do jogo não encontrado: {path}. Conecte o cartão SD ou a unidade USB dele e tente novamente.",
   game_unknown: "Não é um jogo de uma plataforma compatível: {path}",
+  game_encrypted:
+    "Este jogo, atualização ou DLC de 3DS ainda está criptografado. Descriptografe-o (GodMode9) para jogar.",
   disc_key_missing:
     "Este disco é criptografado. Coloque a chave dele (.dkey ou .key, com o mesmo nome) na mesma pasta.",
   holds_games: "A pasta deste jogo também contém outros jogos ({game}). Mova-os antes para pastas próprias.",
