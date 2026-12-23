@@ -131,6 +131,8 @@ export const ui: Record<UiKey, string> = {
   "game.extras": "Actualizaciones y DLC",
   "game.fix": "Configurar su plataforma",
   "game.files": "Archivos",
+  "game.files_game": "Juego",
+  "game.files_generated": "Archivos preparados",
   "game.library": "Biblioteca",
   "game.delete_help": "Libera {size} y quita el juego de tu biblioteca",
   "game.remove_help": "Lo quita de tu biblioteca. Sus archivos se quedan en el disco.",

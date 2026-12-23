@@ -129,6 +129,8 @@ export const ui: Record<UiKey, string> = {
   "game.extras": "更新和 DLC",
   "game.fix": "设置所属平台",
   "game.files": "文件",
+  "game.files_game": "游戏",
+  "game.files_generated": "已准备的文件",
   "game.library": "库",
   "game.delete_help": "释放 {size}，并将游戏从库中移除",
   "game.remove_help": "从库中移除。文件仍保留在磁盘上。",

@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- A game's page lists what it takes on disk under Files: the game, its updates and DLC, and the files prepared
+  for it, with their sizes where the CLI gives them.
 - Deleting a game from disk also deletes what its emulator prepared for it (a Switch 2 game's pack, gigabytes),
   and says how much; it stays when another copy of the same game is in the library. A switch in the confirmation
   deletes the game's updates and DLC too. Needs a CLI with `games remove --extras`.

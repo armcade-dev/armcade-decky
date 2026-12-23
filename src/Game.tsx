@@ -23,6 +23,8 @@ import { choicesFor, namesOf } from "./emulators";
 import { Cover, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { freed, generatedSize, sharesGenerated } from "./deletion";
+import { fileGroups } from "./gameFiles";
+import type { FileGroup } from "./gameFiles";
 import { installDir, kept, rootOf } from "./install";
 import { trail } from "./places";
 import { withProgress } from "./jobs";
@@ -66,9 +68,15 @@ async function load(appid: number, path?: string): Promise<State | CliError> {
   return { shortcut, game: game.ok ? game.data : game.error, emulators: list.data.emulators };
 }
 
-function base(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
-}
+const GROUP_LABEL = {
+  game: "game.files_game",
+  extras: "game.extras",
+  generated: "game.files_generated",
+} as const satisfies Record<FileGroup["kind"], string>;
+
+// text with a size after it, or alone when the size is not known.
+const withSize = (text: string, size: number | undefined): string =>
+  size === undefined ? text : `${text} · ${sizeText(size)}`;
 
 // Asks before deleting a game from disk: what goes with it, and whether its updates and DLC go too. They stay
 // unless asked: they are the user's files.
@@ -399,19 +407,26 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
       {error && <Field focusable description={errorText(error, names)} />}
       {unplugged && <Field focusable description={t("game.delete_unplugged")} />}
       {extrasStay && <Field focusable description={t("game.extras_stay")} />}
-      {readable && game.extras.length > 0 && (
-        <Field
-          focusable
-          label={t("game.extras")}
-          description={game.extras.map((x) => (
-            <div key={x}>{base(x)}</div>
-          ))}
-        />
-      )}
       {/* Loads on its own: the page does not wait for RetroAchievements. */}
       {readable && <RaSection appid={shortcut.appid} path={shortcut.path} />}
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("game.files")}</DialogControlsSectionHeader>
+        {readable &&
+          fileGroups(game).map((group) => (
+            <Field
+              key={group.kind}
+              focusable
+              label={withSize(t(GROUP_LABEL[group.kind]), group.size)}
+              description={
+                <>
+                  {group.files.map((f, i) => (
+                    <div key={i}>{withSize(f.name, f.size)}</div>
+                  ))}
+                  {group.more > 0 && <div>+{group.more}</div>}
+                </>
+              }
+            />
+          ))}
         {moving && (
           <>
             <ProgressBarWithInfo

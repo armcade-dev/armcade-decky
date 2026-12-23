@@ -121,7 +121,8 @@ has a settings and a system files section for each, named after the build.
 
 | Feature | Source |
 |---|---|
-| Artwork, system, emulator, problems, extras (Switch updates and DLC, PSP DLC, 3DS updates and DLC) | CLI `games show` |
+| Artwork, system, emulator, problems | CLI `games show` |
+| Files: the game, its extras (Switch updates and DLC, PSP DLC, 3DS updates and DLC) and what was prepared for it (`generated`), each with its size when the CLI gives one (`size`, `extras_size`, `generated.size`) | CLI `games show` |
 | Play | plugin (`SteamClient.Apps.RunGame`) |
 | Prepare, in place of "Install" and "Fix", for a game its emulator must prepare once (`game_not_prepared`): it takes minutes and installs the emulator too. Its step in words, a bar (moving alone until the step sends a progress), "keep the device awake" and "Cancel"; one game at a time, another's page says so. It goes on with the page closed: the page finds it again, and a toast that opens the page says the game is ready, or that it failed when its page, which says why, is not open | CLI `games prepare` |
 | Remove from library: removes the Steam shortcut | plugin |
