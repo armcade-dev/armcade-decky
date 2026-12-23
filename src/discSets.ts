@@ -32,6 +32,10 @@ export function setMoves(
   return { moves, spare };
 }
 
+// Whether two readings of the library left the same entries spare.
+export const sameEntries = (a: Shortcut[], b: Shortcut[]): boolean =>
+  a.length === b.length && a.every((x) => b.some((y) => y.appid === x.appid));
+
 // Whether a path is a disc set's: its playlist, which may not be a file yet. With sets off the CLI does not list
 // it, and only it can say what it holds.
 export const isSetPath = (path: string): boolean => path.toLowerCase().endsWith(".m3u");
