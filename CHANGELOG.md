@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Deleting a game from disk also deletes what its emulator prepared for it (a Switch 2 game's pack, gigabytes),
+  and says how much; it stays when another copy of the same game is in the library. A switch in the confirmation
+  deletes the game's updates and DLC too. Needs a CLI with `games remove --extras`.
 - Nintendo Switch 2 as a platform, with the Switch's icon, and its games (`.nup`), which Banana Native runs. Needs
   a CLI that knows them.
 - A game's page: "Prepare", for a game its emulator must prepare once before it runs (a Switch 2 game for Banana

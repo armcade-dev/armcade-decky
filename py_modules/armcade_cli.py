@@ -265,6 +265,16 @@ def cancel(proc: asyncio.subprocess.Process) -> bool:
     return True
 
 
+def remove_args(path: str, extras: bool, keep_generated: bool) -> list[str]:
+    """The arguments of `games remove`: the flags an older CLI does not know are sent only when asked for."""
+    args = ["games", "remove", path]
+    if extras:
+        args.append("--extras")
+    if keep_generated:
+        args.append("--keep-generated")
+    return args
+
+
 class Jobs:
     """armcade's running jobs, by the ID the frontend gave. The ones that write game files (copy, move, remove) run
     in turn: armcade assumes one of them at a time."""

@@ -331,6 +331,15 @@ class JobsTest(unittest.TestCase):
         self.assertEqual(jobs.last("b")["seq"], 1)
 
 
+class RemoveArgsTest(unittest.TestCase):
+    def test_flags_are_sent_only_when_asked_for(self):
+        self.assertEqual(armcade_cli.remove_args("/r/a.nup", False, False), ["games", "remove", "/r/a.nup"])
+        self.assertEqual(
+            armcade_cli.remove_args("/r/a.nup", True, True),
+            ["games", "remove", "/r/a.nup", "--extras", "--keep-generated"],
+        )
+
+
 class PreparationTest(unittest.TestCase):
     PREPARED = {"ok": True, "data": {"path": "/r/a.nup", "emulator": "banana-native", "pack": "/packs/a"}}
 

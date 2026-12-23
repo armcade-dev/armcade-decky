@@ -173,6 +173,11 @@ export const ui: Record<UiKey, string> = {
   "game.delete_text":
     "Supprime ses fichiers ({size}) et le retire de votre bibliothèque. Cette action est irréversible.",
   "game.extras_stay": "Ses mises à jour et DLC restent dans leur propre dossier.",
+  "game.delete_generated": "Les fichiers préparés pour ce jeu sont aussi supprimés.",
+  "game.delete_generated_size": "Les fichiers préparés pour ce jeu sont aussi supprimés ({size}).",
+  "game.generated_stays": "Les fichiers préparés pour ce jeu restent : une autre copie du jeu les utilise.",
+  "game.delete_extras.one": "Supprimer aussi sa mise à jour ou son DLC ({count} fichier)",
+  "game.delete_extras.other": "Supprimer aussi ses mises à jour et DLC ({count} fichiers)",
   "game.delete_unplugged": "Son support n’est pas connecté. Connectez-le pour supprimer le jeu.",
   "game.emulator": "Avancé",
   "game.emulator_help": "Jouer avec un autre émulateur que celui de sa plateforme",
