@@ -410,6 +410,10 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Большой экран",
   "option.screen_layout.side": "Рядом",
   "option.screen_layout.hybrid": "Гибридное",
+  "setting.fps_limit": "Ограничение частоты кадров",
+  "option.fps_limit.auto": "Как в игре",
+  "settinghelp.fps_limit":
+    "Максимальная частота кадров в игре. Более низкое ограничение делает требовательную игру стабильнее.",
   "setting.upscaler": "Масштабирование",
   "option.upscaler.bilinear": "Билинейное",
   "option.upscaler.cas": "AMD CAS (резкость)",

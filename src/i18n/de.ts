@@ -413,6 +413,10 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Großer Bildschirm",
   "option.screen_layout.side": "Nebeneinander",
   "option.screen_layout.hybrid": "Hybrid",
+  "setting.fps_limit": "Bildratenlimit",
+  "option.fps_limit.auto": "Wie im Spiel",
+  "settinghelp.fps_limit":
+    "Die höchste Bildrate, mit der ein Spiel läuft. Ein niedrigeres Limit hält ein anspruchsvolles Spiel stabil.",
   "setting.upscaler": "Skalierung",
   "option.upscaler.bilinear": "Bilinear",
   "option.upscaler.cas": "AMD CAS (Schärfen)",
