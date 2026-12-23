@@ -175,6 +175,11 @@ export const ui: Record<UiKey, string> = {
   "game.delete_text":
     "Löscht die Dateien ({size}) und entfernt das Spiel aus deiner Bibliothek. Das kann nicht rückgängig gemacht werden.",
   "game.extras_stay": "Updates und DLCs bleiben in ihrem eigenen Ordner.",
+  "game.delete_generated": "Die dafür vorbereiteten Dateien werden ebenfalls gelöscht.",
+  "game.delete_generated_size": "Die dafür vorbereiteten Dateien werden ebenfalls gelöscht ({size}).",
+  "game.generated_stays": "Die dafür vorbereiteten Dateien bleiben: Eine andere Kopie des Spiels nutzt sie.",
+  "game.delete_extras.one": "Auch das Update oder den DLC löschen ({count} Datei)",
+  "game.delete_extras.other": "Auch Updates und DLC löschen ({count} Dateien)",
   "game.delete_unplugged": "Das Laufwerk des Spiels ist nicht angeschlossen. Schließe es an, um das Spiel zu löschen.",
   "game.emulator": "Erweitert",
   "game.emulator_help": "Mit einem anderen Emulator als dem der Plattform spielen",

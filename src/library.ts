@@ -20,9 +20,12 @@ export function removeGames(appids: number[]) {
 
 // Deletes a game's files, then its Steam entry; the entry stays when the files could not be deleted. A game on a
 // disk that is not connected is not touched: the CLI would find no file and only its entry would go.
-export async function deleteGame(shortcut: Shortcut): Promise<CliError | "unplugged" | undefined> {
+export async function deleteGame(
+  shortcut: Shortcut,
+  how: { extras: boolean; keepGenerated: boolean },
+): Promise<CliError | "unplugged" | undefined> {
   if (shortcut.path in (await cli.absentMounts([shortcut.path]))) return "unplugged";
-  const removed = await cli.gamesRemove(shortcut.path);
+  const removed = await cli.gamesRemove(shortcut.path, how.extras, how.keepGenerated);
   if (!removed.ok) return removed.error;
   removeGames([shortcut.appid]);
   return undefined;

@@ -21,14 +21,15 @@ import { CoreChoice } from "./Cores";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { choicesFor, namesOf } from "./emulators";
 import { Cover, PlatformIcon, State } from "./icons";
-import { errorText, nameOf, t } from "./i18n";
+import { errorText, nameOf, t, tn } from "./i18n";
+import { freed, generatedSize, sharesGenerated } from "./deletion";
 import { installDir, kept, rootOf } from "./install";
 import { trail } from "./places";
 import { withProgress } from "./jobs";
 import { prepare, PrepareStatus, usePreparation } from "./PrepareStatus";
 import { preparing } from "./prepare";
 import { RaSection } from "./RaGame";
-import { deleteGame, forgetLibrary, removeGames } from "./library";
+import { deleteGame, forgetLibrary, readLibrary, removeGames } from "./library";
 import { sizeText } from "./size";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -67,6 +68,43 @@ async function load(appid: number, path?: string): Promise<State | CliError> {
 
 function base(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
+}
+
+// Asks before deleting a game from disk: what goes with it, and whether its updates and DLC go too. They stay
+// unless asked: they are the user's files.
+function DeleteModal({
+  title,
+  text,
+  extras,
+  onOK,
+  closeModal,
+}: {
+  title: string;
+  text: string;
+  extras: number;
+  onOK: (extras: boolean) => void;
+  closeModal?: () => void;
+}) {
+  const [withExtras, setWithExtras] = useState(false);
+  return (
+    <ConfirmModal
+      strTitle={title}
+      strOKButtonText={t("game.delete")}
+      bDestructiveWarning
+      closeModal={closeModal}
+      onOK={() => onOK(withExtras)}
+    >
+      <div style={{ marginBottom: extras > 0 ? "12px" : 0 }}>{text}</div>
+      {extras > 0 && (
+        <ToggleField
+          label={tn("game.delete_extras", extras)}
+          description={withExtras ? undefined : t("game.extras_stay")}
+          checked={withExtras}
+          onChange={setWithExtras}
+        />
+      )}
+    </ConfirmModal>
+  );
 }
 
 // One game: what it runs with, what stops it, its own settings. Opened from the Games list and the quick access
@@ -216,22 +254,39 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
     });
   };
 
-  const erase = () =>
+  const erase = async () => {
+    // What emulators made from the game goes with it, unless another file of the same game is in the library.
+    const library = readable && game.generated ? await readLibrary() : undefined;
+    const keepGenerated =
+      readable &&
+      !!library &&
+      !("code" in library) &&
+      sharesGenerated(
+        game,
+        library.games.map((g) => g.game),
+      );
+    const made = readable ? generatedSize(game) : undefined;
     showModal(
-      <ConfirmModal
-        strTitle={t("game.delete_title", { name: shortcut.name })}
-        strDescription={[
+      <DeleteModal
+        title={t("game.delete_title", { name: shortcut.name })}
+        text={[
           // A multi-disc game: every disc goes.
           readable && game.discs
             ? t("game.delete_text_discs", { count: game.discs.length, size: sizeText(game.size) })
             : t("game.delete_text", { size: readable ? sizeText(game.size) : "?" }),
-          ...(readable && game.extras.length > 0 ? [t("game.extras_stay")] : []),
+          ...(readable && game.generated && keepGenerated ? [t("game.generated_stays")] : []),
+          ...(readable && game.generated && !keepGenerated
+            ? [
+                made === undefined
+                  ? t("game.delete_generated")
+                  : t("game.delete_generated_size", { size: sizeText(made) }),
+              ]
+            : []),
         ].join(" ")}
-        strOKButtonText={t("game.delete")}
-        bDestructiveWarning
-        onOK={async () => {
+        extras={readable ? game.extras.length : 0}
+        onOK={async (extras) => {
           setErasing(true);
-          const failed = await deleteGame(shortcut);
+          const failed = await deleteGame(shortcut, { extras, keepGenerated });
           if (failed === undefined) return Navigation.NavigateBack();
           setErasing(false);
           setUnplugged(failed === "unplugged");
@@ -239,6 +294,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
         }}
       />,
     );
+  };
 
   // Taking a game out of the library without deleting it is for the games that cannot be deleted, or that no
   // search for new games would bring back: one whose file cannot be read (gone, its disk unplugged) or that is
@@ -399,7 +455,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
           />
         )}
         {readable && (
-          <Field label={t("game.delete")} description={t("game.delete_help", { size: sizeText(game.size) })}>
+          <Field label={t("game.delete")} description={t("game.delete_help", { size: sizeText(freed(game, false)) })}>
             <DialogButton disabled={busy} onClick={erase}>
               {t("game.delete")}
             </DialogButton>

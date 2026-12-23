@@ -147,9 +147,11 @@ class Plugin:
         """Moves a game, whole, into directory, with the emulator chosen for it: its new path and files."""
         return await self.jobs.in_turn(job, lambda: self._cli("games", "move", path, directory, job=job))
 
-    async def games_remove(self, path: str) -> dict:
-        """Deletes a game's files and forgets its choice; the frontend removes its shortcut."""
-        return await self.jobs.in_turn(None, lambda: self._cli("games", "remove", path))
+    async def games_remove(self, path: str, extras: bool = False, keep_generated: bool = False) -> dict:
+        """Deletes a game's files, with what emulators made from it unless kept and its updates and DLC when asked,
+        and forgets its choice; the frontend removes its shortcut."""
+        args = armcade_cli.remove_args(path, extras, keep_generated)
+        return await self.jobs.in_turn(None, lambda: self._cli(*args))
 
     async def games_prepare(self, job: str, path: str) -> dict:
         """Prepares a game for its emulator (it rewrites its code, for minutes), one at a time: a job whose steps

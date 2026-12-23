@@ -205,7 +205,11 @@ export const gamesCandidates = callable<[job: string, dir: string], Envelope<Lis
 // The same for dir alone, without its subfolders.
 export const gamesHere = callable<[job: string, dir: string], Envelope<Listing<Candidate>>>("games_here");
 // Deletes a game's files, every one of them, and forgets the emulator chosen for it.
-export const gamesRemove = callable<[path: string], Envelope<{ path: string }>>("games_remove");
+// extras: its updates and DLC go too. keepGenerated: what emulators made from it stays, for another file of the game.
+export const gamesRemove = callable<
+  [path: string, extras: boolean, keepGenerated: boolean],
+  Envelope<{ path: string; generated?: string[]; extras?: string[] }>
+>("games_remove");
 // A game prepared for its emulator: `pack` is what the emulator runs in its place.
 export interface Prepared {
   path: string;
@@ -312,6 +316,9 @@ export interface GameDetail extends Game {
   core?: string; // only for a frontend
   core_choice?: "game" | "system" | "default";
   settings: { key: string; value: string; from: "game" | "emulator" }[];
+  // What emulators made from the game and keep outside it (a prepared game's pack), deleted with the game; a size
+  // the CLI had no time to count is absent (a newer CLI gives them).
+  generated?: { size?: number; files: { path: string; size?: number }[] };
 }
 
 export const gamesShow = callable<[path: string], Envelope<GameDetail>>("games_show");
