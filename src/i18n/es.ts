@@ -137,6 +137,7 @@ export const ui: Record<UiKey, string> = {
   "game.play": "Jugar",
   "game.fix_button": "Resolver",
   "game.prepare": "Preparar",
+  "failed_run.open": "Abrir en Armcade",
   "prepare.starting": "Preparando…",
   "prepare.download": "Instalando el emulador… {percent} %",
   "prepare.tools": "Descargando las herramientas…",

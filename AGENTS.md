@@ -58,7 +58,7 @@ Read before changing anything: [`docs/ux.md`](docs/ux.md) (principles and naviga
   shortcut.
 - Games see only Steam's virtual pad (Xbox 360, `28de:11ff`).
 - After a game stops: `SteamClient.GameSessions.RegisterForAppLifetimeNotifications`, then `armcade run --last
-  --json` for the toast.
+  --json` for the dialog.
 
 ## UI and text
 

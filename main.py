@@ -229,6 +229,10 @@ class Plugin:
     async def games_show(self, path: str) -> dict:
         return await self._cli("games", "show", path)
 
+    async def run_last(self) -> dict:
+        """How the last run went: asked when a game stops, to explain one that failed to start."""
+        return await self._cli("run", "--last")
+
     async def emulator_icon(self, path: str) -> str | None:
         """The icon file `emulators list` names, as a data URI."""
         return armcade_cli.icon_data(path, armcade_cli.icon_roots(decky.DECKY_USER_HOME))

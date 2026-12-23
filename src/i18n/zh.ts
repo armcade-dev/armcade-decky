@@ -135,6 +135,7 @@ export const ui: Record<UiKey, string> = {
   "game.play": "开始游戏",
   "game.fix_button": "修复",
   "game.prepare": "准备",
+  "failed_run.open": "在 Armcade 中打开",
   "prepare.starting": "正在准备…",
   "prepare.download": "正在安装模拟器… {percent}%",
   "prepare.tools": "正在下载工具…",

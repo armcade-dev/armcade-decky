@@ -1,3 +1,4 @@
+import { startFailedRunDialog } from "./FailedRun";
 import { staticClasses } from "@decky/ui";
 import { definePlugin, routerHook } from "@decky/api";
 import { patchAppPage } from "./appPage";
@@ -13,6 +14,7 @@ export default definePlugin(() => {
   const unpatchGameMenu = patchGameMenu();
   const unpatchAppPage = patchAppPage();
   restorePreparation();
+  const stopFailedRunDialog = startFailedRunDialog();
   return {
     name: "Armcade",
     titleView: (
@@ -24,6 +26,7 @@ export default definePlugin(() => {
     content: <StatusPanel />,
     icon: <ArmcadeIcon />,
     onDismount() {
+      stopFailedRunDialog();
       unpatchAppPage();
       unpatchGameMenu();
       routerHook.removeRoute(ROUTE);
