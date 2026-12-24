@@ -23,6 +23,7 @@ import { Loading, tappable } from "./common";
 import type { Emulator } from "./cli";
 import { namesOf } from "./emulators";
 import { Cover, PlatformIcon, ToneIcon } from "./icons";
+import { sameEntries } from "./discSets";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { useImportActivity } from "./Import";
 import { filtered, hasOwn, platformCounts, problemsOf } from "./filter";
@@ -88,7 +89,7 @@ function GameLabel(props: {
 let askingSpare = false;
 
 // Entries left on the discs of games now shown as one: removing them loses their playtime, so it is asked. Kept,
-// every disc stays a game of its own: the setting goes off. Dismissed, it is asked again at a later reading.
+// every disc stays a game of its own: the setting goes off. Dismissed, it is asked again when the page is next opened.
 function SpareModal({ count, closeModal }: { count: number; closeModal?: () => void }) {
   // The entries there when it is answered, not when it was asked.
   const remove = async () => {
@@ -134,8 +135,12 @@ export function GamesPage() {
   const [selected, setSelected] = useState<Set<number> | undefined>(); // undefined: not selecting
   const end = useRef<HTMLDivElement>(null);
   const spare = library && !("code" in library) ? library.spare : undefined;
+  // Asked once while the page is open: the library is read again behind the question, and gives the same entries.
+  const asked = useRef<Shortcut[]>([]);
   useEffect(() => {
-    if (spare?.length) askSpare(spare);
+    if (!spare?.length || sameEntries(asked.current, spare)) return;
+    asked.current = spare;
+    askSpare(spare);
   }, [spare]);
 
   // A platform's "See games" opens this page on its tab.

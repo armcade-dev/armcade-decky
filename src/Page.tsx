@@ -1,4 +1,5 @@
 import { ReactRouter, SidebarNavigation, SidebarNavigationPage } from "@decky/ui";
+import { useEffect } from "react";
 import { BsCpu, BsJoystick } from "react-icons/bs";
 import { FaCog, FaGamepad, FaHdd, FaPlus, FaTrophy } from "react-icons/fa";
 import { AchievementsPage } from "./Achievements";
@@ -8,6 +9,7 @@ import { EmulatorPage, EmulatorsPage } from "./EmulatorsPage";
 import { GamePage } from "./Game";
 import { GamesPage } from "./Games";
 import { t } from "./i18n";
+import { refreshLibrary } from "./library";
 import { ADD_ROUTE, EMULATORS, GAMES, PLATFORMS, RETROACHIEVEMENTS, SETTINGS, STORAGE } from "./navigation";
 import { PlatformPage, PlatformsPage } from "./PlatformsPage";
 import { subPage } from "./routes";
@@ -51,6 +53,7 @@ function page(sub: Sub) {
 
 // Playing and browsing art stay in Steam's library: these pages manage what is behind it.
 export function ArmcadePage() {
+  useEffect(refreshLibrary, []);
   // A page under a section is drawn in the section's place. The section keeps its own route, which the page's
   // starts with: for the sidebar it is still the same page, so it neither moves to another nor animates.
   // Without the hook (a Steam that changed it) the sections still work; the pages under them would not open.

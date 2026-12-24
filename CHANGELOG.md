@@ -38,6 +38,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The games list kept what it read when Decky started: a game prepared, or an emulator updated, outside the
+  plugin still showed its old warning. It is read again each time Armcade's page opens.
 - Updating Armcade from its quick access panel or Settings › About: the button stayed after the update until the
   panel was opened again, inviting a second install.
 - An emulator that does not run a system, or does not run on the device, was reported as "No emulator runs…" or

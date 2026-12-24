@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Game } from "../src/cli.ts";
-import { isSetPath, setMoves } from "../src/discSets.ts";
+import { isSetPath, sameEntries, setMoves } from "../src/discSets.ts";
 import { joinLibrary } from "../src/filter.ts";
+import type { Shortcut } from "../src/steam.ts";
 
 const disc = (n: number) => `/roms/gc/Killer7 (Europe) (Disc ${n}).rvz`;
 const set: Game = {
@@ -68,4 +69,12 @@ test("a set is told by its playlist's name", () => {
   assert.ok(isSetPath("/roms/gc/Killer7 (Europe).m3u"));
   assert.ok(isSetPath("/roms/psx/GAME.M3U"));
   assert.ok(!isSetPath(disc(1)));
+});
+
+test("the same entries read again are not asked about twice; others are", () => {
+  const entry = (appid: number) => ({ appid }) as Shortcut;
+  assert.equal(sameEntries([entry(1), entry(2)], [entry(2), entry(1)]), true);
+  assert.equal(sameEntries([entry(1)], [entry(1), entry(2)]), false);
+  assert.equal(sameEntries([entry(1)], [entry(2)]), false);
+  assert.equal(sameEntries([], [entry(1)]), false);
 });

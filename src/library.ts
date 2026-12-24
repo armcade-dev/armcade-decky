@@ -34,6 +34,7 @@ export async function deleteGame(
 // Steam's shortcuts are the library. The CLI lists their folders, a few listings, and says per platform what stops
 // its games (doctor). Kept until something changes it (an import, a removal, a rename).
 let cached: Promise<Library | CliError> | undefined;
+let settled = false; // whether the reading kept has ended
 const listeners = new Set<() => void>();
 
 // Points a shortcut at another path of the same game, with the emulator chosen for it there (`detail`: the game
@@ -121,10 +122,23 @@ export function readLibrary(): Promise<Library | CliError> {
     .catch((e): CliError => ({ code: "internal", message: String(e) }));
   turn = reading;
   cached = reading;
+  settled = false;
   reading.then((l) => {
-    if (cached === reading && !("code" in l)) syncCollections(l.games);
+    if (cached !== reading) return;
+    settled = true;
+    if (!("code" in l)) syncCollections(l.games);
   });
   return reading;
+}
+
+// Read again what is kept, as Armcade's page opens: what the CLI says of a game changes without the plugin doing
+// anything (a game prepared or an emulator updated from a terminal or the emulator's own launcher, a card put
+// in). What was read stays shown until the new reading is in. A reading on its way is new enough.
+export function refreshLibrary() {
+  if (!cached || !settled) return;
+  cached = undefined;
+  readLibrary();
+  for (const listener of listeners) listener();
 }
 
 // Read again at once, with or without a page showing it: the collections follow a game received with Armcade's
