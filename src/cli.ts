@@ -324,6 +324,17 @@ export interface GameDetail extends Game {
 
 export const gamesShow = callable<[path: string], Envelope<GameDetail>>("games_show");
 
+// The last run of the CLI, by a shortcut: `path` is the game's with its links followed (or `bios:<system>`,
+// `emulator:<id>`), `at` when it started or failed. An emulator that started and then crashed is `started`.
+export interface LastRun {
+  path: string;
+  emulator?: string;
+  at: string;
+  status: "started" | "failed";
+  error?: CliError;
+}
+export const runLast = callable<[], Envelope<LastRun>>("run_last");
+
 // A place games can be installed to: the home folder (no name) or a disk the user can write to.
 export interface Root {
   path: string;

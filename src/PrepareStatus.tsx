@@ -45,6 +45,8 @@ const preparations = createPreparations(preparation, {
 });
 
 export const prepare = (path: string) => preparations.start(path);
+// Whether a game is being prepared, of which there is one at a time.
+export const isPreparing = () => preparing(preparation.get());
 
 // As the plugin loads: a preparation that went on, or ended, while no frontend was there is taken up at once, so
 // its toast needs no game page opened.

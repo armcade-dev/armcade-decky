@@ -162,7 +162,6 @@ game's own, "Back to the emulator's value".
 | Library: a Steam collection per platform, unless turned off; one renamed in Steam keeps its name; shared by the account's devices, each with its games | plugin (`collectionStore`) |
 | Library: a multi-disc game as one game, unless turned off. Entries on its discs: the first becomes the game's (playtime and artwork kept), the others are removed after asking in Games; kept, the setting goes off. Off, the game's entry goes back to its first disc | CLI `--group-discs`, `games show` (`discs`); plugin (shortcuts) |
 | Artwork: style and preferred language | plugin |
-| Notifications: toast when a game fails | plugin, CLI `run --last` |
 | Device: arch, Vulkan, controllers, screen | CLI `device show` |
 | Log: what Armcade did lately | CLI `logs` |
 | About: the mark, and the versions of Armcade Decky and Armcade CLI | plugin, CLI `version` |
@@ -172,7 +171,7 @@ game's own, "Back to the emulator's value".
 
 | Feature | Source |
 |---|---|
-| Translated toast when a game that failed stops, with its action ("Open Switch") | plugin, CLI `run --last` |
+| Dialog when a game that failed to start stops: the translated reason and what solves it ("Prepare", or its page in Armcade); see [A game fails](#a-game-fails) | plugin, CLI `run --last`, `games show` |
 | "Armcade" entry on a library game page (optional: patches Steam's tree, degrades to nothing) | plugin |
 | RetroAchievements on Steam's page of an Armcade game, a strip between the header and the play bar, a quiet caption line in Steam's label and value pairs: the story (STORY label, count and a thin bar of its steps; without one, the achievements' bar), then unlocked of all and points earned (percent when the list is not known; signed out, the set's size); A or a tap opens Steam's "Your Stuff" tab on the RetroAchievements section (finds the tab by the end of its id; without it, the full list, signed out the game's page); read again each time the game stops (patches Steam's tree, degrades to nothing; the play bar's own section cannot be patched past its first render) | plugin, CLI `retroachievements show` |
 | RetroAchievements first in Steam's "Your Stuff" tab of an Armcade game, where a Steam game has its achievements: the game page's card, story and badges (wraps Steam's media section, found by its strings; degrades to nothing) | plugin, CLI `retroachievements show` |
@@ -272,8 +271,14 @@ A PS2's language lives in its BIOS (`.nvm`) and is set in the PS2's own menu, wi
 ### A game fails
 
 1. Steam reports the app stopped (`RegisterForAppLifetimeNotifications`, registered in `definePlugin`).
-2. The plugin reads `run --last`; when it is that game's run and it `failed`, it toasts the translated error.
-3. The toast opens the page that fixes it (the system's files, the emulator).
+2. The plugin reads `run --last`. When it is that game's run (by the shortcut's path, or the one `games show`
+   resolves), it `failed` within the last 30 seconds and it was not told yet, a dialog gives the translated error.
+3. The dialog offers what solves it: "Prepare" for a game not prepared (unless the build cannot run it or another
+   game is being prepared), the game's page in Armcade for what that page fixes, else only to close. A launch the
+   user stopped (`cancelled`) is not told.
+
+Nothing of the launch is touched: when Steam, the CLI or the dialog fail, nothing is shown. An emulator that starts
+and then crashes is recorded as started, so it is not explained; nor is a BIOS's or an emulator's own shortcut.
 
 ## Changes to the architecture
 
@@ -297,7 +302,7 @@ Shown in the design only once the CLI has them (principle 7).
 | Gap | For | Proposal |
 |---|---|---|
 | `games list` prints no progress | Import on big folders | JSON-lines progress, as `architecture.md` › Sync says |
-| No golden for `run --last` with a result | The failure toast | `run-last-failed.json`, `run-last-started.json` |
+| No golden for `run --last` with a result | The failure dialog | `run-last-failed.json`, `run-last-started.json` |
 | No golden for `emulators update --check` | Update notices | Its golden |
 | `files add` needs each file's key | Adding BIOS, keys and firmware from one folder, as people keep them | `emulators files scan <dir>` (the most valuable gap) |
 | RetroAchievements commands not built (roadmap 5) | RetroAchievements page | As in `retroachievements.md`; the page appears with them |

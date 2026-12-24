@@ -58,10 +58,11 @@ are removed several at once. Renaming a shortcut to the CLI's title went with it
 - [x] Hide in Steam.
 - [x] "Armcade settings…" in Steam's own menu of the game, opening its page.
 
-## 8. A game fails (on hold)
+## 8. A game fails
 
-- [ ] On a game stopping, `run --last`; a translated toast for that game's failed run, opening the page that fixes
-  it.
+- [x] On a game stopping, `run --last`; a dialog with that game's failed run, translated, offering to prepare the
+  game or to open its page.
+- [ ] An emulator that starts and then crashes: the CLI records it as started, so nothing is said.
 - [ ] CLI: goldens for `run --last` with a result (`started`, `failed`).
 
 ## 9. Settings and notices
