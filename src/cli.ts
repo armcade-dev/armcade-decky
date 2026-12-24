@@ -309,6 +309,7 @@ export const gamesUse = callable<
 // A game as `games show` gives it: also its updates and DLC, what runs it on this device, and what stops it.
 export interface GameDetail extends Game {
   extras: string[]; // Switch updates and DLC found next to it
+  extras_size?: number; // their bytes together (a newer CLI gives it)
   emulators?: string[]; // the emulators that can run it on this device (a newer CLI gives them)
   emulator?: string;
   problems: CliError[];

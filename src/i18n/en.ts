@@ -130,6 +130,8 @@ export const ui = {
   "game.extras": "Updates and DLC",
   "game.fix": "Set up its platform",
   "game.files": "Files",
+  "game.files_game": "Game",
+  "game.files_generated": "Prepared files",
   "game.library": "Library",
   "game.delete_help": "Frees {size} and removes the game from your library",
   "game.remove_help": "Removes it from your library. Its files stay on disk.",

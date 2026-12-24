@@ -131,6 +131,8 @@ export const ui: Record<UiKey, string> = {
   "game.extras": "アップデートと DLC",
   "game.fix": "プラットフォームのセットアップ",
   "game.files": "ファイル",
+  "game.files_game": "ゲーム",
+  "game.files_generated": "準備済みファイル",
   "game.library": "ライブラリ",
   "game.delete_help": "{size} を解放し、ライブラリからも削除します",
   "game.remove_help": "ライブラリから削除します。ファイルはディスクに残ります。",
