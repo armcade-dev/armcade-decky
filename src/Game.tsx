@@ -40,6 +40,8 @@ import { armcadeGame, canHide, isHidden, launch, repoint, setHidden, Shortcut } 
 // The cover's width on the game's page.
 const COVER = 150;
 
+const SMALL: CSSProperties = { fontSize: "0.85em", opacity: 0.7 };
+
 // The game being moved, kept outside the page so its progress and cancel are found again on coming back.
 const moveInProgress = createStore<{ appid: number; root: string; progress: number; job: string } | undefined>(
   undefined,
@@ -78,8 +80,9 @@ const withSize = (text: string, size: number | undefined): string =>
   size === undefined ? text : `${text} · ${sizeText(size)}`;
 
 // What a group takes and its files. One of many names the first ones until it is pressed; then each file is a row
-// of its own, as a pad scrolls from one focus to the next. The pressed row stays, and the focus with it.
-function FileGroupField({ group, whole, onWhole }: { group: FileGroup; whole: boolean; onWhole: () => void }) {
+// of its own, as a pad scrolls from one focus to the next, until it is pressed again. The pressed row stays, and the
+// focus with it.
+function FileGroupField({ group, whole, onToggle }: { group: FileGroup; whole: boolean; onToggle: () => void }) {
   const names = group.files.map((f) => withSize(f.name, f.size));
   return (
     <>
@@ -96,9 +99,9 @@ function FileGroupField({ group, whole, onWhole }: { group: FileGroup; whole: bo
             </>
           )
         }
-        {...(group.more > 0 ? { ...tappable, onActivate: onWhole } : {})}
+        {...(whole || group.more > 0 ? { ...tappable, onActivate: onToggle } : {})}
       />
-      {whole && names.map((name, i) => <Field key={i} focusable description={name} />)}
+      {whole && names.map((name, i) => <Field key={i} focusable label={<span style={SMALL}>{name}</span>} />)}
     </>
   );
 }
@@ -109,12 +112,14 @@ function DeleteModal({
   title,
   text,
   extras,
+  extrasSize,
   onOK,
   closeModal,
 }: {
   title: string;
   text: string;
   extras: number;
+  extrasSize?: number; // their bytes, when the CLI gives them
   onOK: (extras: boolean) => void;
   closeModal?: () => void;
 }) {
@@ -130,7 +135,7 @@ function DeleteModal({
       <div style={{ marginBottom: extras > 0 ? "12px" : 0 }}>{text}</div>
       {extras > 0 && (
         <ToggleField
-          label={tn("game.delete_extras", extras)}
+          label={withSize(tn("game.delete_extras", extras), extrasSize)}
           description={withExtras ? undefined : t("game.extras_stay")}
           checked={withExtras}
           onChange={setWithExtras}
@@ -320,6 +325,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
             : []),
         ].join(" ")}
         extras={readable && !anotherCopy ? game.extras.length : 0}
+        extrasSize={readable ? game.extras_size : undefined}
         onOK={async (extras) => {
           setErasing(true);
           const failed = await deleteGame(shortcut, { extras, keepGenerated: anotherCopy });
@@ -348,7 +354,6 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
     t("import.internal"),
   );
   const groups = readable ? fileGroups(game, wholeGroup) : [];
-  const small: CSSProperties = { fontSize: "0.85em", opacity: 0.7 };
   const oneLine: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
   // A game without a cover gets a tile of the same size, with its platform's icon.
   const tile = (
@@ -377,8 +382,8 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
         </div>
         <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
           {facts && <div style={{ fontSize: "1.15em" }}>{facts}</div>}
-          {readable && game.identity && <div style={small}>{game.identity}</div>}
-          <div style={{ ...small, ...oneLine }}>{where}</div>
+          {readable && game.identity && <div style={SMALL}>{game.identity}</div>}
+          <div style={{ ...SMALL, ...oneLine }}>{where}</div>
           <div style={{ margin: "6px 0" }}>
             {problems.length === 0 ? (
               <State tone="ok">{t("import.ready")}</State>
@@ -445,7 +450,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
             key={group.kind}
             group={group}
             whole={group.kind === wholeGroup}
-            onWhole={() => setWholeGroup(group.kind)}
+            onToggle={() => setWholeGroup(group.kind === wholeGroup ? undefined : group.kind)}
           />
         ))}
         {moving && (
