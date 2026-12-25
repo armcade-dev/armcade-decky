@@ -6,10 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
 ### Added
 
-- Banana Native settings: language, console mode and a frame rate limit, for every game or for one. Needs a CLI
-  that offers them.
+- Banana Native settings: language, console mode and a frame rate limit, for every game or for one.
 - A game's page lists what it takes on disk under Files: the game, its updates and DLC, and the files prepared
   for it, with their sizes where the CLI gives them and the total. A group of many files opens and
   closes to show them all.
@@ -17,18 +18,15 @@ All notable changes to this project are documented here. The format follows
   open its page in Armcade, instead of only going back to the library.
 - Deleting a game from disk also deletes what its emulator prepared for it (a Switch 2 game's pack, gigabytes),
   and says how much; it stays when another copy of the same game is in the library. A switch in the confirmation
-  deletes the game's updates and DLC too, unless another copy of the game uses them. Needs a CLI with
-  `games remove --extras`.
-- Nintendo Switch 2 as a platform, with the Switch's icon, and its games (`.nup`), which Banana Native runs. Needs
-  a CLI that knows them.
+  deletes the game's updates and DLC too, unless another copy of the game uses them.
+- Nintendo Switch 2 as a platform, with the Switch's icon, and its games (`.nup`), which Banana Native runs.
 - A game's page: "Prepare", for a game its emulator must prepare once before it runs (a Switch 2 game for Banana
   Native; it rewrites the game's code and translates its shaders, for minutes). It installs the emulator when
   missing, shows each step with a bar and can be cancelled. One game is prepared at a time, and it goes on with the
-  page closed: the page finds it again, and a toast says when the game is ready or could not be prepared. Needs the
-  CLI's `games prepare`.
-- PSP DLC, with a CLI that lists it: found by Import and on the PSP's page like Switch updates and DLC, and copied
+  page closed: the page finds it again, and a toast says when the game is ready or could not be prepared.
+- PSP DLC: found by Import and on the PSP's page like Switch updates and DLC, and copied
   to PPSSPP's updates folder (`ROMs/psp_updates` when it has none). Import offers each platform's in turn.
-- 3DS updates and DLC, with a CLI that lists them: their CIAs are found by Import and on the 3DS's page like Switch
+- 3DS updates and DLC: their CIAs are found by Import and on the 3DS's page like Switch
   updates and DLC, an update shown by its version ("Update 2.4.0"), and copied to Azahar's updates folder
   (`ROMs/n3ds_updates` when it has none), which the CLI unpacks them into. An encrypted one is shown with its
   problem and cannot be ticked.
@@ -36,6 +34,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Bundles armcade 0.8.0: Banana Native, Nintendo Switch 2 games, PSP DLC, and 3DS updates and DLC.
 - A game counts on the emulator that runs it, which may not be its platform's (its own choice, or a format only one
   emulator reads): the Games list and the import review show that emulator's problems, the import installs it, and a
   game's page offers only the emulators that can run it.
