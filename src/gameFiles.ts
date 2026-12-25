@@ -23,8 +23,8 @@ const paths = (list: unknown): string[] =>
 const bytes = (n: unknown): number | undefined =>
   typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : undefined;
 
-// The groups to show, in order; one with nothing in it is left out.
-export function fileGroups(game: GameDetail): FileGroup[] {
+// The groups to show, in order; one with nothing in it is left out. whole: the group that names every file.
+export function fileGroups(game: GameDetail, whole?: FileGroup["kind"]): FileGroup[] {
   const listed = paths(game.files);
   const own = listed.length > 0 ? listed : paths([game.path]);
   const made: unknown[] = Array.isArray(game.generated?.files) ? game.generated.files : [];
@@ -48,5 +48,17 @@ export function fileGroups(game: GameDetail): FileGroup[] {
   ];
   return groups
     .filter((g) => g.files.length > 0)
-    .map((g) => ({ ...g, files: g.files.slice(0, NAMED), more: Math.max(0, g.files.length - NAMED) }));
+    .map((g) => {
+      const named = g.kind === whole ? g.files.length : NAMED;
+      return { ...g, files: g.files.slice(0, named), more: Math.max(0, g.files.length - named) };
+    });
+}
+
+// The bytes of all the groups; undefined when one is not counted: a total without it would be wrong.
+export function totalSize(groups: FileGroup[]): number | undefined {
+  if (groups.length === 0) return undefined;
+  return groups.reduce<number | undefined>(
+    (sum, g) => (sum === undefined || g.size === undefined ? undefined : sum + g.size),
+    0,
+  );
 }
