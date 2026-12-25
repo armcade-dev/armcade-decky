@@ -22,7 +22,7 @@ import { EmulatorSettings } from "./EmulatorSettings";
 import { choicesFor, namesOf } from "./emulators";
 import { Cover, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
-import { freed, generatedSize, sharesGenerated } from "./deletion";
+import { freed, generatedSize, hasAnotherCopy } from "./deletion";
 import { type FileGroup, fileGroups, totalSize } from "./gameFiles";
 import { installDir, kept, rootOf } from "./install";
 import { trail } from "./places";
@@ -289,13 +289,14 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
   };
 
   const erase = async () => {
-    // What emulators made from the game goes with it, unless another file of the same game is in the library.
-    const library = readable && game.generated ? await readLibrary() : undefined;
-    const keepGenerated =
+    // What emulators made from the game goes with it, and its updates and DLC when asked, unless another file of the
+    // same game is in the library: that one uses them too.
+    const library = readable && (game.generated || game.extras.length > 0) ? await readLibrary() : undefined;
+    const anotherCopy =
       readable &&
       !!library &&
       !("code" in library) &&
-      sharesGenerated(
+      hasAnotherCopy(
         game,
         library.games.map((g) => g.game),
       );
@@ -308,8 +309,9 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
           readable && game.discs
             ? t("game.delete_text_discs", { count: game.discs.length, size: sizeText(game.size) })
             : t("game.delete_text", { size: readable ? sizeText(game.size) : "?" }),
-          ...(readable && game.generated && keepGenerated ? [t("game.generated_stays")] : []),
-          ...(readable && game.generated && !keepGenerated
+          ...(readable && game.extras.length > 0 && anotherCopy ? [t("game.extras_stay")] : []),
+          ...(readable && game.generated && anotherCopy ? [t("game.generated_stays")] : []),
+          ...(readable && game.generated && !anotherCopy
             ? [
                 made === undefined
                   ? t("game.delete_generated")
@@ -317,10 +319,10 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
               ]
             : []),
         ].join(" ")}
-        extras={readable ? game.extras.length : 0}
+        extras={readable && !anotherCopy ? game.extras.length : 0}
         onOK={async (extras) => {
           setErasing(true);
-          const failed = await deleteGame(shortcut, { extras, keepGenerated });
+          const failed = await deleteGame(shortcut, { extras, keepGenerated: anotherCopy });
           if (failed === undefined) return Navigation.NavigateBack();
           setErasing(false);
           setUnplugged(failed === "unplugged");
