@@ -58,6 +58,7 @@ import type { Check, Platform } from "./review";
 import { sizeText } from "./size";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
+import { showAsNew } from "./newGames";
 import { addShortcut, armcadeShortcuts } from "./steam";
 
 type Step =
@@ -336,7 +337,9 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
       // A shortcut takes no time: between two copies the bar stays the copy's.
       if (!dest) setStep({ kind: "adding", done: added.length, total: games.length });
       try {
-        added.push({ appid: await addShortcut(exe, game.title, path), title: game.title });
+        const appid = await addShortcut(exe, game.title, path);
+        showAsNew(appid);
+        added.push({ appid, title: game.title });
         here.push({ ...game, path });
       } catch (e) {
         console.error("Armcade: adding a shortcut for", path, e);

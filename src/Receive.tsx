@@ -17,6 +17,7 @@ import { queueArtwork } from "./artwork";
 import { errorText, nameOf, t } from "./i18n";
 import { rootLabel } from "./Import";
 import { forgetLibrary } from "./library";
+import { showAsNew } from "./newGames";
 import { addShortcut } from "./steam";
 
 interface Received {
@@ -104,6 +105,7 @@ export function ReceiveSection() {
     if (!url) return;
     const listener = addEventListener<[Received]>("receive_added", async (game) => {
       const appid = await addShortcut(await cli.cliPath(), game.title, game.path);
+      showAsNew(appid);
       queueArtwork([{ appid, title: game.title }]);
       forgetLibrary();
       setAdded((list) => [...list, game]);
