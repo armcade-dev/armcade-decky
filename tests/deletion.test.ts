@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Game, GameDetail } from "../src/cli.ts";
-import { freed, sharesGenerated } from "../src/deletion.ts";
+import { freed, hasAnotherCopy } from "../src/deletion.ts";
 
 const game = (over: Partial<GameDetail>): GameDetail => ({
   path: "/sd/ROMs/switch2/Kart [0400C3F00006E000][v0].nup",
@@ -24,9 +24,9 @@ test("what was made from a game stays when another file of the same game is in t
   const copy: Game = { ...game({}), path: "/disk/ROMs/switch2/Kart [0400C3F00006E000][v0].nup" };
   const update: Game = { ...copy, kind: "update" };
   const another: Game = { ...copy, identity: "switch2:0400000000010000" };
-  assert.equal(sharesGenerated(own, [own, undefined, another, update]), false);
-  assert.equal(sharesGenerated(own, [own, copy]), true);
-  assert.equal(sharesGenerated(game({ identity: undefined }), [{ ...copy, identity: undefined }]), false);
+  assert.equal(hasAnotherCopy(own, [own, undefined, another, update]), false);
+  assert.equal(hasAnotherCopy(own, [own, copy]), true);
+  assert.equal(hasAnotherCopy(game({ identity: undefined }), [{ ...copy, identity: undefined }]), false);
 });
 
 test("deleting a game frees its files and what was made from it, unless that stays or was not counted", () => {

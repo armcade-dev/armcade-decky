@@ -11,12 +11,13 @@ All notable changes to this project are documented here. The format follows
 - Banana Native settings: language, console mode and a frame rate limit, for every game or for one. Needs a CLI
   that offers them.
 - A game's page lists what it takes on disk under Files: the game, its updates and DLC, and the files prepared
-  for it, with their sizes where the CLI gives them.
+  for it, with their sizes where the CLI gives them and the total. A group of many files opens to show them all.
 - A game that fails to start says why: a dialog with the reason once it stops, offering to prepare the game or to
   open its page in Armcade, instead of only going back to the library.
 - Deleting a game from disk also deletes what its emulator prepared for it (a Switch 2 game's pack, gigabytes),
   and says how much; it stays when another copy of the same game is in the library. A switch in the confirmation
-  deletes the game's updates and DLC too. Needs a CLI with `games remove --extras`.
+  deletes the game's updates and DLC too, unless another copy of the game uses them. Needs a CLI with
+  `games remove --extras`.
 - Nintendo Switch 2 as a platform, with the Switch's icon, and its games (`.nup`), which Banana Native runs. Needs
   a CLI that knows them.
 - A game's page: "Prepare", for a game its emulator must prepare once before it runs (a Switch 2 game for Banana

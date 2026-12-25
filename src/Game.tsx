@@ -22,9 +22,8 @@ import { EmulatorSettings } from "./EmulatorSettings";
 import { choicesFor, namesOf } from "./emulators";
 import { Cover, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
-import { freed, generatedSize, sharesGenerated } from "./deletion";
-import { fileGroups } from "./gameFiles";
-import type { FileGroup } from "./gameFiles";
+import { freed, generatedSize, hasAnotherCopy } from "./deletion";
+import { type FileGroup, fileGroups, totalSize } from "./gameFiles";
 import { installDir, kept, rootOf } from "./install";
 import { trail } from "./places";
 import { withProgress } from "./jobs";
@@ -77,6 +76,32 @@ const GROUP_LABEL = {
 // text with a size after it, or alone when the size is not known.
 const withSize = (text: string, size: number | undefined): string =>
   size === undefined ? text : `${text} · ${sizeText(size)}`;
+
+// What a group takes and its files. One of many names the first ones until it is pressed; then each file is a row
+// of its own, as a pad scrolls from one focus to the next. The pressed row stays, and the focus with it.
+function FileGroupField({ group, whole, onWhole }: { group: FileGroup; whole: boolean; onWhole: () => void }) {
+  const names = group.files.map((f) => withSize(f.name, f.size));
+  return (
+    <>
+      <Field
+        focusable
+        label={withSize(t(GROUP_LABEL[group.kind]), group.size)}
+        description={
+          !whole && (
+            <>
+              {names.map((name, i) => (
+                <div key={i}>{name}</div>
+              ))}
+              {group.more > 0 && <div>+{group.more}</div>}
+            </>
+          )
+        }
+        {...(group.more > 0 ? { ...tappable, onActivate: onWhole } : {})}
+      />
+      {whole && names.map((name, i) => <Field key={i} focusable description={name} />)}
+    </>
+  );
+}
 
 // Asks before deleting a game from disk: what goes with it, and whether its updates and DLC go too. They stay
 // unless asked: they are the user's files.
@@ -176,6 +201,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
   const [unplugged, setUnplugged] = useState(false);
   const [erasing, setErasing] = useState(false);
   const [extrasStay, setExtrasStay] = useState(false);
+  const [wholeGroup, setWholeGroup] = useState<FileGroup["kind"]>(); // the file group shown with every file
 
   // Moving: to another root's folder for the game's system, its shortcut following.
   const [roots, setRoots] = useState<Root[]>([]);
@@ -263,13 +289,14 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
   };
 
   const erase = async () => {
-    // What emulators made from the game goes with it, unless another file of the same game is in the library.
-    const library = readable && game.generated ? await readLibrary() : undefined;
-    const keepGenerated =
+    // What emulators made from the game goes with it, and its updates and DLC when asked, unless another file of the
+    // same game is in the library: that one uses them too.
+    const library = readable && (game.generated || game.extras.length > 0) ? await readLibrary() : undefined;
+    const anotherCopy =
       readable &&
       !!library &&
       !("code" in library) &&
-      sharesGenerated(
+      hasAnotherCopy(
         game,
         library.games.map((g) => g.game),
       );
@@ -282,8 +309,9 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
           readable && game.discs
             ? t("game.delete_text_discs", { count: game.discs.length, size: sizeText(game.size) })
             : t("game.delete_text", { size: readable ? sizeText(game.size) : "?" }),
-          ...(readable && game.generated && keepGenerated ? [t("game.generated_stays")] : []),
-          ...(readable && game.generated && !keepGenerated
+          ...(readable && game.extras.length > 0 && anotherCopy ? [t("game.extras_stay")] : []),
+          ...(readable && game.generated && anotherCopy ? [t("game.generated_stays")] : []),
+          ...(readable && game.generated && !anotherCopy
             ? [
                 made === undefined
                   ? t("game.delete_generated")
@@ -291,10 +319,10 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
               ]
             : []),
         ].join(" ")}
-        extras={readable ? game.extras.length : 0}
+        extras={readable && !anotherCopy ? game.extras.length : 0}
         onOK={async (extras) => {
           setErasing(true);
-          const failed = await deleteGame(shortcut, { extras, keepGenerated });
+          const failed = await deleteGame(shortcut, { extras, keepGenerated: anotherCopy });
           if (failed === undefined) return Navigation.NavigateBack();
           setErasing(false);
           setUnplugged(failed === "unplugged");
@@ -319,6 +347,7 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
     roots.map((r) => ({ kind: "internal" as const, name: r.name, path: r.path })),
     t("import.internal"),
   );
+  const groups = readable ? fileGroups(game, wholeGroup) : [];
   const small: CSSProperties = { fontSize: "0.85em", opacity: 0.7 };
   const oneLine: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
   // A game without a cover gets a tile of the same size, with its platform's icon.
@@ -410,23 +439,15 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
       {/* Loads on its own: the page does not wait for RetroAchievements. */}
       {readable && <RaSection appid={shortcut.appid} path={shortcut.path} />}
       <DialogControlsSection>
-        <DialogControlsSectionHeader>{t("game.files")}</DialogControlsSectionHeader>
-        {readable &&
-          fileGroups(game).map((group) => (
-            <Field
-              key={group.kind}
-              focusable
-              label={withSize(t(GROUP_LABEL[group.kind]), group.size)}
-              description={
-                <>
-                  {group.files.map((f, i) => (
-                    <div key={i}>{withSize(f.name, f.size)}</div>
-                  ))}
-                  {group.more > 0 && <div>+{group.more}</div>}
-                </>
-              }
-            />
-          ))}
+        <DialogControlsSectionHeader>{withSize(t("game.files"), totalSize(groups))}</DialogControlsSectionHeader>
+        {groups.map((group) => (
+          <FileGroupField
+            key={group.kind}
+            group={group}
+            whole={group.kind === wholeGroup}
+            onWhole={() => setWholeGroup(group.kind)}
+          />
+        ))}
         {moving && (
           <>
             <ProgressBarWithInfo

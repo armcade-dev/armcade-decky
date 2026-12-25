@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { GameDetail } from "../src/cli.ts";
-import { fileGroups } from "../src/gameFiles.ts";
+import { fileGroups, totalSize } from "../src/gameFiles.ts";
 
 const game = (over: Partial<GameDetail>): GameDetail =>
   ({
@@ -98,4 +98,20 @@ test("entries that are no paths are left out, and a group of none with them", ()
 test("files of the same name in two folders are both listed", () => {
   const [own] = fileGroups(game({ files: ["/roms/psx/Disc 1/Game.cue", "/roms/psx/Disc 2/Game.cue"] }));
   assert.deepEqual(own.files, [{ name: "Game.cue" }, { name: "Game.cue" }]);
+});
+
+test("a group asked for whole names every file, the others still the first ones", () => {
+  const many = (name: string) => Array.from({ length: 20 }, (_, i) => `/roms/${name} ${i + 1}`);
+  const [own, extras] = fileGroups(game({ files: many("Track"), extras: many("DLC") }), "extras");
+  assert.equal(own.more, 14);
+  assert.equal(extras.files.length, 20);
+  assert.equal(extras.more, 0);
+});
+
+test("the total adds every group, and is not given when one is not counted", () => {
+  const generated = { size: 3000, files: [{ path: "/home/a/packs/0100", size: 3000 }] };
+  const extras = ["/roms/updates/Kart [UPD].nsp"];
+  assert.equal(totalSize(fileGroups(game({ size: 100, extras, extras_size: 20, generated }))), 3120);
+  assert.equal(totalSize(fileGroups(game({ size: 100, extras, generated }))), undefined);
+  assert.equal(totalSize([]), undefined);
 });
