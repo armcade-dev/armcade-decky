@@ -10,6 +10,7 @@ import {
   appDetailsClasses,
   createReactTreePatcher,
   findInReactTree,
+  findScopeDetailsByVar,
   Focusable,
   Navigation,
   ProgressBar,
@@ -24,6 +25,7 @@ import { BLUE, bright, caps, dim, RaSection, StoryBar, useRaShow } from "./RaGam
 import { earnedPoints, progressPercent, raSection, shownPercent } from "./raView";
 import { achievementsRoute, gameRoute } from "./routes";
 import { armcadeGame } from "./steam";
+import { mediaSectionName } from "./steamModules";
 
 const APP_PAGE = "/library/app/:appid";
 const KEY = "armcade-retroachievements";
@@ -211,16 +213,28 @@ function withStrip(_: unknown, page: any) {
 
 // Steam's "Your Stuff" tab is drawn by a component no patch reaches (inside the class above), from sections it
 // reads off their modules at each render. Its media section (screenshots), there for every app, is a memo whose
-// inner component can be swapped: it is found by its module's source, which names its strings, and given the
-// RetroAchievements section first. Returns what puts Steam's back.
+// inner component can be swapped and given the RetroAchievements section first. Returns what puts Steam's back.
 const MEDIA_SECTION = "#AppDetails_SectionTitle_Screenshots";
+const isMemo = (e: any) => !!e?.$$typeof && typeof e.type === "function";
+
+function mediaSection(): any {
+  // Decky 4 only, for a Steam built as ES modules: named by the function that draws the tab, in the same module.
+  if (typeof findScopeDetailsByVar === "function") {
+    const [scope, tab] = findScopeDetailsByVar((e: any) => mediaSectionName(e) !== undefined) ?? [];
+    const media = scope?.[mediaSectionName(tab) ?? ""];
+    if (isMemo(media)) return media;
+  }
+  // Steam's webpack modules: found by its module's source, which names its strings.
+  if (!window.webpackChunksteamui) return undefined;
+  let require: any;
+  window.webpackChunksteamui.push([[Symbol("armcade")], {}, (r: any) => (require = r)]);
+  const id = Object.keys(require.m).find((key) => String(require.m[key]).includes(MEDIA_SECTION));
+  return id === undefined ? undefined : Object.values(require(id)).find(isMemo);
+}
+
 function patchYourStuff(): () => void {
   try {
-    let require: any;
-    window.webpackChunksteamui.push([[Symbol("armcade")], {}, (r: any) => (require = r)]);
-    const id = Object.keys(require.m).find((key) => String(require.m[key]).includes(MEDIA_SECTION));
-    const module = id === undefined ? undefined : require(id);
-    const media: any = module && Object.values(module).find((e: any) => e?.$$typeof && typeof e.type === "function");
+    const media = mediaSection();
     if (!media) throw new Error("Steam's media section not found");
     const Media = media.type;
     media.type = (props: any) => (
