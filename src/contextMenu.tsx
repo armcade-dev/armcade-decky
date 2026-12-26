@@ -1,13 +1,17 @@
 // An entry in Steam's own game menu (the options button of a game's page, or a game held in the library) that opens
 // the game's page in Armcade. Decky offers no API for it: Steam's menu component is found among its modules and
 // patched. A Steam update can move either; then the entry is just not there and the menu stays Steam's own.
-import { afterPatch, fakeRenderComponent, findModuleByExport, MenuItem, Patch } from "@decky/ui";
+import { afterPatch, fakeRenderComponent, findModuleByExport, findVar, MenuItem, Patch } from "@decky/ui";
 import * as cli from "./cli";
 import { t } from "./i18n";
 import { gameRoute, open } from "./navigation";
 import { isArmcadeGameNow } from "./steam";
+import { isGameMenu } from "./steamModules";
 
 function libraryContextMenu(): any {
+  // Decky 4 only, for a Steam built as ES modules; before it, Steam's webpack modules.
+  const menu = typeof findVar === "function" ? findVar(isGameMenu) : undefined;
+  if (menu) return menu;
   const module = findModuleByExport((e: any) => e?.toString && String(e).includes("().LibraryContextMenu"));
   const render = Object.values(module ?? {}).find(
     (e: any) => typeof e === "function" && String(e).includes("navigator:"),

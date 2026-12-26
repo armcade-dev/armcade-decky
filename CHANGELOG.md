@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Armcade's entry in Steam's game menu and the RetroAchievements section in "Your Stuff" are back on Steam's beta
+  with Decky 4.
+- A game just added joins its platform's collection on that Steam too.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

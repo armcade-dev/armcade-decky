@@ -7,9 +7,11 @@ import {
   gamePath,
   isCliShortcut,
   launchOptions,
+  onAppsChanged,
   openedEmulator,
   present,
   repointed,
+  whenKnown,
   withAdded,
 } from "../src/steam.ts";
 
@@ -112,4 +114,36 @@ test("a game just added is in the library before Steam lists it, and once when i
   const renamed = { ...land, name: "3D Land" };
   assert.deepEqual(withAdded([...listed, renamed], pending), [...listed, renamed]);
   assert.equal(pending.size, 0);
+});
+
+test("app changes are heard through one registration, called on SteamClient.Apps as Steam requires", async () => {
+  const heard: (() => void)[] = [];
+  const apps = {
+    RegisterForAppOverviewChanges(this: unknown, callback: () => void) {
+      if (this !== apps) throw new Error("Unknown method");
+      heard.push(callback); // and gives nothing to unregister with
+    },
+  };
+  const known = new Set<number>();
+  const appStore = { GetAppOverviewByAppID: (appid: number) => (known.has(appid) ? {} : null) };
+  Object.assign(globalThis, { SteamClient: { Apps: apps }, window: { appStore } });
+  const change = async () => {
+    for (const callback of heard) callback();
+    await new Promise((resolve) => setTimeout(resolve));
+  };
+
+  let changes = 0;
+  const stop = onAppsChanged(() => changes++);
+  let times = 0;
+  whenKnown([1], () => times++);
+  assert.equal(heard.length, 1);
+  await change();
+  assert.deepEqual([changes, times], [1, 0]);
+  known.add(1);
+  await change();
+  await change();
+  assert.deepEqual([changes, times], [3, 1]);
+  stop();
+  await change();
+  assert.equal(changes, 3);
 });
