@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Games just added show among the recent games of Steam's home for a week, tagged as new, as a purchase does: the
+  last five.
+
 ### Fixed
 
 - Armcade's entry in Steam's game menu and the RetroAchievements section in "Your Stuff" are back on Steam's beta

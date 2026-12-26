@@ -5,15 +5,18 @@ import { patchAppPage } from "./appPage";
 import { patchGameMenu } from "./contextMenu";
 import { ArmcadeIcon } from "./icons";
 import { ROUTE } from "./navigation";
+import { keepNewGames } from "./newGames";
 import { ArmcadePage } from "./Page";
 import { restorePreparation } from "./PrepareStatus";
 import { StatusPanel } from "./StatusPanel";
+import { onAppsChanged } from "./steam";
 
 export default definePlugin(() => {
   routerHook.addRoute(ROUTE, ArmcadePage);
   const unpatchGameMenu = patchGameMenu();
   const unpatchAppPage = patchAppPage();
   restorePreparation();
+  const stopNewGames = keepNewGames(onAppsChanged);
   const stopFailedRunDialog = startFailedRunDialog();
   return {
     name: "Armcade",
@@ -27,6 +30,7 @@ export default definePlugin(() => {
     icon: <ArmcadeIcon />,
     onDismount() {
       stopFailedRunDialog();
+      stopNewGames();
       unpatchAppPage();
       unpatchGameMenu();
       routerHook.removeRoute(ROUTE);
