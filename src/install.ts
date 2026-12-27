@@ -10,6 +10,11 @@ export function installDir(root: string, system: string): string {
   return `${libraryDir(root)}/${system}`;
 }
 
+// The folders an emulator's games are installed into: its systems' in every root.
+export function gameDirs(roots: { path: string }[], systems: string[]): string[] {
+  return roots.flatMap((r) => systems.map((s) => installDir(r.path, s)));
+}
+
 // Bytes a copy of these games takes.
 export function needed(games: { size: number }[]): number {
   return games.reduce((sum, g) => sum + g.size, 0);

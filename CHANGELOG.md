@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- An emulator opened from Armcade lists the library's games: Dolphin, ARMSX2, DuckStation, Eden, Azahar and PPSSPP,
+  each with its systems' folders on internal storage and the cards, after the user's own.
+
 ### Fixed
 
 - Returning from a game's page keeps your place in the Games list, the game in focus. While scrolling the Games

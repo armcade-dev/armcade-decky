@@ -23,6 +23,7 @@ import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, fileHelp, nameOf, t, tn } from "./i18n";
 import { emulatorRoute, platformRoute } from "./navigation";
 import { pickPath } from "./Picker";
+import { gameDirs, libraryRoots } from "./install";
 import { openBios, openEmulator } from "./steam";
 import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
 
@@ -210,11 +211,16 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
         onOK={() => actions.act(() => cli.emulatorsRemove(e.id))}
       />,
     );
-  // The emulator's own interface, for what Armcade offers no setting for.
+  // The emulator's own interface, for what Armcade offers no setting for, its game list showing the library's games
+  // (none when the storage cannot be read: it opens all the same).
   const open = async (e: Emulator) => {
     setOpening(e.id);
     try {
-      await openEmulator(await cli.cliPath(), e.id, e.name);
+      const library = await Promise.all([cli.roots(), cli.volumes()]).then(
+        ([roots, volumes]) => libraryRoots(roots, volumes),
+        () => [],
+      );
+      await openEmulator(await cli.cliPath(), e.id, e.name, gameDirs(library, e.systems));
     } catch (err) {
       console.error("Armcade: opening", e.id, err);
     } finally {

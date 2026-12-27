@@ -101,7 +101,7 @@ has a settings and a system files section for each, named after the build.
 | Available: "Install" (its main build) and "Details" | CLI `emulators install` |
 | An emulator: its installed builds (the main one when none is) with install and remove, and "Update to X" only when there is one, with a progress bar; the other builds unfold from "3 more builds" | CLI `emulators install`, `update`, `remove` |
 | A build installed outside Armcade (`install`: `system`, `flatpak`): no update nor uninstall, which are done where it was installed; it says how it was installed | CLI `emulators list` |
-| An installed build: "Open" starts it with no game, on its own interface, from a shortcut removed when it closes: for what Armcade offers no setting for. Not offered for a build the CLI says is not `openable`: alone, it shows nothing a controller can drive | CLI `emulators open <build>`, `emulators list`, plugin |
+| An installed build: "Open" starts it with no game, on its own interface, from a shortcut removed when it closes: for what Armcade offers no setting for. Its game list shows the library's games (its platforms' folders on internal storage and the cards). Not offered for a build the CLI says is not `openable`: alone, it shows nothing a controller can drive | CLI `emulators open <build>`, `emulators list`, plugin |
 | "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
 | System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |
 | The platforms it runs, each opening its page | CLI `systems list` |

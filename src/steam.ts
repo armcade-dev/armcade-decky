@@ -190,9 +190,23 @@ async function shortcutsOf(cli: string) {
   return all.filter((s) => isCliShortcut(s.details, cli));
 }
 
-// The emulator a shortcut opens with no game (`emulators open <name>`), or undefined.
+// The emulator a shortcut opens with no game (`emulators open <name> [--games-dir <dir>]...`), or undefined.
 export function openedEmulator(options: string): string | undefined {
-  return /(?:^|\s)emulators\s+open\s+(\S+)\s*$/.exec(options)?.[1];
+  return /(?:^|\s)emulators\s+open\s+(\S+)(?:\s+--games-dir\s.*)?\s*$/.exec(options)?.[1];
+}
+
+// The launch options a shortcut made for the occasion and left by an earlier run takes to run options, keeping what
+// came before them (ArmadaOS' launcher); undefined when it already runs them.
+export function relaunched(current: string, options: string): string | undefined {
+  const command = options.split(" ").slice(0, 2).join(" "); // "emulators open", "run --bios"
+  const at = current.indexOf(command);
+  const next = (at < 0 ? "" : current.slice(0, at)) + options;
+  return next === current ? undefined : next;
+}
+
+// The launch options opening an emulator with no game, its game list showing the games in dirs.
+export function openOptions(emulator: string, dirs: string[]): string {
+  return [`emulators open ${emulator}`, ...dirs.map((d) => `--games-dir ${quote(d)}`)].join(" ");
 }
 
 // The launch options being opened: a second press while the first one's shortcut is still being added would add
@@ -213,6 +227,9 @@ async function openOnce(cli: string, name: string, options: string, isSame: (opt
     const found = (await shortcutsOf(cli)).find(
       (s) => !removed.has(s.appid) && isSame(s.details.strShortcutLaunchOptions),
     );
+    // One left by an earlier run may hold other options (the library's folders then): it takes these.
+    const relaunch = found && relaunched(found.details.strShortcutLaunchOptions, options);
+    if (found && relaunch) SteamClient.Apps.SetAppLaunchOptions(found.appid, relaunch);
     const appid = found?.appid ?? (await addCliShortcut(cli, name, options));
     await new Promise<void>((started) => {
       const giveUp = setTimeout(started, START_TIMEOUT);
@@ -236,9 +253,10 @@ export function openBios(cli: string, system: string, name: string): Promise<voi
   return openOnce(cli, name, `run --bios ${system}`, (o) => biosSystem(o) === system);
 }
 
-// Opens an emulator with no game: its own interface, for what Armcade offers no setting for.
-export function openEmulator(cli: string, emulator: string, name: string): Promise<void> {
-  return openOnce(cli, name, `emulators open ${emulator}`, (o) => openedEmulator(o) === emulator);
+// Opens an emulator with no game: its own interface, for what Armcade offers no setting for, its game list showing
+// the games in dirs.
+export function openEmulator(cli: string, emulator: string, name: string, dirs: string[]): Promise<void> {
+  return openOnce(cli, name, openOptions(emulator, dirs), (o) => openedEmulator(o) === emulator);
 }
 
 // A shortcut's 64-bit game ID, which RunGame takes: its app ID in the high half, the shortcut flag in the low.
