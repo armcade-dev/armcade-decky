@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   copied,
   defaultDest,
+  gameDirs,
   installDir,
   kept,
   libraryRoots,
@@ -19,6 +20,17 @@ import {
 test("a game is installed into its system's folder of the root", () => {
   assert.equal(installDir("/run/media/armada/SANDISK", "psx"), "/run/media/armada/SANDISK/ROMs/psx");
   assert.equal(installDir("/home/armada/", "switch"), "/home/armada/ROMs/switch");
+});
+
+test("an emulator's game folders are its systems' in every root", () => {
+  const roots = [{ path: "/home/armada" }, { path: "/run/media/armada/SD/" }];
+  assert.deepEqual(gameDirs(roots, ["gc", "wii"]), [
+    "/home/armada/ROMs/gc",
+    "/home/armada/ROMs/wii",
+    "/run/media/armada/SD/ROMs/gc",
+    "/run/media/armada/SD/ROMs/wii",
+  ]);
+  assert.deepEqual(gameDirs([], ["gc"]), []);
 });
 
 test("needed is the size of the games to copy", () => {

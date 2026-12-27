@@ -9,6 +9,8 @@ import {
   launchOptions,
   onAppsChanged,
   openedEmulator,
+  openOptions,
+  relaunched,
   present,
   repointed,
   whenKnown,
@@ -58,6 +60,24 @@ test("a shortcut opening an emulator names it", () => {
   assert.equal(openedEmulator("emulators open dolphin"), "dolphin");
   assert.equal(openedEmulator("run --bios ps2"), undefined);
   assert.equal(openedEmulator(launchOptions("/roms/wii/emulators open dolphin")), undefined);
+  assert.equal(openedEmulator(openOptions("dolphin", ["/home/armada/ROMs/gc"])), "dolphin");
+});
+
+test("a shortcut left by an earlier run takes the options, keeping what came before them", () => {
+  const old = openOptions("dolphin", ["/a"]);
+  const now = openOptions("dolphin", ["/a", "/b"]);
+  assert.equal(relaunched(armada + old, now), armada + now);
+  assert.equal(relaunched(old, now), now);
+  assert.equal(relaunched(armada + now, now), undefined);
+  assert.equal(relaunched("run --bios ps2", "run --bios ps2"), undefined);
+});
+
+test("an emulator opens on the library's folders, each quoted", () => {
+  assert.equal(openOptions("dolphin", []), "emulators open dolphin");
+  assert.equal(
+    openOptions("dolphin", ["/home/armada/ROMs/gc", "/run/media/My SD/ROMs/wii"]),
+    "emulators open dolphin --games-dir '/home/armada/ROMs/gc' --games-dir '/run/media/My SD/ROMs/wii'",
+  );
 });
 
 test("a shortcut's game ID", () => {
