@@ -16,7 +16,7 @@ import { ArmcadeMark } from "./icons";
 import { errorText, t } from "./i18n";
 import { forgetLibrary, setGroupDiscs } from "./library";
 import type { PluginUpdate } from "./pluginUpdate";
-import { canInstallPlugin, installPluginUpdate, pluginUpdate } from "./updates";
+import { canInstallPlugin, forgetPluginUpdate, installPluginUpdate, pluginUpdate, pluginUpdateFailed } from "./updates";
 import { canCollect, removeArmcadeShortcuts } from "./steam";
 
 export function SettingsPage() {
@@ -107,10 +107,20 @@ function About() {
   const [version] = useCli(cli.version);
   const [plugin, setPlugin] = useState("");
   const [update, setUpdate] = useState<PluginUpdate | undefined>();
+  const [checked, setChecked] = useState<"checking" | "current" | "failed" | undefined>();
   useEffect(() => {
     cli.pluginVersion().then(setPlugin);
     if (canInstallPlugin()) pluginUpdate().then(setUpdate);
   }, []);
+  // Its update is looked for once per session; this asks again, and says so when there is none.
+  const check = async () => {
+    setChecked("checking");
+    forgetPluginUpdate();
+    const found = await pluginUpdate();
+    setUpdate(found);
+    setChecked(found ? undefined : pluginUpdateFailed() ? "failed" : "current");
+  };
+  const status = { current: t("about.up_to_date"), failed: t("updates.failed") };
   return (
     <DialogControlsSection>
       <DialogControlsSectionHeader>{t("about.title")}</DialogControlsSectionHeader>
@@ -123,11 +133,21 @@ function About() {
         </div>
       </div>
       {/* The two parts by their names, the same in every language: the plugin and the program it drives. */}
-      <Field focusable={!update} label="Armcade Decky" description={plugin}>
-        {update && (
+      <Field
+        focusable={!canInstallPlugin()}
+        label="Armcade Decky"
+        description={checked === "current" || checked === "failed" ? `${plugin} · ${status[checked]}` : plugin}
+      >
+        {update ? (
           <DialogButton onClick={() => installPluginUpdate(update).then(() => setUpdate(undefined))}>
             {t("emulators.update_to", { latest: `v${update.version}` })}
           </DialogButton>
+        ) : (
+          canInstallPlugin() && (
+            <DialogButton disabled={checked === "checking"} onClick={check}>
+              {t(checked === "checking" ? "updates.checking" : "updates.check")}
+            </DialogButton>
+          )
         )}
       </Field>
       <Field focusable label="Armcade CLI">

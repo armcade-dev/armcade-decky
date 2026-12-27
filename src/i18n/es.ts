@@ -260,6 +260,7 @@ export const ui: Record<UiKey, string> = {
   "device.none": "Ninguno",
   "about.title": "Acerca de",
   "about.tagline": "Juegos retro en tu biblioteca de Steam",
+  "about.up_to_date": "Actualizado",
   "log.title": "Registro",
   "log.empty": "Aún nada",
   "remove.title": "Desinstalar Armcade",

@@ -281,6 +281,7 @@ export const ui: Record<UiKey, string> = {
   "device.none": "なし",
   "about.title": "Armcade について",
   "about.tagline": "Steam ライブラリでレトロゲームを",
+  "about.up_to_date": "最新です",
   "log.title": "ログ",
   "log.empty": "まだありません",
   "remove.title": "Armcade を削除",

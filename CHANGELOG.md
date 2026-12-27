@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Settings → About: "Check for updates" asks again whether Armcade has a new release, which was looked for once per
+  Decky session.
+
 ## [0.8.0] - 2026-12-27
 
 ### Added

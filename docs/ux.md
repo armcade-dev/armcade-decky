@@ -164,7 +164,7 @@ game's own, "Back to the emulator's value".
 | Artwork: style and preferred language | plugin |
 | Device: arch, Vulkan, controllers, screen | CLI `device show` |
 | Log: what Armcade did lately | CLI `logs` |
-| About: the mark, and the versions of Armcade Decky and Armcade CLI | plugin, CLI `version` |
+| About: the mark, and the versions of Armcade Decky and Armcade CLI; Armcade Decky's update, looked for once per session, or "Check for updates" to ask again ("Up to date" when there is none) | plugin, CLI `version`, GitHub releases |
 | Remove Armcade: removes its shortcuts, then the CLI's data; says that emulator configs, saves and keys stay | plugin, CLI `self uninstall` |
 
 ### Outside the screens

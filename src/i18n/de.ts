@@ -265,6 +265,7 @@ export const ui: Record<UiKey, string> = {
   "device.none": "Keine",
   "about.title": "Über",
   "about.tagline": "Retro-Spiele in deiner Steam-Bibliothek",
+  "about.up_to_date": "Aktuell",
   "log.title": "Protokoll",
   "log.empty": "Noch keine Einträge",
   "remove.title": "Armcade entfernen",
