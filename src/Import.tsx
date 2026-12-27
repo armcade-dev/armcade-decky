@@ -30,7 +30,8 @@ import { errorText, nameOf, t, tn } from "./i18n";
 import { forgetLibrary, readLibrary } from "./library";
 import { GAMES, platformRoute } from "./navigation";
 import { ToneIcon } from "./icons";
-import { lines, Loading } from "./common";
+import { lines, Loading, WindowedRows } from "./common";
+import { ROWS_PER_WINDOW } from "./listWindow";
 import { blockedPlatforms } from "./problems";
 import { copyExtras, ExtrasReview, findPlace, listExtras } from "./ExtrasReview";
 import type { Place } from "./ExtrasReview";
@@ -701,10 +702,6 @@ function body(
 type Select = Extract<Step, { kind: "select" }>;
 type Done = Extract<Step, { kind: "done" }>;
 
-// Rows of a platform's games drawn at first, and added each time the list's end comes into view, as on the Games
-// page: a folder may hold thousands of games.
-const WINDOW = 60;
-
 const column: CSSProperties = { display: "flex", flexDirection: "column", gap: "4px" };
 const checkIcon: Record<Check, ReactNode> = {
   all: <FaCheckSquare />,
@@ -724,17 +721,8 @@ interface ReviewProps {
 // Choosing the games to add: a row per platform, ticked whole with A. A platform opened (its arrow, or the Menu
 // button) lists its games, to untick some.
 function Review({ step, fresh, known, emulators, add, setStep }: ReviewProps) {
-  const [limit, setLimit] = useState(WINDOW);
-  const end = useRef<HTMLDivElement>(null);
+  const [limit, setLimit] = useState(ROWS_PER_WINDOW);
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!end.current) return;
-    const seen = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) setLimit((n) => n + WINDOW);
-    });
-    seen.observe(end.current);
-    return () => seen.disconnect();
-  });
   // Opening a platform or leaving it takes away the row in focus, and Steam would send the focus off to the
   // sidebar: it goes to the first row, or back to the platform's.
   const refocus = useRef(false);
@@ -748,7 +736,7 @@ function Review({ step, fresh, known, emulators, add, setStep }: ReviewProps) {
   const open = (system: string | undefined) => {
     refocus.current = true;
     left.current = step.platform;
-    setLimit(WINDOW);
+    setLimit(ROWS_PER_WINDOW);
     setStep({ ...step, platform: system });
   };
 
@@ -825,16 +813,21 @@ function Review({ step, fresh, known, emulators, add, setStep }: ReviewProps) {
               note={platformNote(group)}
               onClick={() => tick(group.games.map((g) => g.path))}
             />
-            {group.games.slice(0, limit).map((game) => (
-              <Row
-                key={game.path}
-                icon={step.selected.has(game.path) ? <FaCheckSquare /> : <FaRegSquare />}
-                name={game.title}
-                note={`${sizeText(game.size)} · ${status(game.problems, emulators)}`}
-                onClick={() => setStep({ ...step, selected: toggleOne(step.selected, game.path) })}
-              />
-            ))}
-            <div ref={end} style={{ height: "1px" }} />
+            <WindowedRows
+              rows={group.games}
+              limit={limit}
+              onMore={() => setLimit((n) => n + ROWS_PER_WINDOW)}
+              keyOf={(game) => game.path}
+            >
+              {(game) => (
+                <Row
+                  icon={step.selected.has(game.path) ? <FaCheckSquare /> : <FaRegSquare />}
+                  name={game.title}
+                  note={`${sizeText(game.size)} · ${status(game.problems, emulators)}`}
+                  onClick={() => setStep({ ...step, selected: toggleOne(step.selected, game.path) })}
+                />
+              )}
+            </WindowedRows>
           </Focusable>
         ) : (
           <Focusable style={column}>

@@ -1,12 +1,13 @@
 import { createStore } from "./store";
 import { useStore } from "./useStore";
 import { DialogButton, Field, Focusable, Navigation, ProgressBarWithInfo } from "@decky/ui";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { FaChevronLeft } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Envelope } from "./cli";
 import { errorText, t } from "./i18n";
 import { withProgress } from "./jobs";
+import { sentinelAt } from "./listWindow";
 import { forgetLibrary } from "./library";
 
 // Loads one CLI result for a section: undefined while loading.
@@ -143,6 +144,48 @@ export function ActionStatus({ actions, names }: { actions: Actions; names: Reco
       )}
       {job && <DialogButton onClick={() => cli.jobCancel(job.id)}>{t("import.cancel")}</DialogButton>}
       {error && <Field focusable description={errorText(error, names)} />}
+    </>
+  );
+}
+
+interface WindowedRowsProps<T> {
+  rows: T[];
+  limit: number; // how many are drawn
+  onMore: () => void; // draws the next window
+  keyOf: (row: T) => string | number;
+  children: (row: T, index: number) => ReactNode;
+}
+
+// The sentinel takes no room and no tap: the list looks and works the same wherever it is.
+const sentinelStyle = { position: "absolute", top: 0, width: "1px", height: "1px", pointerEvents: "none" } as const;
+
+// A long list's rows, a window at a time (listWindow.ts). Each row is wrapped in an element keyed by keyOf, also its
+// data-key (to find the row), which keeps the sentinel's place: a row stays the same element, with the focus on it,
+// as the sentinel moves on.
+export function WindowedRows<T>({ rows, limit, onMore, keyOf, children }: WindowedRowsProps<T>) {
+  const sentinel = useRef<HTMLDivElement>(null);
+  // Run after every render on purpose: a new observer says at once whether the sentinel is in view, so windows are
+  // drawn until it is not. With dependencies, a list shorter than the screen would stop at its first window.
+  useEffect(() => {
+    if (!sentinel.current) return;
+    const seen = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) onMore();
+    });
+    seen.observe(sentinel.current);
+    return () => seen.disconnect();
+  });
+  const at = sentinelAt(limit, rows.length);
+  return (
+    <>
+      {rows.slice(0, limit).map((row, i) => {
+        const key = keyOf(row);
+        return (
+          <div key={key} data-key={key} style={{ position: "relative" }}>
+            {i === at && <div ref={sentinel} style={sentinelStyle} />}
+            {children(row, i)}
+          </div>
+        );
+      })}
     </>
   );
 }

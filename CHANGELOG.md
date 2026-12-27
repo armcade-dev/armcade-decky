@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Returning from a game's page keeps your place in the Games list, the game in focus. While scrolling the Games
+  list, the add-games list or the file picker, the next rows load before you reach the end, so the list no longer
+  appears to end early.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added

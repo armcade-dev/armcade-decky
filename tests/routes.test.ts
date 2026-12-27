@@ -6,7 +6,10 @@ import {
   emulatorRoute,
   extrasRoute,
   gameRoute,
+  GAMES,
+  PLATFORMS,
   platformRoute,
+  returnedFrom,
   subPage,
 } from "../src/routes.ts";
 
@@ -55,4 +58,15 @@ test("a path that is none of them is left alone", () => {
   ]) {
     assert.equal(subPage(path), undefined, path);
   }
+});
+
+test("the Games list is back from a game's page only when it comes straight from it", () => {
+  assert.equal(returnedFrom(gameRoute(42), GAMES), 42);
+  assert.equal(returnedFrom(gameRoute(42), `${GAMES}/`), 42);
+  assert.equal(returnedFrom(achievementsRoute(42), GAMES), 42);
+  assert.equal(returnedFrom(platformRoute("gc"), GAMES), undefined); // its platform's "See games"
+  assert.equal(returnedFrom(PLATFORMS, GAMES), undefined); // the sidebar
+  assert.equal(returnedFrom(GAMES, GAMES), undefined);
+  assert.equal(returnedFrom(gameRoute(42), PLATFORMS), undefined);
+  assert.equal(returnedFrom(gameRoute(42), "/library/app/42"), undefined);
 });
