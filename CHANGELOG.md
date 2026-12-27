@@ -6,11 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-27
+
 ### Added
 
 - PCSX2 for PS2 games on x86_64 devices, with the CLI that adds it: its BIOS's help is translated.
 - An emulator opened from Armcade lists the library's games: Dolphin, ARMSX2, DuckStation, Eden, Azahar and PPSSPP,
   each with its systems' folders on internal storage and the cards, after the user's own.
+
+### Changed
+
+- Bundles armcade 0.9.0: PCSX2 for PS2 on x86_64, ARMSX2's settings per game (widescreen included), PS2 games as
+  CSO, and the library's games in an opened emulator.
 
 ### Fixed
 
