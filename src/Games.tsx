@@ -19,7 +19,8 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { FaCheckSquare, FaEyeSlash, FaPlus, FaRegSquare, FaTrophy } from "react-icons/fa";
 import * as cli from "./cli";
-import { Loading, tappable } from "./common";
+import { Loading, tappable, WindowedRows } from "./common";
+import { ROWS_PER_WINDOW, windowTo } from "./listWindow";
 import type { Emulator } from "./cli";
 import { namesOf } from "./emulators";
 import { Cover, PlatformIcon, ToneIcon } from "./icons";
@@ -39,11 +40,11 @@ import { stepTab, Tabs } from "./Tabs";
 import type { Tab } from "./Tabs";
 import { useStore } from "./useStore";
 
-// Rows drawn at first, and added each time the list's end comes into view: a library has thousands of games.
-const WINDOW = 60;
-
 // What the list shows, kept while the plugin is loaded: coming back from a game's page finds the same games.
 const gamesFilter = createStore<Filter>({ query: "" });
+// The game whose page was opened from the list, and its place in it: back from that page (returnTo), the list is
+// drawn down to it and the focus put on it, whatever Steam restores (nothing, on a touch screen).
+const gameLeft = createStore<{ appid: number; at: number } | undefined>(undefined);
 
 // The tab of the games something stops, among the platforms' own: no platform has this id.
 const PROBLEMS = "problems";
@@ -126,14 +127,15 @@ function askSpare(spare: Shortcut[]) {
 
 // Games: the ones in Steam, to manage. Not a library to play from: Steam's is. Bringing games in has a page of
 // its own.
-export function GamesPage() {
+export function GamesPage({ returnTo }: { returnTo?: number }) {
   const library = useLibrary();
   const ra = useRaLibrary();
   const activity = useImportActivity();
   const filter = useStore(gamesFilter);
-  const [limit, setLimit] = useState(WINDOW);
+  const [back] = useState(() => (gameLeft.get()?.appid === returnTo ? gameLeft.get() : undefined));
+  const [limit, setLimit] = useState(() => windowTo(back?.at ?? 0));
+  const focusBack = useRef(back?.appid);
   const [selected, setSelected] = useState<Set<number> | undefined>(); // undefined: not selecting
-  const end = useRef<HTMLDivElement>(null);
   const spare = library && !("code" in library) ? library.spare : undefined;
   // Asked once while the page is open: the library is read again behind the question, and gives the same entries.
   const asked = useRef<Shortcut[]>([]);
@@ -148,14 +150,6 @@ export function GamesPage() {
     const system = takeGamesOf();
     if (system) gamesFilter.set({ ...gamesFilter.get(), system, problems: false });
   }, []);
-  useEffect(() => {
-    if (!end.current) return;
-    const seen = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) setLimit((n) => n + WINDOW);
-    });
-    seen.observe(end.current);
-    return () => seen.disconnect();
-  });
 
   // The row in focus goes away with its tab, and Steam would send the focus off to the sidebar: after a move with
   // the bumpers the new tab's first game takes it.
@@ -166,6 +160,15 @@ export function GamesPage() {
     refocus.current = false;
     list.current?.querySelector<HTMLElement>("[tabindex]")?.focus();
   }, [filter.system, filter.problems]);
+  useEffect(() => gameLeft.set(undefined), []);
+  // Back from a game's page, its row takes the focus once the library is read, and drawn with it. One not drawn at
+  // its place (gone, games added before it meanwhile, no list) leaves the focus to Steam, and is not taken later.
+  useEffect(() => {
+    if (focusBack.current === undefined || library === undefined) return;
+    const row = list.current?.querySelector(`[data-key="${focusBack.current}"]`);
+    focusBack.current = undefined;
+    row?.querySelector<HTMLElement>("[tabindex]")?.focus();
+  });
 
   const add = () => Navigation.Navigate(ADD_ROUTE);
   const addButton = (
@@ -209,10 +212,9 @@ export function GamesPage() {
     ...(stopped > 0 ? [{ id: PROBLEMS, label: problemsLabel, count: stopped }] : []),
   ];
   const games = filtered(library.games, { query: filter.query, system, problems });
-  const shown = games.slice(0, limit);
   const change = (next: Partial<Filter>) => {
     gamesFilter.set({ ...filter, ...next });
-    setLimit(WINDOW);
+    setLimit(ROWS_PER_WINDOW);
   };
   const openTab = (id?: string) =>
     change(id === PROBLEMS ? { system: undefined, problems: true } : { system: id, problems: false });
@@ -242,12 +244,17 @@ export function GamesPage() {
     showModal(
       <BulkActions games={picked} emulators={library.emulators} hide={hide} done={() => setSelected(undefined)} />,
     );
+  // A game's page, from its row (at: its place in the list).
+  const open = (g: LibraryGame, at: number) => {
+    gameLeft.set({ appid: g.shortcut.appid, at });
+    Navigation.Navigate(gameRoute(g.shortcut.appid));
+  };
   // A game's own menu, as Steam gives every game one: on the Menu button, or a long press on a touch screen. What
   // can be done to a game is there, and not on a button each: the footer has room for few hints.
-  const menu = (g: LibraryGame, target?: EventTarget | null) =>
+  const menu = (g: LibraryGame, at: number, target?: EventTarget | null) =>
     showContextMenu(
       <Menu label={g.shortcut.name}>
-        <MenuItem onClick={() => Navigation.Navigate(gameRoute(g.shortcut.appid))}>{t("games.open")}</MenuItem>
+        <MenuItem onClick={() => open(g, at)}>{t("games.open")}</MenuItem>
         {canHide() && (
           <MenuItem onClick={() => hide([g], !g.hidden)}>{t(g.hidden ? "games.show" : "games.hide")}</MenuItem>
         )}
@@ -296,61 +303,65 @@ export function GamesPage() {
   const content = (
     <div ref={list}>
       {games.length === 0 && <Field focusable description={t("games.no_match")} />}
-      {shown.map((g) => {
-        const { appid, name } = g.shortcut;
-        const problems = problemsOf(g);
-        const state = [...(hasOwn(g) ? [t("games.own")] : []), ...problems.map((p) => errorText(p, names))];
-        // Inside a platform's tab its name on every row says nothing.
-        const file = `${g.game && !system ? nameOf("system", g.game.system) + " · " : ""}${base(g.shortcut.path)}`;
-        const notes: ReactNode[] = [file, ...(state.length ? [state.join(" · ")] : [])];
-        // What sets a game apart is seen down the list at a glance: its achievements (unlocked of all, or all when
-        // signed out), hidden in Steam, something stops it.
-        const trophy = raMark(ra?.get(g.shortcut.path));
-        const marks = (trophy || g.hidden || problems.length > 0) && (
-          <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            {trophy && (
-              <span style={{ display: "flex", alignItems: "center", gap: "6px", opacity: 0.6 }}>
-                <FaTrophy />
-                {trophy.unlocked === undefined ? trophy.total : `${trophy.unlocked}/${trophy.total}`}
-              </span>
-            )}
-            {g.hidden && <FaEyeSlash title={t("games.hidden")} style={{ opacity: 0.6 }} />}
-            {problems.length > 0 && <ToneIcon tone="warn" />}
-          </span>
-        );
-        if (selected) {
-          const lead = selected.has(appid) ? <FaCheckSquare /> : <FaRegSquare />;
+      <WindowedRows
+        rows={games}
+        limit={limit}
+        onMore={() => setLimit((n) => n + ROWS_PER_WINDOW)}
+        keyOf={(g) => g.shortcut.appid}
+      >
+        {(g, at) => {
+          const { appid, name } = g.shortcut;
+          const problems = problemsOf(g);
+          const state = [...(hasOwn(g) ? [t("games.own")] : []), ...problems.map((p) => errorText(p, names))];
+          // Inside a platform's tab its name on every row says nothing.
+          const file = `${g.game && !system ? nameOf("system", g.game.system) + " · " : ""}${base(g.shortcut.path)}`;
+          const notes: ReactNode[] = [file, ...(state.length ? [state.join(" · ")] : [])];
+          // What sets a game apart is seen down the list at a glance: its achievements (unlocked of all, or all when
+          // signed out), hidden in Steam, something stops it.
+          const trophy = raMark(ra?.get(g.shortcut.path));
+          const marks = (trophy || g.hidden || problems.length > 0) && (
+            <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              {trophy && (
+                <span style={{ display: "flex", alignItems: "center", gap: "6px", opacity: 0.6 }}>
+                  <FaTrophy />
+                  {trophy.unlocked === undefined ? trophy.total : `${trophy.unlocked}/${trophy.total}`}
+                </span>
+              )}
+              {g.hidden && <FaEyeSlash title={t("games.hidden")} style={{ opacity: 0.6 }} />}
+              {problems.length > 0 && <ToneIcon tone="warn" />}
+            </span>
+          );
+          if (selected) {
+            const lead = selected.has(appid) ? <FaCheckSquare /> : <FaRegSquare />;
+            return (
+              <Field
+                focusable
+                label={<GameLabel lead={lead} name={name} notes={notes} />}
+                {...tappable}
+                onActivate={() => toggle(appid)}
+                onOptionsButton={selected.size > 0 ? actions : undefined}
+                onOptionsActionDescription={t("games.actions")}
+              >
+                {marks}
+              </Field>
+            );
+          }
+          const icon = g.game ? <PlatformIcon system={g.game.system} /> : null;
+          const lead = <Cover appid={appid} fallback={icon} />;
           return (
             <Field
-              key={appid}
               focusable
-              label={<GameLabel lead={lead} name={name} notes={notes} />}
+              label={<GameLabel lead={lead} name={name} notes={notes} onLongPress={(target) => menu(g, at, target)} />}
               {...tappable}
-              onActivate={() => toggle(appid)}
-              onOptionsButton={selected.size > 0 ? actions : undefined}
-              onOptionsActionDescription={t("games.actions")}
+              onActivate={() => open(g, at)}
+              onMenuButton={(e) => menu(g, at, e.currentTarget)}
+              onMenuActionDescription={t("games.menu")}
             >
               {marks}
             </Field>
           );
-        }
-        const icon = g.game ? <PlatformIcon system={g.game.system} /> : null;
-        const lead = <Cover appid={appid} fallback={icon} />;
-        return (
-          <Field
-            key={appid}
-            focusable
-            label={<GameLabel lead={lead} name={name} notes={notes} onLongPress={(target) => menu(g, target)} />}
-            {...tappable}
-            onActivate={() => Navigation.Navigate(gameRoute(appid))}
-            onMenuButton={(e) => menu(g, e.currentTarget)}
-            onMenuActionDescription={t("games.menu")}
-          >
-            {marks}
-          </Field>
-        );
-      })}
-      <div ref={end} style={{ height: "1px" }} />
+        }}
+      </WindowedRows>
     </div>
   );
   return (

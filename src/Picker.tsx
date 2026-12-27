@@ -22,19 +22,9 @@ import type { CliError, Folder } from "./cli";
 import { errorText, t } from "./i18n";
 import { forgetLibrary } from "./library";
 import type { Row as Entry } from "./places";
-import {
-  gameRows,
-  isPlace,
-  matching,
-  Place,
-  places,
-  SEARCH_FROM,
-  toSearch,
-  toggle,
-  trail,
-  WINDOW,
-  windowTo,
-} from "./places";
+import { gameRows, isPlace, matching, Place, places, SEARCH_FROM, toSearch, toggle, trail } from "./places";
+import { WindowedRows } from "./common";
+import { ROWS_PER_WINDOW, windowTo } from "./listWindow";
 import { sizeText } from "./size";
 
 type Kind = "folder" | "file" | "games";
@@ -105,7 +95,7 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
   const [all, setAll] = useState<Place[]>([]);
   const [error, setError] = useState<CliError | undefined>();
   const [busy, setBusy] = useState(false);
-  const [limit, setLimit] = useState(WINDOW);
+  const [limit, setLimit] = useState(ROWS_PER_WINDOW);
   const [query, setQuery] = useState("");
   // The row to focus once a folder is drawn: the folder just left, going up; else the first.
   const focusAt = useRef(0);
@@ -194,25 +184,13 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
     if (!focusAt.current && list.current) list.current.scrollTop = 0;
     row?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
   }, [folder]);
-  // A folder may hold thousands of entries: a window of rows is drawn, and more each time the list's end comes into
-  // view, as the focus goes down.
-  const end = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!end.current) return;
-    const seen = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) setLimit((n) => n + WINDOW);
-    });
-    seen.observe(end.current);
-    return () => seen.disconnect();
-  });
   // A search narrows the folder's rows, from their top; what is ticked stays ticked while it is hidden.
   const search = (text: string) => {
     setQuery(text);
-    setLimit(WINDOW);
+    setLimit(ROWS_PER_WINDOW);
     if (list.current) list.current.scrollTop = 0;
   };
   const found = matching(rows, query);
-  const shown = found.slice(0, limit);
 
   // Every part keeps its height whatever is shown, so the dialog does not change size while walking folders.
   return (
@@ -292,48 +270,55 @@ function Picker({ kind, onPick, onClosed, closeModal }: Props) {
                   )}
                 </Focusable>
               ))}
-            {folder &&
-              shown.map((r) =>
-                kind === "games" && r.kind !== "file" ? (
-                  // Games and folders tick alike, with X or the box at their right. A opens a folder; a game, which
-                  // cannot be opened, it ticks.
-                  <Focusable key={r.path} flow-children="horizontal" style={{ display: "flex", gap: "4px" }}>
-                    {r.kind === "game" ? (
-                      <Row
-                        icon={<FaGamepad />}
-                        name={r.name}
-                        note={r.file}
-                        onClick={() => tick(r.path)}
-                        actions={tickAction(r.path)}
-                      />
-                    ) : (
-                      <Row
-                        icon={<FaFolder />}
-                        name={r.name}
-                        end={<FaChevronRight />}
-                        onClick={() => enter(r.path)}
-                        actions={tickAction(r.path)}
-                      />
-                    )}
-                    <DialogButton style={iconButton} onClick={() => tick(r.path)} {...tickAction(r.path)}>
-                      {ticked.has(r.path) ? <FaCheckSquare /> : <FaRegSquare />}
-                    </DialogButton>
-                  </Focusable>
-                ) : (
-                  <Row
-                    key={r.path}
-                    icon={r.kind === "folder" ? <FaFolder /> : <FaFile />}
-                    name={r.name}
-                    end={r.kind === "folder" && <FaChevronRight />}
-                    onClick={() => (r.kind === "folder" ? enter(r.path) : choose(r.path))}
-                  />
-                ),
-              )}
+            {folder && (
+              // A folder may hold thousands of entries (listWindow.ts).
+              <WindowedRows
+                rows={found}
+                limit={limit}
+                onMore={() => setLimit((n) => n + ROWS_PER_WINDOW)}
+                keyOf={(r) => r.path}
+              >
+                {(r) =>
+                  kind === "games" && r.kind !== "file" ? (
+                    // Games and folders tick alike, with X or the box at their right. A opens a folder; a game, which
+                    // cannot be opened, it ticks.
+                    <Focusable flow-children="horizontal" style={{ display: "flex", gap: "4px" }}>
+                      {r.kind === "game" ? (
+                        <Row
+                          icon={<FaGamepad />}
+                          name={r.name}
+                          note={r.file}
+                          onClick={() => tick(r.path)}
+                          actions={tickAction(r.path)}
+                        />
+                      ) : (
+                        <Row
+                          icon={<FaFolder />}
+                          name={r.name}
+                          end={<FaChevronRight />}
+                          onClick={() => enter(r.path)}
+                          actions={tickAction(r.path)}
+                        />
+                      )}
+                      <DialogButton style={iconButton} onClick={() => tick(r.path)} {...tickAction(r.path)}>
+                        {ticked.has(r.path) ? <FaCheckSquare /> : <FaRegSquare />}
+                      </DialogButton>
+                    </Focusable>
+                  ) : (
+                    <Row
+                      icon={r.kind === "folder" ? <FaFolder /> : <FaFile />}
+                      name={r.name}
+                      end={r.kind === "folder" && <FaChevronRight />}
+                      onClick={() => (r.kind === "folder" ? enter(r.path) : choose(r.path))}
+                    />
+                  )
+                }
+              </WindowedRows>
+            )}
             {folder && found.length === 0 && (
               <div style={{ padding: "12px", ...dim }}>{t(rows.length === 0 ? "picker.empty" : "picker.no_match")}</div>
             )}
           </Focusable>
-          {folder && found.length > limit && <div ref={end} style={{ height: "1px" }} />}
         </div>
         {error && <div style={{ flexShrink: 0, fontSize: "0.85em", ...oneLine }}>{errorText(error)}</div>}
       </Focusable>

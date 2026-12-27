@@ -46,3 +46,10 @@ export function subPage(path: string): { section: string; sub: Sub } | undefined
   if (at === EMULATORS && rest.length === 1) return { section: at, sub: { kind: "emulator", adapter: rest[0] } };
   return undefined;
 }
+
+// The game whose page (or its artwork or achievements) previous is, when path, coming straight from it, is the Games
+// list: what the list goes back to. undefined for any other move (the sidebar, a platform's "See games").
+export function returnedFrom(previous: string, path: string): number | undefined {
+  const sub = path.replace(/\/+$/, "") === GAMES ? subPage(previous)?.sub : undefined;
+  return sub && "appid" in sub ? sub.appid : undefined;
+}
