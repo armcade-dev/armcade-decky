@@ -438,6 +438,7 @@ export const names: Record<string, string> = {
   "help.eden.firmware": "包含 Switch 固件 NCA 文件的文件夹，或其 zip 压缩包",
   "help.rpcs3.firmware": "PS3UPDAT.PUP，Sony 提供的 PS3 系统更新文件",
   "help.armsx2.bios": "从您的主机中提取的 PS2 BIOS（SCPH-*.bin，4 MB）",
+  "help.pcsx2.bios": "从您的主机中提取的 PS2 BIOS（SCPH-*.bin，4 MB）",
   "help.duckstation.bios": "从您的主机中提取的 PlayStation BIOS（SCPH-*.bin，512 KB）。游戏涉及的每个地区各添加一个。",
   "help.psx_bios":
     "从您的主机中提取的 PlayStation BIOS（SCPH-*.bin，512 KB）。用于 PCSX-ReARMed 时，请命名为 scph5500.bin（日本）、scph5501.bin（美国）或 scph5502.bin（欧洲）。",

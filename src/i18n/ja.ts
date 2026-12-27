@@ -445,6 +445,7 @@ export const names: Record<string, string> = {
   "help.eden.firmware": "Switch のファームウェア（NCA ファイル）のフォルダー、またはその zip",
   "help.rpcs3.firmware": "PS3UPDAT.PUP（Sony の PS3 システムアップデート）",
   "help.armsx2.bios": "本体から吸い出した PS2 の BIOS（SCPH-*.bin、4 MB）",
+  "help.pcsx2.bios": "本体から吸い出した PS2 の BIOS（SCPH-*.bin、4 MB）",
   "help.duckstation.bios":
     "本体から吸い出した PlayStation の BIOS（SCPH-*.bin、512 KB）。ゲームのリージョンごとに 1 つずつ追加してください。",
   "help.psx_bios":

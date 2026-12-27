@@ -450,6 +450,7 @@ export const names: Record<string, string> = {
   "help.eden.firmware": "Папка с файлами NCA прошивки Switch или zip-архив с ней",
   "help.rpcs3.firmware": "PS3UPDAT.PUP — системное обновление PS3 от Sony",
   "help.armsx2.bios": "BIOS PS2, снятый с вашей консоли (SCPH-*.bin, 4 МБ)",
+  "help.pcsx2.bios": "BIOS PS2, снятый с вашей консоли (SCPH-*.bin, 4 МБ)",
   "help.duckstation.bios":
     "BIOS PlayStation, снятый с вашей консоли (SCPH-*.bin, 512 КБ). Добавьте по одному для каждого региона ваших игр.",
   "help.psx_bios":

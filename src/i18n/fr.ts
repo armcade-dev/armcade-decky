@@ -451,6 +451,7 @@ export const names: Record<string, string> = {
   "help.eden.firmware": "Un dossier contenant les fichiers NCA du firmware de la Switch, ou un zip de ce dossier",
   "help.rpcs3.firmware": "PS3UPDAT.PUP, la mise à jour système de la PS3 fournie par Sony",
   "help.armsx2.bios": "Un BIOS PS2 extrait de votre console (SCPH-*.bin, 4 Mo)",
+  "help.pcsx2.bios": "Un BIOS PS2 extrait de votre console (SCPH-*.bin, 4 Mo)",
   "help.duckstation.bios":
     "Un BIOS PlayStation extrait de votre console (SCPH-*.bin, 512 Ko). Ajoutez-en un pour chaque région de vos jeux.",
   "help.psx_bios":
