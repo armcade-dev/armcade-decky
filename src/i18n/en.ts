@@ -260,6 +260,7 @@ export const ui = {
   "device.none": "None",
   "about.title": "About",
   "about.tagline": "Retro games in your Steam library",
+  "about.up_to_date": "Up to date",
   "log.title": "Log",
   "log.empty": "Nothing yet",
   "remove.title": "Remove Armcade",

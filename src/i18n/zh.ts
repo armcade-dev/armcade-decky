@@ -258,6 +258,7 @@ export const ui: Record<UiKey, string> = {
   "device.none": "无",
   "about.title": "关于",
   "about.tagline": "在 Steam 库中畅玩复古游戏",
+  "about.up_to_date": "已是最新版本",
   "log.title": "日志",
   "log.empty": "暂无内容",
   "remove.title": "移除 Armcade",

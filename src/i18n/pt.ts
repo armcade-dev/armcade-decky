@@ -263,6 +263,7 @@ export const ui: Record<UiKey, string> = {
   "device.none": "Nenhum",
   "about.title": "Sobre",
   "about.tagline": "Jogos retrô na sua biblioteca Steam",
+  "about.up_to_date": "Atualizado",
   "log.title": "Registro",
   "log.empty": "Nada ainda",
   "remove.title": "Remover o Armcade",

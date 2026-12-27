@@ -41,19 +41,30 @@ export function forgetUpdates() {
   checked = undefined;
 }
 
-// The plugin's own update, asked once per Decky session like the emulators'.
+// The plugin's own update, asked once per Decky session like the emulators', or again when asked (Settings).
 let pluginChecked: Promise<PluginUpdate | undefined> | undefined;
+let pluginFailed = false;
+
+// Whether the last check of the plugin's update could not ask (offline): no update then means nothing.
+export const pluginUpdateFailed = () => pluginFailed;
 
 export function pluginUpdate(): Promise<PluginUpdate | undefined> {
   return (pluginChecked ??= checkPlugin());
+}
+
+// The next pluginUpdate asks GitHub again.
+export function forgetPluginUpdate() {
+  pluginChecked = undefined;
 }
 
 async function checkPlugin(): Promise<PluginUpdate | undefined> {
   try {
     const response = await fetchNoCors(RELEASES, { headers: { Accept: "application/vnd.github+json" } });
     if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+    pluginFailed = false;
     return pickUpdate(await response.json(), await cli.pluginVersion());
   } catch {
+    pluginFailed = true;
     pluginChecked = undefined; // offline: ask again next time
     return undefined;
   }
