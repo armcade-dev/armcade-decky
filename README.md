@@ -18,6 +18,7 @@ which the plugin bundles and calls.
 - Shows each game's RetroAchievements: on its row, its page and Steam's own page.
 - Settings per emulator and per game, emulator updates and what each system still needs, in Armcade's full page;
   the quick access panel sums up the status.
+- Opens an emulator on its own menus, for what Armcade has no setting for, with your games in its list.
 
 ## Install
 
