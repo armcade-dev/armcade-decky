@@ -530,6 +530,7 @@ function GameSettings({ state, setError, refresh }: DetailProps) {
       <EmulatorChoice game={game} emulators={emulators} setError={setError} refresh={refresh} />
       {emulatorOf(game, emulators)?.installed && (
         <EmulatorSettings
+          key={game.core} // another core, other settings and values
           emulator={emulatorOf(game, emulators)!}
           system={game.system}
           emulators={emulators}

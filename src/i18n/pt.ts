@@ -114,6 +114,9 @@ export const ui: Record<UiKey, string> = {
   "settings.stored": "Personalizado ({value})",
   "settings.none": "Nenhuma",
   "settings.clear": "Limpar",
+  "settings.recommended": "Recomendados",
+  "settings.all_presets": "Todos os filtros",
+  "settings.no_presets": "Ainda não há filtros instalados",
   "bios.title": "Console",
   "bios.language": "Idioma do console",
   "bios.help": "Altere no menu do próprio console.",
@@ -391,6 +394,7 @@ export const names: Record<string, string> = {
   "setting.console_mode": "Modo do console",
   "setting.async_shaders": "Shaders assíncronos",
   "setting.precompile_shaders": "Compilar shaders antes de jogar",
+  "setting.video_shader": "Filtro de tela",
   "setting.cpu_backend": "CPU",
   "settinghelp.updates.dir": "Pasta com as atualizações e os DLCs dos seus jogos. Eles são carregados sem instalar.",
   "settinghelp.language": "Idioma do console e dos jogos que o usam",
@@ -401,6 +405,8 @@ export const names: Record<string, string> = {
   "settinghelp.async_shaders": "Prepara os shaders em segundo plano, com menos travadas durante o jogo",
   "settinghelp.precompile_shaders":
     "Prepara os shaders antes de o jogo começar. Demora mais para iniciar, mas trava menos.",
+  "settinghelp.video_shader":
+    "Exibe a imagem com um shader, como as linhas de uma TV CRT ou a grade LCD de um portátil. Os mais pesados podem deixar os jogos lentos.",
   "settinghelp.cpu_backend": "Nativo é o mais rápido. Recompilado funciona com jogos que falham no nativo.",
   "option.region.japan": "Japão",
   "option.region.usa": "EUA",

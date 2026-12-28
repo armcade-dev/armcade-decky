@@ -5,6 +5,7 @@ import {
   DropdownItem,
   Field,
   Focusable,
+  showModal,
 } from "@decky/ui";
 import { useEffect, useState } from "react";
 import * as cli from "./cli";
@@ -12,17 +13,22 @@ import { Loading } from "./common";
 import type { CliError, Emulator, SettingSpec } from "./cli";
 import { sharesWith } from "./emulators";
 import { pickPath } from "./Picker";
+import { PresetPicker } from "./PresetPicker";
+import { OFF, presetName } from "./presets";
 import { errorText, nameOf, optionLabel, settingHelp, settingLabel, t } from "./i18n";
 
 // `controller` is set by the CLI on install; showing it comes in a later phase (ux.md, "Out for now").
 const LATER = new Set(["controller"]);
+
+// The kinds with a control here: a setting of another one, from a newer CLI, is not shown.
+const KINDS = new Set<string>(["enum", "dir", "preset"]);
 
 interface Props {
   emulator: Emulator;
   system?: string; // a game's system; absent on the emulator's page, which shows every system's
   emulators: Emulator[];
   game?: string; // a game's path: its own values over the emulator's
-  core?: { id: string; name: string }; // a frontend's core: its own settings, not the frontend's
+  core?: { id: string; name: string; systems?: string[] }; // a frontend's core: its own settings, not the frontend's
 }
 
 // An emulator's settings as its page shows them (the shared ones, and each one a system holds on its own, named
@@ -46,6 +52,7 @@ export function EmulatorSettings({ emulator, system, emulators, game, core }: Pr
   const shown = specs.filter(
     (s) =>
       !LATER.has(s.key) &&
+      KINDS.has(s.kind) &&
       (!system || !s.systems || s.systems.includes(system)) &&
       (!game || s.scopes.includes("game")),
   );
@@ -62,9 +69,10 @@ export function EmulatorSettings({ emulator, system, emulators, game, core }: Pr
     await refresh();
   };
 
-  // Where a change reaches: every system of the emulator (unless one holds the setting on its own) and the builds
-  // sharing its config.
-  const reach = game || core || emulator.systems.length < 2 ? [] : emulator.systems.map((s) => nameOf("system", s));
+  // Where a change reaches: every system of the emulator, or of the core (unless one holds the setting on its own),
+  // and the builds sharing its config.
+  const systems = (core ?? emulator).systems ?? [];
+  const reach = game || systems.length < 2 ? [] : systems.map((s) => nameOf("system", s));
   const sharing = game ? [] : sharesWith(emulator, emulators).map((e) => e.name);
 
   return (
@@ -81,11 +89,40 @@ export function EmulatorSettings({ emulator, system, emulators, game, core }: Pr
         if (game) description.unshift(t(spec.from === "game" ? "settings.from_game" : "settings.from_emulator"));
         const lines = description.map((text) => <div key={text}>{text}</div>);
         const key = `${spec.key}:${spec.systems?.join() ?? ""}`;
+        const label = settingLabel(spec.key) + own;
+        if (spec.kind === "preset") {
+          const chosen = isOwn(spec, !!game) ? spec.value || null : null;
+          const stored = isOwn(spec, !!game) && spec.stored ? t("settings.stored", { value: spec.stored }) : undefined;
+          const unset = unsetLabel(spec, !!game);
+          return (
+            <Field key={key} label={label} description={lines}>
+              <DialogButton
+                onClick={() =>
+                  showModal(
+                    <PresetPicker
+                      emulator={emulator.id}
+                      game={game}
+                      core={game ? undefined : core?.id}
+                      spec={spec}
+                      unset={unset}
+                      chosen={chosen}
+                      stored={stored}
+                      names={names}
+                      onPick={(value) => change(spec, value)}
+                    />,
+                  )
+                }
+              >
+                {stored ?? (chosen === null ? unset : valueLabel(spec, chosen))}
+              </DialogButton>
+            </Field>
+          );
+        }
         return spec.kind === "enum" ? (
           <DropdownItem
             key={key}
-            label={settingLabel(spec.key) + own}
-            menuLabel={settingLabel(spec.key) + own}
+            label={label}
+            menuLabel={label}
             description={lines}
             rgOptions={[
               { data: null, label: unsetLabel(spec, !!game) },
@@ -100,7 +137,7 @@ export function EmulatorSettings({ emulator, system, emulators, game, core }: Pr
         ) : (
           <Field
             key={key}
-            label={settingLabel(spec.key) + own}
+            label={label}
             description={[...lines, <div key="v">{spec.value || t("settings.none")}</div>]}
           >
             <Focusable style={{ display: "flex", gap: "8px" }}>
@@ -123,6 +160,10 @@ const STORED = "\u0000stored";
 const isOwn = (spec: SettingSpec, game: boolean) =>
   (spec.value !== "" || !!spec.stored) && (!game || spec.from === "game");
 
+// A value as the user reads it: a preset by its file's name, "off" and the other kinds' as options.
+const valueLabel = (spec: SettingSpec, value: string) =>
+  spec.kind === "preset" && value !== OFF ? presetName(value) : optionLabel(spec.key, value);
+
 // The first option of a setting's list, which unsets it: on a game, back to the emulator's value; on the emulator,
 // back to its default.
 function unsetLabel(spec: SettingSpec, game: boolean): string {
@@ -132,10 +173,10 @@ function unsetLabel(spec: SettingSpec, game: boolean): string {
     }
     const inherited = spec.from !== "game" ? spec.value || spec.default : undefined;
     return inherited
-      ? t("settings.emulator_value", { value: optionLabel(spec.key, inherited) })
+      ? t("settings.emulator_value", { value: valueLabel(spec, inherited) })
       : t("settings.emulator_value_unknown");
   }
-  return spec.default ? t("settings.default", { value: optionLabel(spec.key, spec.default) }) : t("settings.unset");
+  return spec.default ? t("settings.default", { value: valueLabel(spec, spec.default) }) : t("settings.unset");
 }
 
 async function pickDir(spec: SettingSpec, change: (spec: SettingSpec, value: string) => Promise<void>) {

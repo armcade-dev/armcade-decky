@@ -115,6 +115,9 @@ export const ui: Record<UiKey, string> = {
   "settings.stored": "Benutzerdefiniert ({value})",
   "settings.none": "Nicht festgelegt",
   "settings.clear": "Entfernen",
+  "settings.recommended": "Empfohlen",
+  "settings.all_presets": "Alle Filter",
+  "settings.no_presets": "Noch keine Filter installiert",
   "bios.title": "Konsole",
   "bios.language": "Konsolensprache",
   "bios.help": "Wird im Menü der Konsole selbst eingestellt.",
@@ -389,6 +392,7 @@ export const names: Record<string, string> = {
   "setting.console_mode": "Konsolenmodus",
   "setting.async_shaders": "Asynchrone Shader",
   "setting.precompile_shaders": "Shader vor dem Spielen kompilieren",
+  "setting.video_shader": "Bildschirmfilter",
   "setting.cpu_backend": "CPU",
   "option.region.japan": "Japan",
   "option.region.usa": "USA",
@@ -436,6 +440,8 @@ export const names: Record<string, string> = {
     "Interne Auflösung als Vielfaches der Konsolenauflösung. Höher ist schärfer, aber langsamer.",
   "settinghelp.async_shaders": "Erstellt Shader im Hintergrund, damit das Spiel weniger ruckelt",
   "settinghelp.precompile_shaders": "Erstellt die Shader vor dem Spielstart. Längerer Start, weniger Ruckler.",
+  "settinghelp.video_shader":
+    "Zeigt das Bild mit einem Shader, etwa mit den Zeilen eines Röhrenfernsehers oder dem LCD-Raster eines Handhelds. Aufwendige können Spiele verlangsamen.",
   "settinghelp.aspect_ratio": "Wie im Spiel, 4:3 oder 16:9 oder auf den ganzen Bildschirm gestreckt",
   "settinghelp.widescreen":
     "Zeigt 4:3-Spiele in 16:9, mit mehr vom Bild an den Seiten. Manche Spiele zeigen Fehler an den Rändern.",

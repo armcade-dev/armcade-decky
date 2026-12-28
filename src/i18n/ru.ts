@@ -113,6 +113,9 @@ export const ui: Record<UiKey, string> = {
   "settings.stored": "Своё значение ({value})",
   "settings.none": "Не задано",
   "settings.clear": "Сбросить",
+  "settings.recommended": "Рекомендуемые",
+  "settings.all_presets": "Все фильтры",
+  "settings.no_presets": "Фильтры ещё не установлены",
   "bios.title": "Консоль",
   "bios.language": "Язык консоли",
   "bios.help": "Меняется в меню самой консоли.",
@@ -386,6 +389,7 @@ export const names: Record<string, string> = {
   "setting.console_mode": "Режим консоли",
   "setting.async_shaders": "Асинхронные шейдеры",
   "setting.precompile_shaders": "Компилировать шейдеры заранее",
+  "setting.video_shader": "Фильтр экрана",
   "setting.cpu_backend": "ЦП",
   "option.region.japan": "Япония",
   "option.region.usa": "США",
@@ -433,6 +437,8 @@ export const names: Record<string, string> = {
     "Внутреннее разрешение, кратное разрешению консоли. Чем выше, тем чётче картинка, но медленнее игра.",
   "settinghelp.async_shaders": "Готовит шейдеры в фоне, чтобы игра меньше подтормаживала",
   "settinghelp.precompile_shaders": "Готовит шейдеры до запуска игры. Запуск дольше, зато меньше подтормаживаний.",
+  "settinghelp.video_shader":
+    "Выводит изображение через шейдер: например, со строками ЭЛТ-телевизора или сеткой ЖК-экрана портативной консоли. Тяжёлые шейдеры могут замедлять игры.",
   "settinghelp.aspect_ratio": "Как в игре, 4:3 или 16:9, или растянуть на весь экран",
   "settinghelp.widescreen":
     "Показывает игры 4:3 в формате 16:9, открывая больше сцены по бокам. В некоторых играх возможны артефакты по краям.",

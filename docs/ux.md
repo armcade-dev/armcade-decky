@@ -151,6 +151,9 @@ Emulator and game settings are drawn from each spec's `kind`, never from its key
 |---|---|
 | `enum` | `Dropdown` with the spec's `options` (value labels translated by key and option, else shown as is) |
 | `dir` | Row with the current folder and the file picker |
+| `preset` | Button with the current preset; its dialog lists `config options`: off, the recommended, the rest by folder |
+
+A setting of any other kind is not shown.
 
 On a game, each setting also shows where its value comes from ("Game's own" or "Emulator's") and, when it is the
 game's own, "Back to the emulator's value".
