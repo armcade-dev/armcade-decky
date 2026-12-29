@@ -103,17 +103,50 @@ The pages as [`ux.md`](ux.md) describes them: Platforms, Emulators, Games, Retro
   was dropped: Steam draws it in a class whose render cannot be patched past its first call.
 - [ ] After an import, `ra hash` over the new games, so their hashes are cached before the Games list asks for them.
 
-## 12. Fewer jumps between game, platform, emulator and core
+## 12. Problems fixed where they are told, and a page for each core
 
-A frontend's settings and files belong to its cores, a level the other emulators lack: reaching them takes the
-platform, then RetroArch's page, then its core dropdown.
+Why: a problem is told on several pages and fixed on another, reached by "Fix" and keyed by the platform, which
+then works out again what is wrong from other calls (a core's missing BIOS had no row: fixed, but the cause stays);
+which code is fixed how is in four hand-kept lists; and a frontend's core, a level of its own in the CLI, is a
+dropdown with no address, so no link reaches its settings or files.
 
-- [ ] RetroArch's page opened from a platform starts on that platform's core, not on the first one installed.
-- [ ] A platform's page lists every file of its core, the optional ones too (a Dreamcast or Mega-CD BIOS), which
-  are only on RetroArch's page today.
-- [ ] A game's page and the dialog of a failed run add the missing file themselves; today "Fix" opens the platform.
-- [ ] After an import, the games added, each with what stops it; today, the platforms that need something.
-- [ ] CLI: the BIOS of the game's region (Beetle Saturn loads a game with no other), so a game says which it needs.
+Rules:
+
+1. A problem is drawn by one component, with its fix in place. The fix acts on the problem's own params (`emulator`,
+   the build; `core`; `keys`), never on the page it is drawn on.
+2. One pure function turns the problems of a platform or a game, as a set, into their fixes (an emulator and its
+   core install as one; Prepare covers a missing emulator). It knows every code; one it cannot fix is text, never a
+   link.
+3. A page shows the problems the CLI gives for it (`doctor` for a platform, `games show` for a game) and derives
+   none.
+4. The problem says a file is needed; `files list` gives only its help, what it accepts and where it is.
+5. Each level of settings has one home: the emulator's on its program's page, a core's on the core's page, a
+   platform's on the platform's page, a game's on the game's page.
+6. A page is what its route says: no selection a link cannot express. Links are for browsing; no fix needs one.
+
+Routes: as today, and `/armcade/emulators/<adapter>/cores/<core>`. What runs a platform or a game, the build and
+core the CLI gives, links to its program's or its core's page.
+
+Steps, each shipped on its own:
+
+- [ ] The function of rule 2, tested; the failed run's dialog takes its offers from it.
+- [ ] The component on a platform's page, fed by `doctor`: the rows that install an emulator or a core and add a
+  file give way to it.
+- [ ] The same component on a game's page; "Fix" and its jump to the platform go. A game with its own emulator or
+  core is fixed as itself.
+- [ ] A core's page: installing it, its settings, all its system files, its platforms. The cores installed are rows
+  of the frontend's page, the others folded as builds are; the dropdown goes.
+- [ ] CLI: a file required by a core for one of its platforms (a Mega-CD BIOS, asked of no one today as its cores
+  run other platforms), in `doctor` and `emulators files list --system`.
+- [ ] CLI: each game's core and problems in `games list --long`, so the Games list and the import's result stop
+  joining `doctor` and the listing themselves; the import's result by what is missing, with how many games it stops.
+- [ ] A platform's own settings (Wii's language, the PS2's menu) on its page.
+- [ ] CLI: what a game needs of its own (the BIOS of its region, an arcade game's) among `games show`'s problems.
+- [ ] `ux.md`: principle 6 and the screens, as each step lands.
+
+To decide: whether a platform's page says anything of its core's optional files; whether "Update to X" leaves it
+for the program's page and the notices; whether a Flatpak RetroArch, with files of its own, is worth a section per
+config on a core's page.
 
 ## Later
 
