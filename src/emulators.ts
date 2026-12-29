@@ -47,6 +47,27 @@ export function configs(builds: Emulator[]): Emulator[][] {
   return shared.length > 0 ? [shared, ...own] : own;
 }
 
+// The builds a platform's own settings are asked of: one per installed config that runs it. The one that runs the
+// platform (runner) comes first; the others too, as a game may run with another emulator than its platform. No
+// frontend: what it keeps for a platform is its cores'.
+export function platformBuilds(system: string, runner: string | undefined, emulators: Emulator[]): Emulator[] {
+  const able = emulators.filter((e) => e.systems.includes(system));
+  const builds = programs(able)
+    .filter((p) => !frontendOf(p))
+    .flatMap((p) => configs(p.builds))
+    .map((group) => group.find((b) => b.id === runner) ?? group[0]);
+  const runs = (b: Emulator) => readsConfigOf(b, runner, emulators);
+  return [...builds.filter(runs), ...builds.filter((b) => !runs(b))];
+}
+
+// Whether what is set through build applies to the games that runner, a build's ID, runs: they read one config
+// (configs). A runner not installed counts too, as it will read it once it is.
+export function readsConfigOf(build: Emulator, runner: string | undefined, emulators: Emulator[]): boolean {
+  if (build.id === runner) return true;
+  const other = emulators.find((e) => e.id === runner);
+  return other?.adapter === build.adapter && other.install !== "flatpak" && build.install !== "flatpak";
+}
+
 // The build that stands for each config: the first of those that read it. One not installed stands for itself.
 export const configBuildIn =
   (emulators: Emulator[]) =>

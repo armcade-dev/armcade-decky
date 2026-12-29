@@ -15,6 +15,12 @@ export const listedFile = (file: SystemFile): FileRow => ({
   anyOfSetWorks: file.missing && !!file.set,
 });
 
+// Whether a console's own menu can be opened: the PS2's, where its language is set, once what runs it has all it needs
+// to boot its BIOS. files: that emulator's; undefined when it is not installed
+// or they cannot be read.
+export const hasConsoleMenu = (system: string, files: readonly SystemFile[] | undefined): boolean =>
+  system === "ps2" && !!files && files.every((f) => !f.missing);
+
 // How many files the emulator would use, though it runs without them, have not been added.
 export const optionalNotAdded = (files: readonly SystemFile[]): number =>
   files.filter((f) => !f.required && !f.path).length;

@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Emulator } from "../src/cli.ts";
-import { buildActions, choicesFor, configs, coreName, frontendOf, programs, sharesWith } from "../src/emulators.ts";
+import {
+  buildActions,
+  choicesFor,
+  configs,
+  coreName,
+  frontendOf,
+  platformBuilds,
+  programs,
+  readsConfigOf,
+  sharesWith,
+} from "../src/emulators.ts";
 
 const build = (id: string, install: Emulator["install"], installed = true): Emulator => ({
   id,
@@ -102,4 +112,56 @@ test("a frontend's cores go through its installed build, else its main one; othe
   assert.equal(frontend([retroarch("retroarch", false), retroarch("retroarch-flatpak", true)]), "retroarch-flatpak");
   assert.equal(frontend([retroarch("retroarch-dev", false), retroarch("retroarch", false)]), "retroarch");
   assert.equal(frontendOf(programs([build("dolphin", "appimage")])[0]), undefined);
+});
+
+test("a platform's settings are asked of each installed config that runs it, the one of its runner first", () => {
+  const eden = { ...build("eden", "appimage"), adapter: "eden", systems: ["switch"] };
+  const nightly = { ...eden, id: "eden-nightly" };
+  const banana = { ...build("banananative", "appimage"), adapter: "banananative", systems: ["switch", "switch2"] };
+  const list = [banana, eden, nightly, build("dolphin", "appimage")];
+  const asked = (system: string, runner?: string) => platformBuilds(system, runner, list).map((b) => b.id);
+  // Eden's builds share their config: asked once, through the one that runs the platform.
+  assert.deepEqual(asked("switch", "eden-nightly"), ["eden-nightly", "banananative"]);
+  assert.deepEqual(asked("switch", "eden"), ["eden", "banananative"]);
+  assert.deepEqual(asked("switch", undefined), ["banananative", "eden"]);
+  assert.deepEqual(asked("switch2", "banananative"), ["banananative"]);
+  assert.deepEqual(asked("ps2"), []);
+});
+
+test("a Flatpak's settings for a platform are apart from armcade's build's; one not installed has none", () => {
+  const list = [
+    build("dolphin", "appimage"),
+    build("dolphin-flatpak", "flatpak"),
+    build("dolphin-dev", "appimage", false),
+  ];
+  const asked = (runner: string) => platformBuilds("wii", runner, list).map((b) => b.id);
+  assert.deepEqual(asked("dolphin-flatpak"), ["dolphin-flatpak", "dolphin"]);
+  assert.deepEqual(asked("dolphin-dev"), ["dolphin", "dolphin-flatpak"]);
+});
+
+test("a config is its runner's when the runner reads it, or would once installed", () => {
+  const list = [
+    { ...build("banananative", "appimage"), adapter: "banananative" },
+    build("dolphin", "appimage"),
+    build("dolphin-dev", "appimage", false),
+    build("dolphin-flatpak", "flatpak"),
+  ];
+  const [banana, dolphin, , flatpak] = list;
+  assert.ok(readsConfigOf(dolphin, "dolphin", list));
+  assert.ok(readsConfigOf(dolphin, "dolphin-dev", list));
+  assert.ok(readsConfigOf(flatpak, "dolphin-flatpak", list));
+  assert.ok(!readsConfigOf(dolphin, "dolphin-flatpak", list));
+  assert.ok(!readsConfigOf(flatpak, "dolphin", list));
+  assert.ok(!readsConfigOf(banana, "dolphin", list));
+  assert.ok(!readsConfigOf(dolphin, undefined, list));
+  // It comes first even when its runner is not installed.
+  assert.deepEqual(
+    platformBuilds("wii", "dolphin-dev", list).map((b) => b.id),
+    ["dolphin", "banananative", "dolphin-flatpak"],
+  );
+});
+
+test("a frontend has no settings for a platform: they are its cores'", () => {
+  const retroarch = { ...build("retroarch", "appimage"), adapter: "retroarch", systems: ["snes"], cores: [] };
+  assert.deepEqual(platformBuilds("snes", "retroarch", [retroarch]), []);
 });

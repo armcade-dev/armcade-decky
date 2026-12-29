@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SystemFile } from "../src/cli.ts";
-import { listedFile, neededFiles, optionalFor, optionalNotAdded } from "../src/systemFiles.ts";
+import { hasConsoleMenu, listedFile, neededFiles, optionalFor, optionalNotAdded } from "../src/systemFiles.ts";
 
 const file = (key: string, rest: Partial<SystemFile> = {}): SystemFile => ({
   key,
@@ -85,4 +85,12 @@ test("a count of optional files is of the build and the core it was made for, an
   assert.equal(optionalFor(counted, "dolphin", undefined), 0);
   assert.equal(optionalFor({ emulator: "dolphin", count: 1 }, "dolphin", undefined), 1);
   assert.equal(optionalFor(undefined, "dolphin", undefined), 0);
+});
+
+test("the PS2's own menu opens once its emulator can boot its BIOS; no other console's does", () => {
+  const added = file("bios", { missing: false, path: "/bios.bin" });
+  assert.ok(hasConsoleMenu("ps2", [added]));
+  assert.ok(!hasConsoleMenu("ps2", [file("bios")]));
+  assert.ok(!hasConsoleMenu("ps2", undefined)); // its emulator is not installed, or its files cannot be read
+  assert.ok(!hasConsoleMenu("psx", [added]));
 });

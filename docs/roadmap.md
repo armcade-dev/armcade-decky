@@ -146,7 +146,7 @@ Steps, each shipped on its own:
   platform's page counts its own and not all its core's.
 - [ ] CLI: each game's core and problems in `games list --long`, so the Games list and the import's result stop
   joining `doctor` and the listing themselves; the import's result by what is missing, with how many games it stops.
-- [ ] A platform's own settings (Wii's language, the PS2's menu) on its page.
+- [x] A platform's own settings (Wii's language, the PS2's menu) on its page.
 - [ ] CLI: what a game needs of its own (the BIOS of its region, an arcade game's) among `games show`'s problems.
 - [ ] `ux.md`: principle 6 and the screens, as each step lands.
 

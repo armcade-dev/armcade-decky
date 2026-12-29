@@ -16,6 +16,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- What is set for one platform alone (the Wii's and the GameCube's language, the Wii Remote, Banana Native's console
+  mode) and the PS2's "Console language" are on that platform's page, no longer on the emulator's.
 - A platform run by RetroArch links to its core's settings, not to RetroArch's.
 - Back returns to the row a page was opened from, on the Platforms and Emulators lists and on the page of a platform, a
   game, an emulator or a core, as it did on the Games list.

@@ -23,13 +23,13 @@ import {
   useBuildsRunning,
   useRunning,
 } from "./common";
-import { ConsoleMenu } from "./ConsoleMenu";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { buildActions, configs, frontendOf, iconOf, mainBuild, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, State } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { installJob } from "./fixes";
 import { coreRoute, emulatorRoute, follow } from "./navigation";
+import { hasPlatformSection } from "./levels";
 import { gameDirs, libraryRoots } from "./install";
 import { PlatformRow } from "./PlatformRow";
 import { coresToInstall, platformShortName } from "./platforms";
@@ -207,6 +207,7 @@ interface PageState {
   emulators: Emulator[];
   systems: SystemChoice[];
   files: Record<string, SystemFile[]>; // by the build each config is set through (configs)
+  platformSettings: boolean; // it keeps some for one platform alone, on that platform's page
 }
 
 async function load(adapter: string): Promise<PageState | CliError> {
@@ -223,15 +224,22 @@ async function load(adapter: string): Promise<PageState | CliError> {
     if (!result.ok) return result.error;
     files[build.id] = result.data.files;
   }
-  return { emulators: list.data.emulators, systems: systems.data.systems, files };
+  // A frontend keeps none for a platform: they are its cores'.
+  const ofPlatforms = await Promise.all(
+    configs(builds).flatMap(([build]) =>
+      build.cores ? [] : build.systems.map((system) => cli.configSpecs(build.id, system, null)),
+    ),
+  );
+  const platformSettings = ofPlatforms.some((read) => hasPlatformSection(read, false));
+  return { emulators: list.data.emulators, systems: systems.data.systems, files, platformSettings };
 }
 
 // Problems the page already shows as its own controls: the Install button and the system files.
 const SHOWN = new Set(["emulator_missing", "system_files_missing"]);
 
-// One emulator: its builds (install, update, remove; the ones not installed folded away), the platforms it runs, and
-// the settings and system files of each config its installed builds read (one, unless a Flatpak keeps its own). A
-// frontend (RetroArch) has its cores in place of platforms and files.
+// One emulator: its builds (install, update, remove; the ones not installed folded away), the settings and system files
+// of each config its installed builds read (one, unless a Flatpak keeps its own), and the platforms it runs, each with
+// what is set for it alone on its own page. A frontend (RetroArch) has its cores in place of platforms and files.
 // returnTo: the page just come back from.
 export function EmulatorPage({ adapter, returnTo }: { adapter: string; returnTo?: string }) {
   const [state, setState] = useState<PageState | CliError | undefined>();
@@ -270,14 +278,9 @@ export function EmulatorPage({ adapter, returnTo }: { adapter: string; returnTo?
   const frontend = frontendOf(program);
   // One settings and system files section per config, each set through its first build and named after it when
   // there are several.
-  const groups = configs(program.builds);
-  const targets = groups.map(([build]) => build);
+  const targets = configs(program.builds).map(([build]) => build);
   const { busy } = actions;
-  // The settings of each: the emulator's, and what it keeps for one platform alone (a console's language), when it runs
-  // several.
-  const ofOnePlatform = program.systems.length > 1 && !frontend ? program.systems : [];
-  const settingsOf = (target: Emulator, system = "") => `${target.id}:${system}`;
-  const settled = targets.every((target) => ["", ...ofOnePlatform].every((s) => isLoaded(settingsOf(target, s))));
+  const settled = targets.every((target) => isLoaded(target.id));
 
   const remove = (e: Emulator) =>
     showModal(
@@ -305,10 +308,6 @@ export function EmulatorPage({ adapter, returnTo }: { adapter: string; returnTo?
       setOpening(undefined);
     }
   };
-  // The PS2's own menu opens with the emulator PS2 games run with, once it can boot its BIOS.
-  const ps2 = state.systems.find((s) => s.system === "ps2");
-  const ps2Config = groups.find((g) => g.some((b) => b.id === ps2?.emulator));
-  const bootsBios = !!ps2Config && (state.files[ps2Config[0].id] ?? []).every((f) => !f.missing);
 
   return (
     <SubPage title={program.name} returnTo={back} settled={settled}>
@@ -345,20 +344,7 @@ export function EmulatorPage({ adapter, returnTo }: { adapter: string; returnTo?
       {frontend && <InstalledCores frontend={frontend} />}
       {targets.map((target) => (
         <Fragment key={target.id}>
-          <EmulatorSettings
-            emulator={target}
-            emulators={state.emulators}
-            onLoaded={() => onLoaded(settingsOf(target))}
-          />
-          {ofOnePlatform.map((s) => (
-            <EmulatorSettings
-              key={s}
-              emulator={target}
-              emulators={state.emulators}
-              system={s}
-              onLoaded={() => onLoaded(settingsOf(target, s))}
-            />
-          ))}
+          <EmulatorSettings emulator={target} emulators={state.emulators} onLoaded={() => onLoaded(target.id)} />
           {!frontend && (state.files[target.id] ?? []).length > 0 && (
             <DialogControlsSection>
               <DialogControlsSectionHeader>
@@ -374,12 +360,12 @@ export function EmulatorPage({ adapter, returnTo }: { adapter: string; returnTo?
       {!frontend && (
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("nav.platforms")}</DialogControlsSectionHeader>
+          {state.platformSettings && <Field focusable description={t("platform.own_settings")} />}
           {program.systems.map((system) => (
             <PlatformRow key={system} system={system} systems={state.systems} emulators={state.emulators} />
           ))}
         </DialogControlsSection>
       )}
-      {bootsBios && <ConsoleMenu system="ps2" />}
       {frontend && <CoresToInstall frontend={frontend} returnTo={back} />}
     </SubPage>
   );

@@ -11,21 +11,25 @@ import {
 import { useEffect, useState } from "react";
 import { FaChevronRight, FaPlus } from "react-icons/fa";
 import * as cli from "./cli";
-import type { CliError, Doctor, Emulator, Envelope, SystemChoice } from "./cli";
+import type { CliError, Doctor, Emulator, Envelope, SystemChoice, SystemFile } from "./cli";
 import { ActionStatus, lines, LinkRow, Loading, SubPage, useActions, useRunning } from "./common";
-import { configBuildIn, namesOf } from "./emulators";
+import { ConsoleMenu } from "./ConsoleMenu";
+import { configBuildIn, namesOf, platformBuilds, readsConfigOf } from "./emulators";
+import { EmulatorSettings } from "./EmulatorSettings";
 import { CoreChoice } from "./Cores";
 import { fixesFor, jobsOf } from "./fixes";
 import { EmulatorIcon, PlatformIcon, State, ToneIcon } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { platformCounts } from "./filter";
+import { hasPlatformSection } from "./levels";
 import { byMaker, inPlatformOrder } from "./platforms";
 import { forgetLibrary, useLibrary } from "./library";
 import { ADD_ROUTE, extrasRoute, GAMES, openGamesOf, platformRoute } from "./navigation";
 import { UPDATES_DIR } from "./ExtrasReview";
 import { Problems, problemsLoaded } from "./Problems";
-import { countOptionalFiles, RunnerRow } from "./RunnerRow";
+import { runnerFiles, RunnerRow } from "./RunnerRow";
 import { sizeText } from "./size";
+import { hasConsoleMenu, optionalNotAdded } from "./systemFiles";
 import { useLoaded } from "./useLoaded";
 import { usePageReads } from "./usePageReads";
 import { usePending } from "./usePending";
@@ -123,11 +127,12 @@ export function PlatformsPage({ returnTo }: { returnTo?: string }) {
   );
 }
 
-// What runs a platform's games.
+// What runs a platform's games, and what is set for the platform alone.
 interface Runner {
   choice: SystemChoice;
   emulators: Emulator[];
-  optionalFiles: number; // of what runs them, not added
+  files?: SystemFile[]; // of what runs them, once installed
+  settingsBuilds: Emulator[]; // the builds with settings for this platform alone, the one that runs it first
   extrasDir?: string; // the folder its emulator reads updates and DLC from ("" unset); absent when it reads none
 }
 
@@ -138,16 +143,29 @@ async function loadRunner(system: string): Promise<Runner | CliError> {
   const { emulators } = list.data;
   const choice = systems.data.systems.find((s) => s.system === system) ?? { system, choice: "default" as const };
   // Updates and DLC are the emulator's to read from a folder when it has that setting (Eden's `updates.dir`).
-  const [specs, optionalFiles] = await Promise.all([
+  const [specs, files, settingsBuilds] = await Promise.all([
     choice.emulator ? cli.configSpecs(choice.emulator, null, null) : undefined,
-    countOptionalFiles(choice.emulator, choice.core, emulators),
+    runnerFiles(choice.emulator, choice.core, emulators),
+    withPlatformSettings(system, choice.emulator, emulators),
   ]);
   const extrasDir = specs?.ok ? specs.data.settings.find((s) => s.key === UPDATES_DIR)?.value : undefined;
-  return { choice, emulators, optionalFiles, extrasDir };
+  return { choice, emulators, files, settingsBuilds, extrasDir };
 }
 
+// The builds with settings for this platform alone (Dolphin's for the Wii). Known before the page is drawn, as most have
+// none: no room is kept for them.
+async function withPlatformSettings(system: string, runner: string | undefined, emulators: Emulator[]) {
+  const builds = platformBuilds(system, runner, emulators);
+  const specs = await Promise.all(builds.map((b) => cli.configSpecs(b.id, system, null)));
+  return builds.filter((b, i) => hasPlatformSection(specs[i], readsConfigOf(b, runner, emulators)));
+}
+
+// What its settings are known by once drawn (useLoaded).
+const settingsKey = (build: Emulator) => `settings:${build.id}`;
+
 // One platform: the emulator that runs its games, changed here, with what stops them and its fix, and the way to its
-// page (its core's, for a frontend), where its settings are; then its games. returnTo: the page just come back from.
+// page (its core's, for a frontend), where that one's settings are; the settings of the platform alone; then its games.
+// returnTo: the page just come back from.
 export function PlatformPage({ system, returnTo }: { system: string; returnTo?: string }) {
   const [state, setState] = useState<Runner | CliError | undefined>();
   const [back] = useState(returnTo);
@@ -169,7 +187,9 @@ export function PlatformPage({ system, returnTo }: { system: string; returnTo?: 
     track(actions.act(() => cli.systemsUse(system, emulator, core)));
   const library = useLibrary();
   const { onLoaded, isLoaded } = useLoaded();
-  const settled = !!doctor && !!library && problemsLoaded(fixes, isLoaded);
+  const settingsLoaded =
+    !!state && !("code" in state) && state.settingsBuilds.every((build) => isLoaded(settingsKey(build)));
+  const settled = !!doctor && !!library && problemsLoaded(fixes, isLoaded) && settingsLoaded;
   const title = nameOf("system", system);
 
   if (state === undefined) return <SubPage title={title}>{<Loading />}</SubPage>;
@@ -239,9 +259,24 @@ export function PlatformPage({ system, returnTo }: { system: string; returnTo?: 
           build={state.choice.emulator}
           core={state.choice.core}
           emulators={state.emulators}
-          optionalFiles={state.optionalFiles}
+          optionalFiles={optionalNotAdded(state.files ?? [])}
         />
       </DialogControlsSection>
+      {state.settingsBuilds.map((build) => (
+        <EmulatorSettings
+          key={build.id} // another emulator, other settings and values
+          emulator={build}
+          emulators={state.emulators}
+          system={system}
+          note={
+            readsConfigOf(build, state.choice.emulator, state.emulators)
+              ? undefined
+              : t("settings.only_run_with", { emulator: build.name })
+          }
+          onLoaded={() => onLoaded(settingsKey(build))}
+        />
+      ))}
+      {hasConsoleMenu(system, state.files) && <ConsoleMenu system={system} />}
       {current?.installed && state.extrasDir !== undefined && (
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("game.extras")}</DialogControlsSectionHeader>

@@ -20,10 +20,11 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
    card, story, achievement rows), laid out as Blip does at the user's request, in Steam's panels, blue and fonts:
    plain rows left the numbers small and the right half empty.
 6. Each thing is fixed where it is told, and lives on its owner's page. A **platform** (Switch, GameCube…) says which
-   emulator runs its games and what stops them; an **emulator** owns its settings and system files, whichever platforms
-   it runs, and so does each **core** of a frontend (RetroArch); a **game** has its own problems, as it may run with
-   another emulator or core than its platform. A platform's and a game's page link to what runs them: to browse, never
-   to fix. A platform is never set up: the ones without games wait in a last section, with no state to look at.
+   emulator runs its games and what stops them, and holds what is set for it alone (Wii's language); an **emulator** owns
+   its other settings and its system files, whichever platforms it runs, and so does each **core** of a frontend
+   (RetroArch); a **game** has its own problems, as it may run with another emulator or core than its platform. A
+   platform's and a game's page link to what runs them: to browse, never to fix. A platform is never set up: the ones
+   without games wait in a last section, with no state to look at.
 7. The plugin offers only what the bundled CLI can do: a feature whose command does not exist yet is not shown.
 8. Games are playable with the pad as installed: the CLI binds player 1 to Steam's virtual pad (`controller steam`)
    on each emulator build's first install, so the user never sets it.
@@ -43,7 +44,8 @@ Quick access panel
 
 Full page (SidebarNavigation)
 ├── Add games          the first section: everything else starts from it (see Import)
-├── Platforms          the platforms that have games → a platform: its emulator, its games → what runs it
+├── Platforms          the platforms that have games → a platform: its emulator, its own settings, its games
+│                      → what runs it
 ├── Emulators          installed and available → an emulator: builds, system files, settings
 │                      → a core of RetroArch: system files, settings, platforms
 ├── Games              the list of games to manage, and a button to Add games
@@ -95,6 +97,8 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | The platforms without games, in a last section: the emulator that would run them, no state | CLI `doctor` |
 | A platform: the emulator that runs it, changed with a dropdown when there are several; under it, every problem `doctor` gives for it, each with its fix in place: "Install" (an emulator and its core at once), "Add" per missing system file (once its emulator is installed), else its text. A fix's progress, "Cancel" and error show in its row, on every platform's page that offers it; an install's, on the emulator's page too. Done, the focus goes to the next. An update stops nothing: it is on the emulator's page and in the notices | CLI `doctor`, `systems list`, `systems use`, `emulators install`, `files list`, `files add` |
 | "Flycast settings": the page of what runs it, its core's or its emulator's, for settings and system files. How many optional files that one could be given, in words and with no warning | CLI `emulators files list`, plugin |
+| What is set for the platform alone (Wii: language, Wii Remote), under "Wii settings · Dolphin"; no section when there is nothing. Another installed emulator that keeps some for it has its own section, after that of the one that runs it, as a game may run with it: "Only for games that run with Banana Native" | CLI `config specs --system` |
+| PS2: "Console language" opens the PS2's own menu (see [PS2 language](#ps2-language)) | CLI `run --bios ps2`, plugin |
 | Its games: how many and their size, opening the list filtered; "Remove these games from the library" | plugin |
 
 ### Emulators
@@ -112,10 +116,9 @@ has a settings and a system files section for each, named after the build.
 | An installed build: "Open" starts it with no game, on its own interface, from a shortcut removed when it closes: for what Armcade offers no setting for. Its game list shows the library's games (its platforms' folders on internal storage and the cards). Not offered for a build the CLI says is not `openable`: alone, it shows nothing a controller can drive | CLI `emulators open <build>`, `emulators list`, plugin |
 | "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
 | System files: which are needed, which are there, add with the file picker; its progress and error under the file, on every page that asks for it | CLI `emulators files list`, `files add` |
-| The platforms it runs, each opening its page | CLI `systems list` |
-| Settings from `config specs`: the emulator's and, in a section each, what it keeps for one platform alone (Wii: language, Wii Remote) | CLI `config` |
+| The platforms it runs, each opening its page; when it keeps settings for one alone, a line says they are there | CLI `systems list`, `config specs --system` |
+| Settings from `config specs`: the emulator's own level. What it keeps for one platform alone is on that platform's page | CLI `config` |
 | RetroArch: its installed cores, above its settings, with every platform each runs; the others last on the page, folded into "73 cores", each once under its main platform. Each opens its page | CLI `emulators list` |
-| PS2: "Console language" opens the PS2's own menu (see [PS2 language](#ps2-language)) | CLI `run --bios ps2`, plugin |
 
 A core (`/armcade/emulators/<adapter>/cores/<core>`), in this order:
 
