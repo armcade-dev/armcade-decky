@@ -23,6 +23,7 @@ import {
   useBuildsRunning,
   useRunning,
 } from "./common";
+import { ConsoleMenu } from "./ConsoleMenu";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { buildActions, configs, frontendOf, iconOf, mainBuild, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, State } from "./icons";
@@ -32,7 +33,7 @@ import { coreRoute, emulatorRoute, follow } from "./navigation";
 import { gameDirs, libraryRoots } from "./install";
 import { PlatformRow } from "./PlatformRow";
 import { coresToInstall, platformShortName } from "./platforms";
-import { openBios, openEmulator } from "./steam";
+import { openEmulator } from "./steam";
 import { ListedFile } from "./SystemFileRow";
 import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
 import { useLoaded } from "./useLoaded";
@@ -509,30 +510,5 @@ function BuildRow({ build, folded, program, update, busy, opening, names, onOpen
       </Field>
       <ActionStatus actions={actions} names={names} />
     </>
-  );
-}
-
-// A PS2's language lives in its BIOS and is set in the console's own menu (ux.md, "PS2 language").
-function ConsoleMenu({ system }: { system: string }) {
-  const [opening, setOpening] = useState(false);
-  const open = async () => {
-    setOpening(true);
-    try {
-      await openBios(await cli.cliPath(), system, t("bios.shortcut", { system: nameOf("system", system) }));
-    } catch (e) {
-      console.error("Armcade: opening the BIOS of", system, e);
-    } finally {
-      setOpening(false);
-    }
-  };
-  return (
-    <DialogControlsSection>
-      <DialogControlsSectionHeader>{t("bios.title")}</DialogControlsSectionHeader>
-      <Field label={t("bios.language")} description={t("bios.help")}>
-        <DialogButton disabled={opening} onClick={open}>
-          {t("bios.open")}
-        </DialogButton>
-      </Field>
-    </DialogControlsSection>
   );
 }
