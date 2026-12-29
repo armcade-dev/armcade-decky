@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-29
+
 ### Added
 
 - RetroArch's general settings (aspect ratio, whole-number scaling, smoothing, menu language, screen filter), which
@@ -18,6 +20,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Bundles armcade 0.10.0: setting levels, RetroArch's settings and screen filters, and cartridge and DS games in a
+  `.7z`.
 - An emulator of more than two platforms gives how many instead of naming them all, in the list and in its settings.
 
 ### Fixed
