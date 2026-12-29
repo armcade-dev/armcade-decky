@@ -113,6 +113,9 @@ export const ui: Record<UiKey, string> = {
   "settings.stored": "Personnalisé ({value})",
   "settings.none": "Aucun",
   "settings.clear": "Effacer",
+  "settings.recommended": "Recommandés",
+  "settings.all_presets": "Tous les filtres",
+  "settings.no_presets": "Aucun filtre n’est encore installé",
   "bios.title": "Console",
   "bios.language": "Langue de la console",
   "bios.help": "Se règle dans le menu de la console.",
@@ -391,6 +394,7 @@ export const names: Record<string, string> = {
   "setting.console_mode": "Mode de la console",
   "setting.async_shaders": "Shaders asynchrones",
   "setting.precompile_shaders": "Compiler les shaders avant de jouer",
+  "setting.video_shader": "Filtre d’écran",
   "setting.cpu_backend": "CPU",
   "settinghelp.updates.dir": "Dossier des mises à jour et DLC de vos jeux. Ils sont chargés sans être installés.",
   "settinghelp.language": "Langue de la console et des jeux qui l’utilisent",
@@ -400,6 +404,8 @@ export const names: Record<string, string> = {
   "settinghelp.console_mode": "Jouer comme sur une Switch en mode TV (résolution plus élevée) ou en mode portable",
   "settinghelp.async_shaders": "Prépare les shaders en arrière-plan pour réduire les saccades en jeu",
   "settinghelp.precompile_shaders": "Prépare les shaders avant le lancement : démarrage plus long, moins de saccades.",
+  "settinghelp.video_shader":
+    "Affiche l’image à travers un shader, comme les lignes d’un écran CRT ou la grille LCD d’une console portable. Les plus lourds peuvent ralentir les jeux.",
   "settinghelp.cpu_backend":
     "« Natif » est le plus rapide. « Recompilé » fonctionne avec les jeux qui plantent en natif.",
   "option.region.japan": "Japon",

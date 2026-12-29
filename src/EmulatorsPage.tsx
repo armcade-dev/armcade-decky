@@ -429,7 +429,7 @@ function CoreSection({ frontend, installed, systems, emulators, actions }: CoreS
           </Field>
         )}
       </DialogControlsSection>
-      {usable && <EmulatorSettings emulator={frontend} emulators={emulators} core={{ id: core.id, name: core.name }} />}
+      {usable && <EmulatorSettings emulator={frontend} emulators={emulators} core={core} />}
       {usable && files.length > 0 && (
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>

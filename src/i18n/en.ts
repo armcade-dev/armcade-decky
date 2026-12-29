@@ -112,6 +112,9 @@ export const ui = {
   "settings.stored": "Custom ({value})",
   "settings.none": "None",
   "settings.clear": "Clear",
+  "settings.recommended": "Recommended",
+  "settings.all_presets": "All filters",
+  "settings.no_presets": "No filters are installed yet",
   "bios.title": "Console",
   "bios.language": "Console language",
   "bios.help": "Set it in the console's own menu.",
@@ -387,6 +390,7 @@ export const names: Record<string, string> = {
   "setting.console_mode": "Console mode",
   "setting.async_shaders": "Asynchronous shaders",
   "setting.precompile_shaders": "Compile shaders before playing",
+  "setting.video_shader": "Screen filter",
   "setting.cpu_backend": "CPU",
   "option.region.japan": "Japan",
   "option.region.usa": "USA",
@@ -433,6 +437,8 @@ export const names: Record<string, string> = {
     "Internal resolution, as a multiple of the console's. Higher looks sharper but runs slower.",
   "settinghelp.async_shaders": "Builds shaders in the background, for less stutter while playing",
   "settinghelp.precompile_shaders": "Builds shaders before the game starts. Slower start, less stutter.",
+  "settinghelp.video_shader":
+    "Draws the picture through a shader, such as a CRT's scanlines or a handheld's LCD grid. The heavier ones can slow games down.",
   "settinghelp.aspect_ratio": "The game's own, 4:3 or 16:9, or stretched to fill the screen",
   "settinghelp.widescreen":
     "Shows 4:3 games in 16:9, with more of the scene at the sides. Some games glitch at the edges.",

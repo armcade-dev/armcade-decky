@@ -207,6 +207,12 @@ class Plugin:
         """game: a game's path, for its own values over the emulator's; core: a frontend's core, for its own."""
         return await self._cli("config", "specs", "--emulator", emulator, *_flag("--game", game), *_flag("--core", core))
 
+    async def config_options(self, emulator: str, key: str, game: str | None = None, core: str | None = None) -> dict:
+        """The values of a setting of kind `preset`, read from the emulator's files; game or core: the place, which
+        says the recommended ones."""
+        where = [*_flag("--game", game), *_flag("--core", core)]
+        return await self._cli("config", "options", key, "--emulator", emulator, *where)
+
     async def config_set(
         self, emulator: str, key: str, value: str, system: str | None, game: str | None, core: str | None = None
     ) -> dict:

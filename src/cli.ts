@@ -276,9 +276,9 @@ export const emulatorsFilesAdd = callable<
 
 export interface SettingSpec {
   key: string;
-  kind: "enum" | "dir";
+  kind: "enum" | "dir" | "preset"; // a newer CLI's own kinds are not shown
   scopes: ("emulator" | "game")[];
-  options?: string[];
+  options?: string[]; // an enum's; a preset's come from configOptions
   default?: string;
   help: string;
   systems?: string[]; // held by each of these systems on its own: set with --system
@@ -293,6 +293,18 @@ export const configSpecs = callable<
   [emulator: string, game: string | null, core?: string | null],
   Envelope<{ emulator: string; settings: SettingSpec[] }>
 >("config_specs");
+// One of the values of a setting of kind `preset`, which also takes "off".
+export interface PresetOption {
+  value: string; // its path under the emulator's preset folder
+  recommended?: boolean;
+}
+
+// The presets the emulator has installed, those recommended for the game's system or the core's first; none before
+// its resources are installed.
+export const configOptions = callable<
+  [emulator: string, key: string, game?: string | null, core?: string | null],
+  Envelope<{ emulator: string; key: string; options: PresetOption[] }>
+>("config_options");
 export const configSet = callable<
   [emulator: string, key: string, value: string, system: string | null, game: string | null, core?: string | null],
   Envelope<{ key: string; value: string }>
