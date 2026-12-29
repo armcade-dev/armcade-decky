@@ -2,10 +2,13 @@ import { toaster } from "@decky/api";
 import { DialogButton, Field, Focusable } from "@decky/ui";
 import type { ReactNode } from "react";
 import * as cli from "./cli";
-import { type Actions, fitted, lines } from "./common";
+import type { Emulator, SystemFile } from "./cli";
+import { type Actions, ActionStatus, fitted, lines, useActions } from "./common";
+import { configBuildIn, namesOf } from "./emulators";
+import { fileJob } from "./fixes";
 import { fileHelp, nameOf, t } from "./i18n";
 import { pickPath } from "./Picker";
-import type { FileRow } from "./systemFiles";
+import { type FileRow, listedFile } from "./systemFiles";
 
 // One system file of an emulator: whether it has it, and the buttons that add it from a file or a folder. `icon`
 // marks it where it is shown as something to fix; `blocked` says why it cannot be added yet;
@@ -63,5 +66,28 @@ export function SystemFileRow(props: {
         )}
       </Focusable>
     </Field>
+  );
+}
+
+interface ListedFileProps {
+  file: SystemFile;
+  build: Emulator; // the one it is added through
+  busy: boolean;
+  emulators: Emulator[];
+}
+
+// A system file of the emulator's list. Adding it is the same job on every page that asks for it.
+export function ListedFile({ file, build, busy, emulators }: ListedFileProps) {
+  const actions = useActions(fileJob(build.id, file.key, configBuildIn(emulators)));
+  return (
+    <>
+      <SystemFileRow
+        row={listedFile(file)}
+        emulator={build.id}
+        adapter={build.adapter}
+        actions={{ ...actions, busy: busy || actions.busy }}
+      />
+      <ActionStatus actions={actions} names={namesOf(emulators)} />
+    </>
   );
 }
