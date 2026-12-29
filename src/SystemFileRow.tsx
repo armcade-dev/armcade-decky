@@ -8,16 +8,20 @@ import { pickPath } from "./Picker";
 import type { FileRow } from "./systemFiles";
 
 // One system file of an emulator: whether it has it, and the buttons that add it from a file or a folder. `icon`
-// marks it where it is shown as something to fix.
+// marks it where it is shown as something to fix; `blocked` says why it cannot be added yet;
+// `focusable`, that the row itself takes the focus, for when its buttons cannot.
 export function SystemFileRow(props: {
   row: FileRow;
   emulator: string;
   adapter: string;
   actions: Actions;
   icon?: ReactNode;
+  blocked?: string;
+  focusable?: boolean;
 }) {
-  const { row, emulator, adapter, actions, icon } = props;
+  const { row, emulator, adapter, actions, icon, blocked, focusable } = props;
   const { file } = row;
+  const disabled = actions.busy || blocked !== undefined;
   const accepts = file.accepts ?? ["file"];
   const name = nameOf("file", file.key);
   const add = async (folder: boolean) => {
@@ -34,11 +38,13 @@ export function SystemFileRow(props: {
   };
   return (
     <Field
+      focusable={focusable}
       icon={icon}
       label={row.optional ? t("system.optional", { name }) : name}
       description={lines([
         file.path ? t("system.file_present") : t("system.file_missing"),
-        ...(row.oneIsEnough ? [t("system.one_of_set")] : []),
+        ...(blocked ? [blocked] : []),
+        ...(row.anyOfSetWorks ? [t("system.one_of_set")] : []),
         fileHelp(adapter, file.key, file.help),
       ])}
       childrenContainerWidth="max"
@@ -46,12 +52,12 @@ export function SystemFileRow(props: {
     >
       <Focusable style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
         {accepts.includes("file") && (
-          <DialogButton style={fitted} disabled={actions.busy} onClick={() => add(false)}>
+          <DialogButton style={fitted} disabled={disabled} onClick={() => add(false)}>
             {t(accepts.length > 1 ? "system.add_file" : file.path ? "system.replace" : "system.add")}
           </DialogButton>
         )}
         {accepts.includes("dir") && (
-          <DialogButton style={fitted} disabled={actions.busy} onClick={() => add(true)}>
+          <DialogButton style={fitted} disabled={disabled} onClick={() => add(true)}>
             {t(accepts.length > 1 ? "system.add_folder" : file.path ? "system.replace" : "system.add")}
           </DialogButton>
         )}

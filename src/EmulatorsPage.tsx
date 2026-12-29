@@ -13,18 +13,20 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FaChevronDown, FaChevronUp, FaDownload } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, CoreStatus, Emulator, SystemChoice, SystemFile } from "./cli";
-import { ActionStatus, fitted, lines, Loading, SubPage, tappable, useActions } from "./common";
+import { ActionStatus, fitted, lines, Loading, SubPage, tappable, useActions, useRunning } from "./common";
 import type { Actions } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { buildActions, configs, iconOf, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
+import { installJob } from "./fixes";
 import { emulatorRoute, platformRoute } from "./navigation";
 import { gameDirs, libraryRoots } from "./install";
 import { openBios, openEmulator } from "./steam";
 import { SystemFileRow } from "./SystemFileRow";
 import { listedFile } from "./systemFiles";
 import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
+import { usePageReads } from "./usePageReads";
 
 // Two platforms by name, more as a count: RetroArch's would fill the row. Its page lists them all.
 const systemNames = ({ systems }: Program) =>
@@ -37,23 +39,22 @@ const systemNames = ({ systems }: Program) =>
 export function EmulatorsPage() {
   const [list, setList] = useState<Emulator[] | CliError | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
-  const refresh = async () => {
+  const available = list && !("code" in list) ? programs(list).filter((p) => !p.builds.some((b) => b.installed)) : [];
+  const installing = useRunning(available.map((p) => buildJob(p.builds[0])));
+  const { reading } = usePageReads(async (take) => {
     const result = await cli.emulatorsList();
-    setList(result.ok ? result.data.emulators : result.error);
-  };
+    take(() => setList(result.ok ? result.data.emulators : result.error));
+  }, installing);
+  const busy = installing || reading;
   useEffect(() => {
-    refresh();
     emulatorUpdates().then(setUpdates);
   }, []);
-  const actions = useActions("emulators", refresh);
 
   if (list === undefined) return <Loading />;
   if ("code" in list) return <Field focusable description={errorText(list)} />;
 
   const names = namesOf(list);
-  const all = programs(list);
-  const installed = all.filter((p) => p.builds.some((b) => b.installed));
-  const available = all.filter((p) => !p.builds.some((b) => b.installed));
+  const installed = programs(list).filter((p) => p.builds.some((b) => b.installed));
   const open = (p: Program) => Navigation.Navigate(emulatorRoute(p.adapter));
   return (
     <>
@@ -94,26 +95,34 @@ export function EmulatorsPage() {
         <DialogControlsSectionHeader>{t("emulators.available")}</DialogControlsSectionHeader>
         {available.length === 0 && <Field focusable description={t("emulators.all_installed")} />}
         {available.map((p) => (
-          <Fragment key={p.adapter}>
-            <Field icon={<EmulatorIcon name={p.name} />} label={p.name} description={systemNames(p)}>
-              <AvailableActions
-                busy={actions.busy}
-                onInstall={() =>
-                  actions.runJob(
-                    t("import.installing", { emulator: p.builds[0].name }),
-                    (j) => cli.emulatorsInstall(j, p.builds[0].id),
-                    p.adapter,
-                  )
-                }
-                onDetails={() => open(p)}
-              />
-            </Field>
-            {actions.at === p.adapter && <ActionStatus actions={actions} names={names} />}
-          </Fragment>
+          <AvailableProgram key={p.adapter} program={p} busy={busy} names={names} onDetails={() => open(p)} />
         ))}
-        {/* The job or the error of no row listed here. */}
-        {!available.some((p) => p.adapter === actions.at) && <ActionStatus actions={actions} names={names} />}
       </DialogControlsSection>
+    </>
+  );
+}
+
+// The install of a build on its own, the same job on every page that offers it.
+const buildJob = (build: Emulator) => installJob({ build: build.id, buildMissing: true, cores: [] });
+
+interface AvailableProgramProps {
+  program: Program;
+  busy: boolean; // one of the page's is being installed, or the list is being read again
+  names: Record<string, string>;
+  onDetails: () => void;
+}
+
+function AvailableProgram({ program, busy, names, onDetails }: AvailableProgramProps) {
+  const [build] = program.builds;
+  const actions = useActions(buildJob(build));
+  const install = () =>
+    actions.runJob(t("import.installing", { emulator: build.name }), (j) => cli.emulatorsInstall(j, build.id));
+  return (
+    <>
+      <Field icon={<EmulatorIcon name={program.name} />} label={program.name} description={systemNames(program)}>
+        <AvailableActions busy={busy} onInstall={install} onDetails={onDetails} />
+      </Field>
+      <ActionStatus actions={actions} names={names} />
     </>
   );
 }
@@ -203,15 +212,21 @@ const SHOWN = new Set(["emulator_missing", "system_files_missing"]);
 export function EmulatorPage({ adapter }: { adapter: string }) {
   const [state, setState] = useState<PageState | CliError | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
-  // Updates too: taking one makes the list stale.
-  const refresh = async () => {
-    setState(await load(adapter));
-    setUpdates(await emulatorUpdates());
-  };
-  useEffect(() => {
-    refresh();
-  }, [adapter]);
-  const actions = useActions(`emulator:${adapter}`, refresh);
+  // A build's install or update, and its cores', may have been started from a platform's page.
+  const builds = state && !("code" in state) ? state.emulators.filter((e) => e.adapter === adapter) : [];
+  const installing = useRunning(builds.map(buildJob));
+  const { reading, refresh } = usePageReads(async (take) => {
+    const loaded = await load(adapter);
+    // Updates too: taking one makes the list stale. They are asked online, so the page is not kept busy for them:
+    // it offers none until they come.
+    take(() => {
+      setState(loaded);
+      setUpdates([]);
+    });
+    void emulatorUpdates().then((found) => take(() => setUpdates(found)));
+  }, installing);
+  const own = useActions(`emulator:${adapter}`, refresh);
+  const actions = { ...own, busy: own.busy || installing || reading };
   const [more, setMore] = useState(false); // the builds that are not installed, unfolded
   const [changes, setChanges] = useState(0); // of the emulator's own settings, which its cores follow
   const [opening, setOpening] = useState<string>(); // the build being opened, until Steam has started it
@@ -271,63 +286,20 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("emulators.builds")}</DialogControlsSectionHeader>
         {installed.length > 0 && <CheckUpdates onChecked={setUpdates} />}
-        {[...inSight, ...(more ? folded : [])].map((e) => {
-          const update = updates.find((u) => u.emulator === e.id);
-          const offers = buildActions(e, !!update);
-          const status = e.current ? t("system.version", { version: e.current.version }) : t("system.not_installed");
-          // Who updates and removes a build installed outside Armcade, in place of those buttons.
-          const outside = e.install !== "appimage" ? [t(`emulators.installed.${e.install}` as const)] : [];
-          const problems = e.problems.filter((p) => !SHOWN.has(p.code));
-          return (
-            <Field
-              key={e.id}
-              icon={<EmulatorIcon name={program.name} icon={e.current?.icon ?? iconOf(program.builds)} />}
-              label={e.name}
-              description={lines([status, ...outside, ...problems.map((p) => errorText(p, names))])}
-              childrenContainerWidth="max"
-              inlineWrap="shift-children-below"
-            >
-              <Focusable style={{ display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-end" }}>
-                {e.installed && !offers.includes("update") && <State tone={e.problems.length ? "warn" : "ok"} />}
-                {offers.includes("install") && (
-                  <DialogButton
-                    style={fitted}
-                    disabled={busy}
-                    onClick={() =>
-                      actions.runJob(t("import.installing", { emulator: e.name }), (j) => cli.emulatorsInstall(j, e.id))
-                    }
-                  >
-                    {t("system.install")}
-                  </DialogButton>
-                )}
-                {update && offers.includes("update") && (
-                  <DialogButton
-                    style={fitted}
-                    disabled={busy}
-                    onClick={() =>
-                      actions.runJob(t("system.updating", { emulator: e.name }), (j) => {
-                        forgetUpdates();
-                        return cli.emulatorsUpdate(j, e.id);
-                      })
-                    }
-                  >
-                    <State tone="update">{t("emulators.update_to", { latest: update.latest })}</State>
-                  </DialogButton>
-                )}
-                {offers.includes("open") && (
-                  <DialogButton style={fitted} disabled={busy || !!opening} onClick={() => open(e)}>
-                    {t(opening === e.id ? "system.opening" : "system.open")}
-                  </DialogButton>
-                )}
-                {offers.includes("remove") && (
-                  <DialogButton style={fitted} disabled={busy} onClick={() => remove(e)}>
-                    {t("system.remove")}
-                  </DialogButton>
-                )}
-              </Focusable>
-            </Field>
-          );
-        })}
+        {[...inSight, ...folded].map((e) => (
+          <BuildRow
+            key={e.id}
+            build={e}
+            folded={!more && folded.includes(e)}
+            program={program}
+            update={updates.find((u) => u.emulator === e.id)}
+            busy={busy}
+            opening={opening}
+            names={names}
+            onOpen={() => open(e)}
+            onRemove={() => remove(e)}
+          />
+        ))}
         {folded.length > 0 && (
           <Field
             focusable
@@ -387,6 +359,82 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
       )}
       {bootsBios && <ConsoleMenu system="ps2" />}
     </SubPage>
+  );
+}
+
+interface BuildRowProps {
+  build: Emulator;
+  folded: boolean; // not shown, unless a job of it (started from a platform's page) runs or failed
+  program: Program;
+  update?: Update;
+  busy: boolean;
+  opening?: string; // the build being opened
+  names: Record<string, string>;
+  onOpen: () => void;
+  onRemove: () => void;
+}
+
+// A build: its state, what can be done with it, and under it the install or update of it that runs or failed.
+function BuildRow({ build, folded, program, update, busy, opening, names, onOpen, onRemove }: BuildRowProps) {
+  const actions = useActions(buildJob(build));
+  if (folded && !actions.job && !actions.error) return null;
+  const offers = buildActions(build, !!update);
+  const status = build.current ? t("system.version", { version: build.current.version }) : t("system.not_installed");
+  // Who updates and removes a build installed outside Armcade, in place of those buttons.
+  const outside = build.install !== "appimage" ? [t(`emulators.installed.${build.install}` as const)] : [];
+  const problems = build.problems.filter((p) => !SHOWN.has(p.code));
+  return (
+    <>
+      <Field
+        icon={<EmulatorIcon name={program.name} icon={build.current?.icon ?? iconOf(program.builds)} />}
+        label={build.name}
+        description={lines([status, ...outside, ...problems.map((p) => errorText(p, names))])}
+        childrenContainerWidth="max"
+        inlineWrap="shift-children-below"
+      >
+        <Focusable style={{ display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-end" }}>
+          {build.installed && !offers.includes("update") && <State tone={build.problems.length ? "warn" : "ok"} />}
+          {offers.includes("install") && (
+            <DialogButton
+              style={fitted}
+              disabled={busy}
+              onClick={() =>
+                actions.runJob(t("import.installing", { emulator: build.name }), (j) =>
+                  cli.emulatorsInstall(j, build.id),
+                )
+              }
+            >
+              {t("system.install")}
+            </DialogButton>
+          )}
+          {update && offers.includes("update") && (
+            <DialogButton
+              style={fitted}
+              disabled={busy}
+              onClick={() =>
+                actions.runJob(t("system.updating", { emulator: build.name }), (j) => {
+                  forgetUpdates();
+                  return cli.emulatorsUpdate(j, build.id);
+                })
+              }
+            >
+              <State tone="update">{t("emulators.update_to", { latest: update.latest })}</State>
+            </DialogButton>
+          )}
+          {offers.includes("open") && (
+            <DialogButton style={fitted} disabled={busy || !!opening} onClick={onOpen}>
+              {t(opening === build.id ? "system.opening" : "system.open")}
+            </DialogButton>
+          )}
+          {offers.includes("remove") && (
+            <DialogButton style={fitted} disabled={busy} onClick={onRemove}>
+              {t("system.remove")}
+            </DialogButton>
+          )}
+        </Focusable>
+      </Field>
+      <ActionStatus actions={actions} names={names} />
+    </>
   );
 }
 
@@ -452,18 +500,14 @@ function CoreSection({ frontend, installed, systems, emulators, actions, version
           onChange={(o) => o.data !== DIVIDER && setChosen(o.data)}
         />
         {!core.installed && (
-          <Field label={t("core.missing", { core: core.name })}>
-            <DialogButton
-              disabled={actions.busy}
-              onClick={() =>
-                actions.runJob(t("core.installing", { core: core.name }), (j) =>
-                  cli.emulatorsInstall(j, frontend.id, [core.id]),
-                )
-              }
-            >
-              {t("system.install")}
-            </DialogButton>
-          </Field>
+          <CoreInstall
+            key={core.id}
+            frontend={frontend}
+            installed={installed}
+            core={core}
+            busy={actions.busy}
+            names={names}
+          />
         )}
       </DialogControlsSection>
       {usable && (
@@ -492,6 +536,32 @@ function CoreSection({ frontend, installed, systems, emulators, actions, version
           ))}
         </DialogControlsSection>
       )}
+    </>
+  );
+}
+
+interface CoreInstallProps {
+  frontend: Emulator;
+  installed: boolean; // else it is installed with the core
+  core: CoreStatus;
+  busy: boolean;
+  names: Record<string, string>;
+}
+
+function CoreInstall({ frontend, installed, core, busy, names }: CoreInstallProps) {
+  const actions = useActions(installJob({ build: frontend.id, buildMissing: !installed, cores: [core.id] }));
+  const install = () =>
+    actions.runJob(t("core.installing", { core: core.name }), (j) => cli.emulatorsInstall(j, frontend.id, [core.id]));
+  return (
+    <>
+      <Field label={t("core.missing", { core: core.name })}>
+        <DialogButton disabled={busy} onClick={install}>
+          {t("system.install")}
+        </DialogButton>
+      </Field>
+      {/* The build's row shows the job, and the error when the build was to be installed too; here, only why this
+          core's failed. */}
+      {installed && <ActionStatus actions={{ ...actions, job: undefined }} names={names} />}
     </>
   );
 }

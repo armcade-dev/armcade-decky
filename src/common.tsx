@@ -9,6 +9,7 @@ import { errorText, t } from "./i18n";
 import { withProgress } from "./jobs";
 import { sentinelAt } from "./listWindow";
 import { forgetLibrary } from "./library";
+import { actionsFor, type JobKeys, type PageActions, type PageJob, withError, withJob } from "./pageActions";
 
 // Loads one CLI result for a section: undefined while loading.
 export function useCli<T>(call: () => Promise<Envelope<T>>): [Envelope<T> | undefined, () => Promise<void>] {
@@ -85,53 +86,60 @@ function inSight(element: HTMLElement): boolean {
 export interface Actions {
   job?: PageJob;
   error?: CliError;
-  // The row the last job was started from, when the page has many: its progress and its error show there.
-  at?: string;
   busy: boolean;
   // Runs a CLI call, keeps its error if any, then reloads the page; returns the call's result.
   act: (call: () => Promise<Envelope<unknown>>) => Promise<Envelope<unknown>>;
-  // The same for a job, showing its progress under `text`, at the row `at` when given.
-  runJob: (text: string, call: (job: string) => Promise<Envelope<unknown>>, at?: string) => Promise<Envelope<unknown>>;
+  // The same for a job, showing its progress under `text`.
+  runJob: (text: string, call: (job: string) => Promise<Envelope<unknown>>) => Promise<Envelope<unknown>>;
 }
 
-// The job and the last error of each page's actions, by the page's key: a job of minutes (an emulator's download, a
-// firmware install) goes on when its page is left, and the page finds it again, not offering to start another.
-type PageJob = { text: string; progress: number; id: string };
-type PageActions = { job?: PageJob; error?: CliError; at?: string };
-const pageActions = createStore<Record<string, PageActions>>({});
+// The job and the last error of each page's actions, by the page's key, or by what they act on: a job of minutes (an
+// emulator's download, a firmware install) goes on when its page is left, and a page finds it again, not offering to
+// start another.
+const pageActions = createStore<PageActions>({ jobs: {}, errors: {}, finished: 0 });
 
-function setPageActions(key: string, change: PageActions) {
-  pageActions.set({ ...pageActions.get(), [key]: { ...pageActions.get()[key], ...change } });
+// How many jobs have ended, whichever page started them.
+export const finishedJobs = () => pageActions.get().finished;
+
+// Whether any of these jobs runs. Subscribes the page to every job, so it is drawn again as one goes on.
+export function useRunning(jobs: JobKeys[]): boolean {
+  const all = useStore(pageActions).jobs;
+  return jobs.some((keys) => all[keys.running]);
 }
 
-export function useActions(key: string, refresh: () => Promise<void>): Actions {
-  const { job, error, at } = useStore(pageActions)[key] ?? {};
+// key: the page's, or what the action is known by on every page that offers it. Without `refresh`, the page reads
+// itself again when the job ends (usePageReads).
+export function useActions(key: string | JobKeys, refresh?: () => Promise<void>): Actions {
+  const keys = typeof key === "string" ? { running: key, own: [key] } : key;
+  const { job, error } = actionsFor(useStore(pageActions), keys);
+  const setJob = (to?: PageJob) => pageActions.set(withJob(pageActions.get(), keys, to));
+  const setError = (to?: CliError) => pageActions.set(withError(pageActions.get(), keys, to));
   const act = async (call: () => Promise<Envelope<unknown>>) => {
-    setPageActions(key, { error: undefined });
+    setError(undefined);
     const result = await call();
-    if (!result.ok && result.error.code !== "cancelled") setPageActions(key, { error: result.error });
+    if (!result.ok && result.error.code !== "cancelled") setError(result.error);
     // What changed (an emulator, a system file, a setting) may change any game's problems or own settings.
     if (result.ok) forgetLibrary();
-    await refresh();
+    await refresh?.();
     return result;
   };
-  const runJob = (text: string, call: (job: string) => Promise<Envelope<unknown>>, at?: string) =>
+  const runJob = (text: string, call: (job: string) => Promise<Envelope<unknown>>) =>
     act(async () => {
       let id = "";
       try {
         return await withProgress(
           (job) => {
             id = job;
-            setPageActions(key, { job: { text, progress: 0, id }, at });
+            setJob({ text, progress: 0, id });
             return call(job);
           },
-          (progress) => setPageActions(key, { job: { text, progress, id } }),
+          (progress) => setJob({ text, progress, id }),
         );
       } finally {
-        setPageActions(key, { job: undefined });
+        setJob(undefined);
       }
     });
-  return { job, error, at, busy: job !== undefined, act, runJob };
+  return { job, error, busy: job !== undefined, act, runJob };
 }
 
 // The running job and the last error of a page's actions.

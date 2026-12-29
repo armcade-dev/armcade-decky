@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Emulator } from "../src/cli.ts";
-import { buildActions, choicesFor, configs, programs, sharesWith } from "../src/emulators.ts";
+import { buildActions, choicesFor, configs, coreName, programs, sharesWith } from "../src/emulators.ts";
 
 const build = (id: string, install: Emulator["install"], installed = true): Emulator => ({
   id,
@@ -86,4 +86,10 @@ test("a game is offered the emulators the CLI says can run it, else every one of
   assert.deepEqual(ids(choicesFor({ system: "gc" }, list)), ["dolphin", "dolphin-dev"]);
   assert.deepEqual(ids(choicesFor({ system: "gc", emulators: ["dolphin-dev"] }, list)), ["dolphin-dev"]);
   assert.deepEqual(ids(choicesFor({ system: "gc", emulators: [] }, list)), []);
+});
+
+test("a core is named as its frontend names it, or by its id when none lists it", () => {
+  const frontend = { ...build("retroarch", "appimage"), cores: [{ id: "mednafen_saturn", name: "Beetle Saturn" }] };
+  assert.equal(coreName([build("dolphin", "appimage"), frontend], "mednafen_saturn"), "Beetle Saturn");
+  assert.equal(coreName([frontend], "mgba"), "mgba");
 });

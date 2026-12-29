@@ -100,6 +100,7 @@ export const ui: Record<UiKey, string> = {
   "system.file_present": "インストール済み",
   "system.file_missing": "未インストール",
   "system.one_of_set": "いずれか 1 つで十分です",
+  "system.install_first": "先に {emulator} をインストールしてください",
   "system.add": "追加",
   "system.adding_file": "{name} をインストール中",
   "system.file_added": "{name} をインストールしました",

@@ -10,8 +10,17 @@ All notable changes to this project are documented here. The format follows
 
 - Sega Saturn: its BIOS files by name, and a missing one told as "one of" the two: either region's BIOS is enough.
 
+### Changed
+
+- A platform's page shows an install's or a file's progress, "Cancel" and error next to the button pressed, and any
+  other platform that needs the same shows it too. An install shows on the emulator's page as well.
+- "Update to X" is no longer on a platform's page: an update stops no game. It stays on the emulator's page and in the
+  quick access panel.
+
 ### Fixed
 
+- A platform's page shows every problem that stops its games, each with its fix: PlayStation 3 without RPCS3 nor its
+  firmware said only that RPCS3 was missing. The files can be added once the emulator is installed.
 - A platform run by a RetroArch core shows the system files that core lacks, with "Add": before, a missing BIOS
   (SwanStation's, a Saturn core's) stopped the games and the platform's page said nothing.
 

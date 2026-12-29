@@ -26,6 +26,10 @@ export const iconOf = (builds: Emulator[]): string | undefined => builds.find((b
 export const namesOf = (emulators: Emulator[]): Record<string, string> =>
   Object.fromEntries(emulators.map((e) => [e.id, e.name]));
 
+// A core's name, as the frontend that offers it gives it.
+export const coreName = (emulators: Emulator[], core: string): string =>
+  emulators.flatMap((e) => e.cores ?? []).find((c) => c.id === core)?.name ?? core;
+
 // The installed builds of a program, by the config they read: the ones armcade or the system installed share one,
 // and each Flatpak keeps its own (`~/.var/app/<app ID>`). Each group's settings and system files are set through its
 // first build's ID; the shared group comes first.

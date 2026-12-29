@@ -98,6 +98,7 @@ export const ui: Record<UiKey, string> = {
   "system.file_present": "已安装",
   "system.file_missing": "缺失",
   "system.one_of_set": "这些文件有一个即可",
+  "system.install_first": "请先安装 {emulator}",
   "system.add": "添加",
   "system.adding_file": "正在安装 {name}",
   "system.file_added": "已安装 {name}",

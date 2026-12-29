@@ -11,10 +11,11 @@ import {
 import { useEffect, useState } from "react";
 import { FaChevronRight, FaPlus } from "react-icons/fa";
 import * as cli from "./cli";
-import type { CliError, Doctor, Emulator, SystemChoice, SystemFile } from "./cli";
-import { ActionStatus, lines, Loading, SubPage, tappable, useActions } from "./common";
+import type { CliError, Doctor, Emulator, Envelope, SystemChoice } from "./cli";
+import { ActionStatus, lines, Loading, SubPage, tappable, useActions, useRunning } from "./common";
 import { namesOf, programs } from "./emulators";
 import { CoreChoice } from "./Cores";
+import { fixesFor, jobsOf } from "./fixes";
 import { EmulatorIcon, PlatformIcon, State, ToneIcon } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { platformCounts } from "./filter";
@@ -22,10 +23,10 @@ import { byMaker, inPlatformOrder } from "./platforms";
 import { forgetLibrary, useLibrary } from "./library";
 import { ADD_ROUTE, emulatorRoute, extrasRoute, openGamesOf, platformRoute } from "./navigation";
 import { UPDATES_DIR } from "./ExtrasReview";
+import { Problems } from "./Problems";
 import { sizeText } from "./size";
-import { SystemFileRow } from "./SystemFileRow";
-import { listedFile } from "./systemFiles";
-import { emulatorUpdates, forgetUpdates, Update } from "./updates";
+import { usePageReads } from "./usePageReads";
+import { usePending } from "./usePending";
 
 // The platforms: for the ones with games, how many, what runs them and what stops them (the quick access panel's
 // status opens here); then the ones without, which nothing is asked of.
@@ -121,44 +122,43 @@ export function PlatformsPage() {
   );
 }
 
-interface State {
+// What runs a platform's games.
+interface Runner {
   choice: SystemChoice;
   emulators: Emulator[];
-  files: SystemFile[]; // of the emulator that runs the platform's games, or of its core
-  updates: Update[];
   extrasDir?: string; // the folder its emulator reads updates and DLC from ("" unset); absent when it reads none
 }
 
-async function load(system: string): Promise<State | CliError> {
-  const systems = await cli.systemsList();
+async function loadRunner(system: string): Promise<Runner | CliError> {
+  const [systems, list] = await Promise.all([cli.systemsList(), cli.emulatorsList()]);
   if (!systems.ok) return systems.error;
-  const list = await cli.emulatorsList();
   if (!list.ok) return list.error;
   const choice = systems.data.systems.find((s) => s.system === system) ?? { system, choice: "default" as const };
-  // A frontend's files are its cores': those of the core that runs the platform.
-  const files = choice.emulator ? await cli.emulatorsFilesList(choice.emulator, choice.core) : undefined;
-  if (files && !files.ok) return files.error;
   // Updates and DLC are the emulator's to read from a folder when it has that setting (Eden's `updates.dir`).
   const specs = choice.emulator ? await cli.configSpecs(choice.emulator, null, null) : undefined;
   const extrasDir = specs?.ok ? specs.data.settings.find((s) => s.key === UPDATES_DIR)?.value : undefined;
-  return {
-    choice,
-    emulators: list.data.emulators,
-    files: files?.data.files ?? [],
-    updates: await emulatorUpdates(),
-    extrasDir,
-  };
+  return { choice, emulators: list.data.emulators, extrasDir };
 }
 
-// One platform: the emulator that runs its games, changed here, with what it needs (an install, an update, system
-// files) and the way to its page, where its settings are; then its games.
+// One platform: the emulator that runs its games, changed here, with what stops them and its fix, and the way to its
+// page, where its settings are; then its games.
 export function PlatformPage({ system }: { system: string }) {
-  const [state, setState] = useState<State | CliError | undefined>();
-  const refresh = async () => setState(await load(system));
-  useEffect(() => {
-    refresh();
-  }, [system]);
+  const [state, setState] = useState<Runner | CliError | undefined>();
+  const [doctor, setDoctor] = useState<Envelope<Doctor> | undefined>(); // it takes longer: the page does not wait for it
+  const problems = doctor?.ok ? doctor.data.systems.find((s) => s.system === system)?.problems : undefined;
+  const fixes = problems && state && !("code" in state) ? fixesFor(problems, state.emulators) : [];
+  const fixing = useRunning(fixes.flatMap(({ fix }) => jobsOf(fix)));
+  const { reading, refresh } = usePageReads(async (take) => {
+    await Promise.all([
+      loadRunner(system).then((r) => take(() => setState(r))),
+      cli.doctor().then((r) => take(() => setDoctor(r))),
+    ]);
+  }, fixing);
   const actions = useActions("platforms", refresh);
+  // Another emulator or core has other problems: the ones shown are not fixed meanwhile.
+  const { pending: choosing, track } = usePending();
+  const choose = (emulator: string, core?: string | null) =>
+    track(actions.act(() => cli.systemsUse(system, emulator, core)));
   const library = useLibrary();
   const title = nameOf("system", system);
 
@@ -169,7 +169,6 @@ export function PlatformPage({ system }: { system: string }) {
   const choices = state.emulators.filter((e) => e.systems.includes(system));
   const current = choices.find((e) => e.id === state.choice.emulator);
   const program = programs(state.emulators).find((p) => p.adapter === current?.adapter);
-  const update = state.updates.find((u) => u.emulator === current?.id);
   const games = library && !("code" in library) ? library.games.filter((g) => g.game?.system === system) : [];
   const size = games.reduce((n, g) => n + (g.game?.size ?? 0), 0);
   const openEmulator = () => program && Navigation.Navigate(emulatorRoute(program.adapter));
@@ -197,12 +196,6 @@ export function PlatformPage({ system }: { system: string }) {
     <SubPage title={title}>
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("system.emulator")}</DialogControlsSectionHeader>
-        {!current && (
-          <Field
-            focusable
-            description={errorText({ code: "emulator_unsupported", params: { system }, message: "" }, names)}
-          />
-        )}
         {current && choices.length === 1 && <Field focusable icon={icon} label={current.name} description={version} />}
         {current && choices.length > 1 && (
           <DropdownItem
@@ -210,95 +203,30 @@ export function PlatformPage({ system }: { system: string }) {
             label={current.name}
             menuLabel={t("system.emulator")}
             description={version}
-            disabled={actions.busy}
+            disabled={fixing}
             rgOptions={choices.map((e) => ({
               data: e.id,
               label: e.installed ? e.name : `${e.name} · ${t("system.not_installed")}`,
             }))}
             selectedOption={current.id}
-            onChange={(o) => actions.act(() => cli.systemsUse(system, o.data))}
+            onChange={(o) => choose(o.data)}
           />
-        )}
-        {current && !current.installed && (
-          <Field icon={<ToneIcon tone="warn" />} label={errorText(missing(current), names)}>
-            <DialogButton
-              disabled={actions.busy}
-              onClick={() =>
-                actions.runJob(t("import.installing", { emulator: current.name }), (j) =>
-                  cli.emulatorsInstall(j, current.id, state.choice.core ? [state.choice.core] : undefined),
-                )
-              }
-            >
-              {t("system.install")}
-            </DialogButton>
-          </Field>
         )}
         {current?.cores && state.choice.core && (
           <CoreChoice
             emulator={current}
             system={system}
-            core={state.choice.core}
             selected={state.choice.core}
-            busy={actions.busy}
-            onChange={(core) => actions.act(() => cli.systemsUse(system, current.id, core))}
-            // Not installed, the emulator's install brings its core.
-            install={
-              current.installed
-                ? (core) =>
-                    actions.runJob(t("core.installing", { core: core.name }), (j) =>
-                      cli.emulatorsInstall(j, current.id, [core.id]),
-                    )
-                : undefined
-            }
-            names={names}
+            busy={fixing}
+            onChange={(core) => choose(current.id, core)}
           />
         )}
-        {current?.installed && update && (
-          <Field icon={<ToneIcon tone="update" />} label={t("emulators.update")}>
-            <DialogButton
-              disabled={actions.busy}
-              onClick={() =>
-                actions.runJob(t("system.updating", { emulator: current.name }), (j) => {
-                  forgetUpdates();
-                  return cli.emulatorsUpdate(j, current.id);
-                })
-              }
-            >
-              {t("emulators.update_to", { latest: update.latest })}
-            </DialogButton>
-          </Field>
-        )}
-        {/* A system file it lacks is added here, where it is asked for. */}
-        {current?.installed &&
-          state.files
-            .filter((f) => f.missing)
-            .map((f) => (
-              <SystemFileRow
-                key={f.key}
-                row={listedFile(f)}
-                emulator={current.id}
-                adapter={current.adapter}
-                actions={actions}
-                icon={<ToneIcon tone="warn" />}
-              />
-            ))}
-        {/* Under the buttons that start it: after the rows below, it is out of sight. */}
         <ActionStatus actions={actions} names={names} />
-        {/* What else stops it is fixed on the emulator's page. */}
-        {current?.problems
-          .filter((p) => p.code !== "emulator_missing" && p.code !== "system_files_missing")
-          .map((p) => (
-            <Field
-              key={p.code}
-              focusable
-              icon={<ToneIcon tone="warn" />}
-              label={errorText(p, names)}
-              {...tappable}
-              onActivate={openEmulator}
-            >
-              <FaChevronRight />
-            </Field>
-          ))}
+        {!doctor && <Loading />}
+        <Problems fixes={fixes} emulators={state.emulators} busy={fixing || reading || choosing} />
+        {doctor && !doctor.ok && (
+          <Field focusable icon={<ToneIcon tone="warn" />} description={errorText(doctor.error, names)} />
+        )}
         {program && (
           <Field
             focusable
@@ -349,5 +277,3 @@ export function PlatformPage({ system }: { system: string }) {
     </SubPage>
   );
 }
-
-const missing = (e: Emulator): CliError => ({ code: "emulator_missing", params: { emulator: e.id }, message: "" });

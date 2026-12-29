@@ -1,6 +1,7 @@
 // How each problem the CLI gives for a platform or a game is fixed: the one place that says so. Pure, so it is tested
 // without Steam or the CLI.
 import type { CliError, Emulator, ErrorCode, Params } from "./cli";
+import type { JobKeys } from "./pageActions";
 
 // What to do about a problem, from its own params: never from the page it is shown on.
 export type Fix = InstallFix | FilesFix | PrepareFix | TextFix;
@@ -117,6 +118,37 @@ export function fixesFor(problems: readonly CliError[], emulators: readonly Emul
   }
   return ORDER.flatMap((kind) => result.filter((r) => r.fix.kind === kind));
 }
+
+// The jobs a fix may start, so that one offered on two pages is one. None for a preparation, which keeps its own state.
+export function jobsOf(fix: Fix): JobKeys[] {
+  switch (fix.kind) {
+    case "install":
+      return [installJob(fix)];
+    case "files":
+      return fix.keys.map((key) => fileJob(fix.build, key));
+    case "prepare":
+    case "text":
+      return [];
+  }
+}
+
+// One install of a build at a time, whatever cores each brings: the CLI goes through the build's own install first,
+// which deletes what another one is downloading. An error is told of the build, if it was to be installed, and the cores.
+export function installJob({ build, buildMissing, cores }: Omit<InstallFix, "kind">): JobKeys {
+  const key = `install:${build}`;
+  return { running: key, own: [...(buildMissing ? [key] : []), ...cores.map((core) => `${key}/${core}`)] };
+}
+
+// The core that asks for the file does not matter: the build has it for all.
+export function fileJob(build: string, file: string): JobKeys {
+  const key = `file:${build}/${file}`;
+  return { running: key, own: [key] };
+}
+
+// Whether these files can be added only once another of the fixes has installed their build: until then the CLI may put
+// them in the folder of another build of the same program (a Flatpak), and the problem stays.
+export const waitsForBuild = (files: FilesFix, fixes: readonly ProblemFix[]): boolean =>
+  fixes.some(({ fix }) => fix.kind === "install" && fix.buildMissing && fix.build === files.build);
 
 // The build a problem is about. `emulator` alone does not always say: for a core or system files it is the adapter,
 // which several builds share. A CLI older than the `build` param gives only that, so it stands in for the build.

@@ -20,7 +20,7 @@ import { ActionStatus, Loading, SubPage, tappable, useActions } from "./common";
 import { CoreChoice } from "./Cores";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { choicesFor, namesOf } from "./emulators";
-import { Cover, PlatformIcon, State } from "./icons";
+import { Cover, PlatformIcon, State, ToneIcon } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { freed, generatedSize, hasAnotherCopy } from "./deletion";
 import { type FileGroup, fileGroups, totalSize } from "./gameFiles";
@@ -568,6 +568,9 @@ function EmulatorChoice({ game, emulators, setError, refresh }: ChoiceProps) {
   // The platform's core keeps the game's own emulator, when it has one.
   const useCore = (core: string | null) =>
     use(core || game.emulator_choice === "game" ? game.emulator! : null, core ?? undefined);
+  const missingCore = emulatorOf(game, emulators)?.cores?.find(
+    (c) => c.id === game.core && !c.installed && (!c.systems || c.systems.includes(game.system)),
+  );
   return (
     <DialogControlsSection>
       <DialogControlsSectionHeader>{t("game.emulator")}</DialogControlsSectionHeader>
@@ -591,18 +594,31 @@ function EmulatorChoice({ game, emulators, setError, refresh }: ChoiceProps) {
         <CoreChoice
           emulator={emulatorOf(game, emulators)!}
           system={game.system}
-          core={game.core}
           selected={game.core_choice === "game" ? game.core : null}
           inherit={t("game.system_core")}
           busy={actions.busy}
           onChange={useCore}
-          install={(core) =>
-            actions.runJob(t("core.installing", { core: core.name }), (j) =>
-              cli.emulatorsInstall(j, game.emulator!, [core.id]),
-            )
-          }
-          names={namesOf(emulators)}
         />
+      )}
+      {missingCore && (
+        <Field
+          icon={<ToneIcon tone="warn" />}
+          label={errorText(
+            { code: "core_missing", params: { emulator: game.emulator, core: missingCore.name }, message: "" },
+            namesOf(emulators),
+          )}
+        >
+          <DialogButton
+            disabled={actions.busy}
+            onClick={() =>
+              actions.runJob(t("core.installing", { core: missingCore.name }), (j) =>
+                cli.emulatorsInstall(j, game.emulator!, [missingCore.id]),
+              )
+            }
+          >
+            {t("system.install")}
+          </DialogButton>
+        </Field>
       )}
       <ActionStatus actions={actions} names={namesOf(emulators)} />
     </DialogControlsSection>

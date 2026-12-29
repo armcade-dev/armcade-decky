@@ -100,6 +100,7 @@ export const ui: Record<UiKey, string> = {
   "system.file_present": "Установлен",
   "system.file_missing": "Отсутствует",
   "system.one_of_set": "Достаточно одного из этих файлов",
+  "system.install_first": "Сначала установите {emulator}",
   "system.add": "Добавить",
   "system.adding_file": "Установка {name}",
   "system.file_added": "Установлено: {name}",

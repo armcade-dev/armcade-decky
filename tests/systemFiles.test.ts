@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SystemFile } from "../src/cli.ts";
-import { listedFile } from "../src/systemFiles.ts";
+import { listedFile, neededFiles } from "../src/systemFiles.ts";
 
 const file = (key: string, rest: Partial<SystemFile> = {}): SystemFile => ({
   key,
@@ -13,7 +13,7 @@ const file = (key: string, rest: Partial<SystemFile> = {}): SystemFile => ({
 
 test("a file the emulator needs, there or not, is not optional", () => {
   for (const f of [file("bios"), file("bios", { missing: false, path: "/bios" })]) {
-    assert.deepEqual(listedFile(f), { file: f, optional: false, oneIsEnough: false });
+    assert.deepEqual(listedFile(f), { file: f, optional: false, anyOfSetWorks: false });
   }
 });
 
@@ -22,11 +22,45 @@ test("a file it does not need is optional, and so is one of a set another file o
     file("title_keys", { required: false, missing: false }),
     file("jp", { set: "bios", missing: false }),
   ]) {
-    assert.deepEqual(listedFile(f), { file: f, optional: true, oneIsEnough: false });
+    assert.deepEqual(listedFile(f), { file: f, optional: true, anyOfSetWorks: false });
   }
 });
 
 test("one of a set none of which is there says that one is enough", () => {
   const f = file("jp", { set: "bios" });
-  assert.deepEqual(listedFile(f), { file: f, optional: false, oneIsEnough: true });
+  assert.deepEqual(listedFile(f), { file: f, optional: false, anyOfSetWorks: true });
+});
+
+const filesFix = (keys: string[], one_of?: string[][]) => ({ kind: "files" as const, build: "x", keys, one_of });
+
+test("the files a problem names are the ones to add, in its order, and no other", () => {
+  const [bios, firmware] = [file("bios"), file("firmware")];
+  assert.deepEqual(neededFiles(filesFix(["firmware", "bios"]), [bios, file("keys"), firmware]), [
+    { file: firmware, optional: false, anyOfSetWorks: false },
+    { file: bios, optional: false, anyOfSetWorks: false },
+  ]);
+});
+
+test("a file a problem names is needed, whatever the emulator's own list says", () => {
+  const optional = file("bios", { required: false, missing: false });
+  assert.deepEqual(neededFiles(filesFix(["bios"]), [optional]), [
+    { file: optional, optional: false, anyOfSetWorks: false },
+  ]);
+});
+
+test("one is enough only of the files in one of the problem's sets", () => {
+  const rows = neededFiles(filesFix(["jp", "us", "keys"], [["jp", "us"]]), [file("jp"), file("us"), file("keys")]);
+  assert.deepEqual(
+    rows.map((r) => r.anyOfSetWorks),
+    [true, true, false],
+  );
+});
+
+test("a file the emulator does not list has no row", () => {
+  assert.deepEqual(neededFiles(filesFix(["bios"]), []), []);
+});
+
+test("a file a problem names is not there, though the list found one in another build's folder", () => {
+  const [row] = neededFiles(filesFix(["bios"]), [file("bios", { missing: false, path: "/flatpak/bios" })]);
+  assert.equal(row.file.path, undefined);
 });

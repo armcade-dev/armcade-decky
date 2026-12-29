@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CliError, Emulator } from "../src/cli.ts";
-import { fixesFor } from "../src/fixes.ts";
+import { fileJob, fixesFor, installJob, jobsOf, waitsForBuild } from "../src/fixes.ts";
+import type { FilesFix, Fix, InstallFix } from "../src/fixes.ts";
 
 const build = (id: string, install: Emulator["install"] = "appimage"): Emulator => ({
   id,
@@ -251,4 +252,54 @@ test("the input is not modified", () => {
   const before = structuredClone(given);
   fixesFor(given, emulators);
   assert.deepEqual(given, before);
+});
+
+const install = (id: string, buildMissing: boolean, cores: string[] = []): InstallFix => ({
+  kind: "install",
+  build: id,
+  buildMissing,
+  cores,
+});
+
+test("every install of a build is one job at a time: the CLI drops one's download when another starts", () => {
+  const running = (id: string, buildMissing: boolean, cores?: string[]) =>
+    installJob(install(id, buildMissing, cores)).running;
+  assert.equal(running("retroarch", false, ["mgba"]), running("retroarch", false, ["snes9x"]));
+  assert.equal(running("retroarch", true, ["mgba"]), running("retroarch", false, ["mgba"]));
+  assert.equal(running("retroarch", true), running("retroarch", false, ["mgba"]));
+  assert.notEqual(running("retroarch", true), running("retroarch-nightly", true));
+});
+
+test("an install's error is told of what it was for: a core's is not another's", () => {
+  const share = (a: InstallFix, b: InstallFix) => installJob(a).own.some((key) => installJob(b).own.includes(key));
+  const both = install("retroarch", true, ["mgba"]);
+  assert.ok(share(both, install("retroarch", true)));
+  assert.ok(share(both, install("retroarch", false, ["mgba"])));
+  assert.ok(!share(both, install("retroarch", false, ["snes9x"])));
+  assert.ok(!share(install("retroarch", false, ["mgba"]), install("retroarch", true)));
+});
+
+test("adding a file is the same job whichever core asks for it", () => {
+  const files = (core: string): Fix => ({ kind: "files", build: "retroarch", core, keys: ["bios", "font"] });
+  assert.deepEqual(jobsOf(files("mednafen_saturn")), [fileJob("retroarch", "bios"), fileJob("retroarch", "font")]);
+  assert.deepEqual(jobsOf(files("yabasanshiro")), jobsOf(files("mednafen_saturn")));
+  assert.notEqual(fileJob("eden", "firmware").running, fileJob("rpcs3", "firmware").running);
+});
+
+test("a text has no job, and a preparation keeps its own", () => {
+  assert.deepEqual(jobsOf({ kind: "text" }), []);
+  assert.deepEqual(jobsOf({ kind: "prepare", path: "/roms/a.nup", build: "banana-native" }), []);
+});
+
+test("files wait for their own build to be installed, not for another one nor for a core", () => {
+  const files: FilesFix = { kind: "files", build: "retroarch", core: "mgba", keys: ["gba_bios"] };
+  const waits = (...fixes: Fix[]) =>
+    waitsForBuild(
+      files,
+      [...fixes, files].map((fix) => ({ problems: [], fix })),
+    );
+  assert.equal(waits(install("retroarch", true, ["mgba"])), true);
+  assert.equal(waits(install("retroarch", false, ["mgba"])), false);
+  assert.equal(waits(install("retroarch-nightly", true)), false);
+  assert.equal(waits(), false);
 });

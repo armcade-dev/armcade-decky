@@ -9,7 +9,8 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 ## Principles
 
 1. From first boot to the first game without a terminal: a first-run wizard, then one button.
-2. Every problem comes with its fix: "Firmware missing" carries "Add firmware", not just text.
+2. Every problem comes with its fix, where it is told: "Firmware missing" carries "Add firmware", not a link to
+   another page. One with nothing to press is text.
 3. Controller first: footer legends (A, B, X, Y), visible focus, no text to type except the RetroAchievements login.
 4. Nothing destructive without a preview and a confirmation.
 5. Looks like Steam: `@decky/ui` components only, no custom styling beyond a row's icon and state: a console's
@@ -18,9 +19,9 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
    something is to fix, an arrow when there is an update. The one exception is RetroAchievements' blocks (summary
    card, story, achievement rows), laid out as Blip does at the user's request, in Steam's panels, blue and fonts:
    plain rows left the numbers small and the right half empty.
-6. Two things, each on its own page: a **platform** (Switch, GameCube…) says which emulator runs its games; an
-   **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set up: the
-   ones without games wait in a last section, with no state to look at.
+6. Two things, each on its own page: a **platform** (Switch, GameCube…) says which emulator runs its games and what
+   stops them; an **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set
+   up: the ones without games wait in a last section, with no state to look at.
 7. The plugin offers only what the bundled CLI can do: a feature whose command does not exist yet is not shown.
 8. Games are playable with the pad as installed: the CLI binds player 1 to Steam's virtual pad (`controller steam`)
    on each emulator build's first install, so the user never sets it.
@@ -85,7 +86,7 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 |---|---|
 | The platforms with games: how many, the emulator that runs them, what stops them; the device's problems | Steam shortcuts, CLI `doctor` |
 | The platforms without games, in a last section: the emulator that would run them, no state | CLI `doctor` |
-| A platform: the emulator that runs it, changed with a dropdown when there are several; under it, only what it needs: "Install", "Update to X", a required system file it lacks with "Add", any other problem opening the emulator's page | CLI `systems list`, `systems use`, `emulators install`, `update`, `files list`, `files add` |
+| A platform: the emulator that runs it, changed with a dropdown when there are several; under it, every problem `doctor` gives for it, each with its fix in place: "Install" (an emulator and its core at once), "Add" per missing system file (once its emulator is installed), else its text. A fix's progress, "Cancel" and error show in its row, on every platform's page that offers it; an install's, on the emulator's page too. Done, the focus goes to the next. An update stops nothing: it is on the emulator's page and in the notices | CLI `doctor`, `systems list`, `systems use`, `emulators install`, `files list`, `files add` |
 | Its emulator's page, for settings and system files | plugin |
 | Its games: how many and their size, opening the list filtered; "Remove these games from the library" | plugin |
 
