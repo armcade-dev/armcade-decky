@@ -13,12 +13,22 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - A platform's page shows an install's or a file's progress, "Cancel" and error next to the button pressed, and any
-  other platform that needs the same shows it too. An install shows on the emulator's page as well.
+  other page that needs the same shows it too: another platform's, the emulator's, a game's.
+- A game's page fixes each of its problems in place, system files included; "Fix" and "Set up its platform", which led
+  to the platform's page, are gone.
+- The dialog of a game that failed to start offers its page only when there is something to press there: also for a
+  missing emulator or core, no longer for a full disk or a game the emulator cannot run. After an import, "Fix" is
+  likewise shown only for a platform with something to press.
 - "Update to X" is no longer on a platform's page: an update stops no game. It stays on the emulator's page and in the
   quick access panel.
 
 ### Fixed
 
+- A game with an emulator or a core of its own is fixed as such: before, "Fix" led to its platform, which showed the
+  state of another emulator.
+- An emulator is no longer installed twice at once from two pages, an import or a game being prepared, which broke the
+  first download.
+- The emulator a game is being prepared with can no longer be updated or uninstalled until that ends.
 - A platform's page shows every problem that stops its games, each with its fix: PlayStation 3 without RPCS3 nor its
   firmware said only that RPCS3 was missing. The files can be added once the emulator is installed.
 - A platform run by a RetroArch core shows the system files that core lacks, with "Add": before, a missing BIOS

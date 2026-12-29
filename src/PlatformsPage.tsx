@@ -13,7 +13,7 @@ import { FaChevronRight, FaPlus } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Doctor, Emulator, Envelope, SystemChoice } from "./cli";
 import { ActionStatus, lines, Loading, SubPage, tappable, useActions, useRunning } from "./common";
-import { namesOf, programs } from "./emulators";
+import { configBuildIn, namesOf, programs } from "./emulators";
 import { CoreChoice } from "./Cores";
 import { fixesFor, jobsOf } from "./fixes";
 import { EmulatorIcon, PlatformIcon, State, ToneIcon } from "./icons";
@@ -146,8 +146,9 @@ export function PlatformPage({ system }: { system: string }) {
   const [state, setState] = useState<Runner | CliError | undefined>();
   const [doctor, setDoctor] = useState<Envelope<Doctor> | undefined>(); // it takes longer: the page does not wait for it
   const problems = doctor?.ok ? doctor.data.systems.find((s) => s.system === system)?.problems : undefined;
-  const fixes = problems && state && !("code" in state) ? fixesFor(problems, state.emulators) : [];
-  const fixing = useRunning(fixes.flatMap(({ fix }) => jobsOf(fix)));
+  const emulators = state && !("code" in state) ? state.emulators : [];
+  const fixes = problems && state && !("code" in state) ? fixesFor(problems, emulators) : [];
+  const fixing = useRunning(fixes.flatMap(({ fix }) => jobsOf(fix, configBuildIn(emulators))));
   const { reading, refresh } = usePageReads(async (take) => {
     await Promise.all([
       loadRunner(system).then((r) => take(() => setState(r))),

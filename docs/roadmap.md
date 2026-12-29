@@ -63,7 +63,7 @@ are removed several at once. Renaming a shortcut to the CLI's title went with it
 ## 8. A game fails
 
 - [x] On a game stopping, `run --last`; a dialog with that game's failed run, translated, offering to prepare the
-  game or to open its page.
+  game, or to open its page when it has something to press for it.
 - [ ] An emulator that starts and then crashes: the CLI records it as started, so nothing is said.
 - [ ] CLI: goldens for `run --last` with a result (`started`, `failed`).
 
@@ -135,7 +135,7 @@ Steps, each shipped on its own:
 - [x] The function of rule 2, tested.
 - [x] The component on a platform's page, fed by `doctor`: the rows that install an emulator or a core and add a
   file give way to it.
-- [ ] The same component on a game's page; "Fix" and its jump to the platform go. A game with its own emulator or
+- [x] The same component on a game's page; "Fix" and its jump to the platform go. A game with its own emulator or
   core is fixed as itself. The failed run's dialog takes its offers from the function too.
 - [ ] A core's page: installing it, its settings, all its system files, its platforms. The cores installed are rows
   of the frontend's page, the others folded as builds are; the dropdown goes.
@@ -148,7 +148,9 @@ Steps, each shipped on its own:
 - [ ] `ux.md`: principle 6 and the screens, as each step lands.
 
 To decide: whether a platform's page says anything of its core's optional files; whether a Flatpak RetroArch, with
-files of its own, is worth a section per config on a core's page.
+files of its own, is worth a section per config on a core's page; whether the failed run's dialog and the game's page
+point at "Advanced", to choose another emulator, for `game_unsupported`, `emulator_unsupported` and `build_unavailable`
+(today the dialog only closes for them when nothing else can be fixed).
 
 ## Later
 

@@ -134,7 +134,6 @@ export const ui: Record<UiKey, string> = {
   "settings.same_as_value": "Comme {name} ({value})",
   "settings.same_as": "Comme {name}",
   "game.extras": "Mises à jour et DLC",
-  "game.fix": "Configurer sa plateforme",
   "game.files": "Fichiers",
   "game.files_game": "Jeu",
   "game.files_generated": "Fichiers préparés",

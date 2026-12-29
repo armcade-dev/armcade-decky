@@ -9,12 +9,10 @@ import { listenJob, newJob } from "./jobs";
 import { forgetLibrary } from "./library";
 import { gameRoute, open } from "./navigation";
 import { createPreparations, measured, type Preparation, preparing } from "./prepare";
+import { fileName } from "./places";
+import { preparation, preparationFinished } from "./running";
 import { armcadeShortcuts } from "./steam";
-import { createStore } from "./store";
 import { useStore } from "./useStore";
-
-// Outlives the page: a preparation takes minutes, and the page finds it again.
-const preparation = createStore<Preparation | undefined>(undefined);
 
 // The games whose page is open, by path: there a preparation shows how it ended.
 const shown: string[] = [];
@@ -24,7 +22,7 @@ const shown: string[] = [];
 async function tell(path: string, error?: CliError) {
   if (error && shown.includes(path)) return;
   const shortcut = (await armcadeShortcuts(await cli.cliPath())).find((s) => s.path === path);
-  const game = shortcut?.name || path.slice(path.lastIndexOf("/") + 1);
+  const game = shortcut?.name || fileName(path);
   toaster.toast({
     title: "Armcade",
     body: t(error ? "prepare.failed" : "prepare.done", { game }),
@@ -40,11 +38,13 @@ const preparations = createPreparations(preparation, {
   state: cli.gamesPrepareState,
   told: cli.gamesPrepareTold,
   cancel: cli.jobCancel,
+  finished: preparationFinished,
   prepared: forgetLibrary,
   ended: (path, error) => void tell(path, error).catch((e) => console.error("Armcade: preparation toast", e)),
 });
 
-export const prepare = (path: string) => preparations.start(path);
+// build: the emulator it is prepared for, which is neither updated nor uninstalled meanwhile.
+export const prepare = (path: string, build: string) => preparations.start(path, build);
 // Whether a game is being prepared, of which there is one at a time.
 export const isPreparing = () => preparing(preparation.get());
 

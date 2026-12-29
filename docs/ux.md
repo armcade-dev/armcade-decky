@@ -21,7 +21,8 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
    plain rows left the numbers small and the right half empty.
 6. Two things, each on its own page: a **platform** (Switch, GameCube…) says which emulator runs its games and what
    stops them; an **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set
-   up: the ones without games wait in a last section, with no state to look at.
+   up: the ones without games wait in a last section, with no state to look at. What stops one **game** is fixed on
+   the game's own page: it may run with another emulator or core than its platform.
 7. The plugin offers only what the bundled CLI can do: a feature whose command does not exist yet is not shown.
 8. Games are playable with the pad as installed: the CLI binds player 1 to Steam's virtual pad (`controller steam`)
    on each emulator build's first install, so the user never sets it.
@@ -104,7 +105,7 @@ has a settings and a system files section for each, named after the build.
 | A build installed outside Armcade (`install`: `system`, `flatpak`): no update nor uninstall, which are done where it was installed; it says how it was installed | CLI `emulators list` |
 | An installed build: "Open" starts it with no game, on its own interface, from a shortcut removed when it closes: for what Armcade offers no setting for. Its game list shows the library's games (its platforms' folders on internal storage and the cards). Not offered for a build the CLI says is not `openable`: alone, it shows nothing a controller can drive | CLI `emulators open <build>`, `emulators list`, plugin |
 | "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
-| System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |
+| System files: which are needed, which are there, add with the file picker; its progress and error under the file, on every page that asks for it | CLI `emulators files list`, `files add` |
 | The platforms it runs, each opening its page | CLI `systems list` |
 | Settings from `config specs`: the emulator's and, in a section each, what it keeps for one platform alone (Wii: language, Wii Remote) or for the core chosen (RetroArch) | CLI `config` |
 | PS2: "Console language" opens the PS2's own menu (see [PS2 language](#ps2-language)) | CLI `run --bios ps2`, plugin |
@@ -122,10 +123,11 @@ has a settings and a system files section for each, named after the build.
 
 | Feature | Source |
 |---|---|
-| Artwork, system, emulator, problems | CLI `games show` |
+| Artwork, system, emulator | CLI `games show` |
+| What stops it: every problem `games show` gives, with its own emulator and core, each with its fix in place as on a platform's page. "Play" takes their place once there is none, and the focus with it | CLI `games show`, `emulators install`, `files list`, `files add` |
 | Files: the game, its extras (Switch updates and DLC, PSP DLC, 3DS updates and DLC) and what was prepared for it (`generated`), each with its size when the CLI gives one (`size`, `extras_size`, `generated.size`) | CLI `games show` |
 | Play | plugin (`SteamClient.Apps.RunGame`) |
-| Prepare, in place of "Install" and "Fix", for a game its emulator must prepare once (`game_not_prepared`): it takes minutes and installs the emulator too. Its step in words, a bar (moving alone until the step sends a progress), "keep the device awake" and "Cancel"; one game at a time, another's page says so. It goes on with the page closed: the page finds it again, and a toast that opens the page says the game is ready, or that it failed when its page, which says why, is not open | CLI `games prepare` |
+| Prepare, the fix of a game its emulator must prepare once (`game_not_prepared`): it takes minutes and installs the emulator too, so it waits for an install of it started elsewhere, and until it ends that emulator is neither updated nor uninstalled, and its page names the game being prepared. Its step in words, a bar (moving alone until the step sends a progress), "keep the device awake" and "Cancel", in its row; one game at a time, another's page says so. It goes on with the page closed: the page finds it again, and a toast that opens the page says the game is ready, or that it failed when its page, which says why, is not open | CLI `games prepare` |
 | Remove from library: removes the Steam shortcut | plugin |
 | Change artwork: a page of its own (see [Artwork](#artwork)) | plugin |
 | RetroAchievements: a summary card (unlocked of all, percent, points earned of all, a bar, hardcore and missable left; signed out, the set's achievements and points and a way to sign in), the story (a bar of its steps, the win condition gold once earned, its count and in hardcore when it differs, the next milestone or "Beaten"; with progress, one card: the story on the left and the achievements as numbers on the right, the story's bar replacing the achievements' one), up to six unlocked badges; a refused sign-in, offline or no set for the dump said in one line | CLI `retroachievements show` |
@@ -279,8 +281,8 @@ A PS2's language lives in its BIOS (`.nvm`) and is set in the PS2's own menu, wi
 2. The plugin reads `run --last`. When it is that game's run (by the shortcut's path, or the one `games show`
    resolves), it `failed` within the last 30 seconds and it was not told yet, a dialog gives the translated error.
 3. The dialog offers what solves it: "Prepare" for a game not prepared (unless the build cannot run it or another
-   game is being prepared), the game's page in Armcade for what that page fixes, else only to close. A launch the
-   user stopped (`cancelled`) is not told.
+   game is being prepared), the game's page in Armcade when the failure, or another problem of the game, has a fix
+   there, else only to close. A launch the user stopped (`cancelled`) is not told.
 
 Nothing of the launch is touched: when Steam, the CLI or the dialog fail, nothing is shown. An emulator that starts
 and then crashes is recorded as started, so it is not explained; nor is a BIOS's or an emulator's own shortcut.

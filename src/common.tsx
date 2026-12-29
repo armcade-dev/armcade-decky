@@ -1,15 +1,13 @@
-import { createStore } from "./store";
-import { useStore } from "./useStore";
 import { DialogButton, Field, Focusable, Navigation, ProgressBarWithInfo } from "@decky/ui";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { FaChevronLeft } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Envelope } from "./cli";
 import { errorText, t } from "./i18n";
-import { withProgress } from "./jobs";
 import { sentinelAt } from "./listWindow";
-import { forgetLibrary } from "./library";
-import { actionsFor, type JobKeys, type PageActions, type PageJob, withError, withJob } from "./pageActions";
+import { isJobOf } from "./fixes";
+import { actionsFor, type JobKeys, type PageJob } from "./pageActions";
+import { act, runJob, usePageActions } from "./running";
 
 // Loads one CLI result for a section: undefined while loading.
 export function useCli<T>(call: () => Promise<Envelope<T>>): [Envelope<T> | undefined, () => Promise<void>] {
@@ -93,53 +91,35 @@ export interface Actions {
   runJob: (text: string, call: (job: string) => Promise<Envelope<unknown>>) => Promise<Envelope<unknown>>;
 }
 
-// The job and the last error of each page's actions, by the page's key, or by what they act on: a job of minutes (an
-// emulator's download, a firmware install) goes on when its page is left, and a page finds it again, not offering to
-// start another.
-const pageActions = createStore<PageActions>({ jobs: {}, errors: {}, finished: 0 });
-
-// How many jobs have ended, whichever page started them.
-export const finishedJobs = () => pageActions.get().finished;
-
 // Whether any of these jobs runs. Subscribes the page to every job, so it is drawn again as one goes on.
 export function useRunning(jobs: JobKeys[]): boolean {
-  const all = useStore(pageActions).jobs;
+  const all = usePageActions().jobs;
   return jobs.some((keys) => all[keys.running]);
+}
+
+// The same for any job of these builds: an install, or a file being added.
+export function useBuildsRunning(builds: string[]): boolean {
+  const running = Object.entries(usePageActions().jobs).flatMap(([key, job]) => (job ? [key] : []));
+  return running.some((key) => builds.some((build) => isJobOf(key, build)));
 }
 
 // key: the page's, or what the action is known by on every page that offers it. Without `refresh`, the page reads
 // itself again when the job ends (usePageReads).
 export function useActions(key: string | JobKeys, refresh?: () => Promise<void>): Actions {
   const keys = typeof key === "string" ? { running: key, own: [key] } : key;
-  const { job, error } = actionsFor(useStore(pageActions), keys);
-  const setJob = (to?: PageJob) => pageActions.set(withJob(pageActions.get(), keys, to));
-  const setError = (to?: CliError) => pageActions.set(withError(pageActions.get(), keys, to));
-  const act = async (call: () => Promise<Envelope<unknown>>) => {
-    setError(undefined);
-    const result = await call();
-    if (!result.ok && result.error.code !== "cancelled") setError(result.error);
-    // What changed (an emulator, a system file, a setting) may change any game's problems or own settings.
-    if (result.ok) forgetLibrary();
+  const { job, error } = actionsFor(usePageActions(), keys);
+  const refreshed = async (result: Promise<Envelope<unknown>>) => {
+    await result;
     await refresh?.();
     return result;
   };
-  const runJob = (text: string, call: (job: string) => Promise<Envelope<unknown>>) =>
-    act(async () => {
-      let id = "";
-      try {
-        return await withProgress(
-          (job) => {
-            id = job;
-            setJob({ text, progress: 0, id });
-            return call(job);
-          },
-          (progress) => setJob({ text, progress, id }),
-        );
-      } finally {
-        setJob(undefined);
-      }
-    });
-  return { job, error, busy: job !== undefined, act, runJob };
+  return {
+    job,
+    error,
+    busy: job !== undefined,
+    act: (call) => refreshed(act(keys, call)),
+    runJob: (text, call) => refreshed(runJob(keys, text, call)),
+  };
 }
 
 // The running job and the last error of a page's actions.

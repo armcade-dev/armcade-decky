@@ -219,13 +219,15 @@ export interface Prepared {
 export interface PrepareState {
   job: string;
   path: string;
+  build: string;
   event: Progress | null;
   result: Envelope<Prepared> | null;
 }
 // Prepares a game for its emulator, which takes minutes: a job, one at a time, with the steps `tools`, `code`,
 // `extract` and `shaders` (`tools` has no real progress: it stays 0). It goes on in the backend whatever becomes of
 // the page.
-export const gamesPrepare = callable<[job: string, path: string], Envelope<Prepared>>("games_prepare");
+// build: the emulator it is prepared for, for gamesPrepareState to tell.
+export const gamesPrepare = callable<[job: string, path: string, build: string], Envelope<Prepared>>("games_prepare");
 // What a page asks as it opens: the preparation running, or how one ended, until gamesPrepareTold says it was shown.
 export const gamesPrepareState = callable<[], PrepareState | null>("games_prepare_state");
 // This frontend showed how the preparation ended: the next one to load is not told of it again.

@@ -74,7 +74,7 @@ export function gameRows(entries: Folder["entries"], candidates: Candidate[]): R
     kind: "game",
     name: c.title,
     path: c.path,
-    file: c.path.slice(c.path.lastIndexOf("/") + 1),
+    file: fileName(c.path),
   }));
   return [...folders, ...found];
 }
@@ -102,3 +102,5 @@ export function toggle(ticked: ReadonlySet<string>, path: string): Set<string> {
   if (!next.delete(path)) next.add(path);
   return next;
 }
+
+export const fileName = (path: string): string => path.slice(path.lastIndexOf("/") + 1);

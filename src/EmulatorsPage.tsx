@@ -13,13 +13,22 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FaChevronDown, FaChevronUp, FaDownload } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, CoreStatus, Emulator, SystemChoice, SystemFile } from "./cli";
-import { ActionStatus, fitted, lines, Loading, SubPage, tappable, useActions, useRunning } from "./common";
-import type { Actions } from "./common";
+import {
+  ActionStatus,
+  fitted,
+  lines,
+  Loading,
+  SubPage,
+  tappable,
+  useActions,
+  useBuildsRunning,
+  useRunning,
+} from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
-import { buildActions, configs, iconOf, namesOf, Program, programs } from "./emulators";
+import { buildActions, configBuildIn, configs, iconOf, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
-import { installJob } from "./fixes";
+import { fileJob, installJob } from "./fixes";
 import { emulatorRoute, platformRoute } from "./navigation";
 import { gameDirs, libraryRoots } from "./install";
 import { openBios, openEmulator } from "./steam";
@@ -212,9 +221,10 @@ const SHOWN = new Set(["emulator_missing", "system_files_missing"]);
 export function EmulatorPage({ adapter }: { adapter: string }) {
   const [state, setState] = useState<PageState | CliError | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
-  // A build's install or update, and its cores', may have been started from a platform's page.
+  // An install or an update of a build, its cores' and its files' may have been started from any page; a game being
+  // prepared with a build holds it too.
   const builds = state && !("code" in state) ? state.emulators.filter((e) => e.adapter === adapter) : [];
-  const installing = useRunning(builds.map(buildJob));
+  const running = useBuildsRunning(builds.map((b) => b.id));
   const { reading, refresh } = usePageReads(async (take) => {
     const loaded = await load(adapter);
     // Updates too: taking one makes the list stale. They are asked online, so the page is not kept busy for them:
@@ -224,9 +234,9 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
       setUpdates([]);
     });
     void emulatorUpdates().then((found) => take(() => setUpdates(found)));
-  }, installing);
+  }, running);
   const own = useActions(`emulator:${adapter}`, refresh);
-  const actions = { ...own, busy: own.busy || installing || reading };
+  const actions = { ...own, busy: own.busy || running || reading };
   const [more, setMore] = useState(false); // the builds that are not installed, unfolded
   const [changes, setChanges] = useState(0); // of the emulator's own settings, which its cores follow
   const [opening, setOpening] = useState<string>(); // the build being opened, until Steam has started it
@@ -328,13 +338,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
                 {targets.length > 1 ? t("system.files_of", { emulator: target.name }) : t("system.files")}
               </DialogControlsSectionHeader>
               {state.files[target.id].map((file) => (
-                <SystemFileRow
-                  key={file.key}
-                  row={listedFile(file)}
-                  emulator={target.id}
-                  adapter={program.adapter}
-                  actions={actions}
-                />
+                <ListedFile key={file.key} file={file} build={target} busy={busy} emulators={state.emulators} />
               ))}
             </DialogControlsSection>
           )}
@@ -346,7 +350,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
           installed={installed.length > 0}
           systems={state.systems}
           emulators={state.emulators}
-          actions={actions}
+          busy={busy}
           version={changes}
         />
       ) : (
@@ -462,13 +466,13 @@ interface CoreSectionProps {
   installed: boolean; // whether the frontend is: a core's files and settings are read through it
   systems: SystemChoice[];
   emulators: Emulator[];
-  actions: Actions;
+  busy: boolean; // a job of the program's builds runs, or the page is being read again
   version: number; // changes with the frontend's own settings, which its cores follow
 }
 
 // One of a frontend's cores at a time, chosen from the installed ones, then the others: an installed one shows its
 // settings, its system files and its platforms; another, the way to install it and its platforms.
-function CoreSection({ frontend, installed, systems, emulators, actions, version }: CoreSectionProps) {
+function CoreSection({ frontend, installed, systems, emulators, busy, version }: CoreSectionProps) {
   const cores = frontend.cores ?? [];
   const ready = cores.filter((c) => c.installed);
   const others = cores.filter((c) => !c.installed);
@@ -479,7 +483,7 @@ function CoreSection({ frontend, installed, systems, emulators, actions, version
   useEffect(() => {
     if (!usable) return setFiles([]);
     cli.emulatorsFilesList(frontend.id, chosen).then((r) => setFiles(r.ok ? r.data.files : []));
-  }, [frontend.id, chosen, usable, actions.busy]);
+  }, [frontend.id, chosen, usable, busy]);
   if (!core) return null;
   const names = namesOf(emulators);
   const label = (c: CoreStatus) => (c.installed ? c.name : `${c.name} · ${t("system.not_installed")}`);
@@ -500,14 +504,7 @@ function CoreSection({ frontend, installed, systems, emulators, actions, version
           onChange={(o) => o.data !== DIVIDER && setChosen(o.data)}
         />
         {!core.installed && (
-          <CoreInstall
-            key={core.id}
-            frontend={frontend}
-            installed={installed}
-            core={core}
-            busy={actions.busy}
-            names={names}
-          />
+          <CoreInstall key={core.id} frontend={frontend} installed={installed} core={core} busy={busy} names={names} />
         )}
       </DialogControlsSection>
       {usable && (
@@ -518,13 +515,7 @@ function CoreSection({ frontend, installed, systems, emulators, actions, version
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>
           {files.map((file) => (
-            <SystemFileRow
-              key={file.key}
-              row={listedFile(file)}
-              emulator={frontend.id}
-              adapter={frontend.adapter}
-              actions={actions}
-            />
+            <ListedFile key={file.key} file={file} build={frontend} busy={busy} emulators={emulators} />
           ))}
         </DialogControlsSection>
       )}
@@ -536,6 +527,29 @@ function CoreSection({ frontend, installed, systems, emulators, actions, version
           ))}
         </DialogControlsSection>
       )}
+    </>
+  );
+}
+
+interface ListedFileProps {
+  file: SystemFile;
+  build: Emulator; // the one it is added through
+  busy: boolean;
+  emulators: Emulator[];
+}
+
+// A system file of the emulator's list. Adding it is the same job on every page that asks for it.
+function ListedFile({ file, build, busy, emulators }: ListedFileProps) {
+  const actions = useActions(fileJob(build.id, file.key, configBuildIn(emulators)));
+  return (
+    <>
+      <SystemFileRow
+        row={listedFile(file)}
+        emulator={build.id}
+        adapter={build.adapter}
+        actions={{ ...actions, busy: busy || actions.busy }}
+      />
+      <ActionStatus actions={actions} names={namesOf(emulators)} />
     </>
   );
 }

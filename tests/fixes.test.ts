@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CliError, Emulator } from "../src/cli.ts";
-import { fileJob, fixesFor, installJob, jobsOf, waitsForBuild } from "../src/fixes.ts";
+import { configBuildIn } from "../src/emulators.ts";
+import { canFix, fileJob, fixesFor, installJob, isJobOf, jobsOf, waitsForBuild } from "../src/fixes.ts";
 import type { FilesFix, Fix, InstallFix } from "../src/fixes.ts";
 
 const build = (id: string, install: Emulator["install"] = "appimage"): Emulator => ({
@@ -31,6 +32,7 @@ const unsupported = problem("game_unsupported", { path: "/roms/a.nup", title_id:
 const edenKeys = problem("system_files_missing", { emulator: "eden", keys: ["keys", "firmware"] });
 
 const text = { kind: "text" };
+const own = (id: string) => id; // every build with a config of its own
 const prepare = { kind: "prepare", path: "/roms/a.nup", build: "banana-native" };
 
 test("nothing wrong, nothing to fix", () => {
@@ -281,14 +283,50 @@ test("an install's error is told of what it was for: a core's is not another's",
 
 test("adding a file is the same job whichever core asks for it", () => {
   const files = (core: string): Fix => ({ kind: "files", build: "retroarch", core, keys: ["bios", "font"] });
-  assert.deepEqual(jobsOf(files("mednafen_saturn")), [fileJob("retroarch", "bios"), fileJob("retroarch", "font")]);
-  assert.deepEqual(jobsOf(files("yabasanshiro")), jobsOf(files("mednafen_saturn")));
-  assert.notEqual(fileJob("eden", "firmware").running, fileJob("rpcs3", "firmware").running);
+  assert.deepEqual(jobsOf(files("mednafen_saturn"), own), [
+    fileJob("retroarch", "bios", own),
+    fileJob("retroarch", "font", own),
+  ]);
+  assert.deepEqual(jobsOf(files("yabasanshiro"), own), jobsOf(files("mednafen_saturn"), own));
+  assert.notEqual(fileJob("eden", "firmware", own).running, fileJob("rpcs3", "firmware", own).running);
 });
 
-test("a text has no job, and a preparation keeps its own", () => {
-  assert.deepEqual(jobsOf({ kind: "text" }), []);
-  assert.deepEqual(jobsOf({ kind: "prepare", path: "/roms/a.nup", build: "banana-native" }), []);
+test("a file is one job for the builds that share a config, and another for a Flatpak's", () => {
+  const eden = (id: string, how: Emulator["install"] = "appimage", installed = true) => ({
+    ...build(id, how),
+    adapter: "eden",
+    installed,
+  });
+  const configBuild = configBuildIn([eden("eden"), eden("eden-nightly"), eden("eden-flatpak", "flatpak")]);
+  const key = (id: string) => fileJob(id, "firmware", configBuild).running;
+  assert.equal(key("eden-nightly"), key("eden"));
+  assert.notEqual(key("eden-flatpak"), key("eden"));
+  const fix: Fix = { kind: "files", build: "eden-nightly", keys: ["firmware"] };
+  assert.deepEqual(jobsOf(fix, configBuild), [fileJob("eden", "firmware", configBuild)]);
+  // Not installed, it reads no config yet; unknown to the list, neither.
+  assert.equal(configBuildIn([eden("eden", "appimage", false)])("eden"), "eden");
+  assert.equal(configBuild("rpcs3"), "rpcs3");
+});
+
+test("a text has no job, and preparing a game is also an install of its build", () => {
+  assert.deepEqual(jobsOf({ kind: "text" }, own), []);
+  assert.deepEqual(jobsOf({ kind: "prepare", path: "/roms/a.nup", build: "banana-native" }, own), [
+    installJob(install("banana-native", true)),
+  ]);
+});
+
+test("a build's jobs are its install and its files', not another build's", () => {
+  assert.ok(isJobOf(installJob(install("eden", false)).running, "eden"));
+  assert.ok(isJobOf(fileJob("eden", "firmware", own).running, "eden"));
+  assert.ok(!isJobOf(installJob(install("eden-nightly", true)).running, "eden"));
+  assert.ok(!isJobOf(fileJob("eden-nightly", "firmware", own).running, "eden"));
+});
+
+test("problems can be fixed when any has more than its text", () => {
+  assert.equal(canFix(fixesFor([], emulators)), false);
+  assert.equal(canFix(fixesFor([problem("disk_low")], emulators)), false);
+  assert.equal(canFix(fixesFor([problem("disk_low"), emulatorMissing("eden")], emulators)), true);
+  assert.equal(canFix(fixesFor([notPrepared, unsupported], emulators)), false);
 });
 
 test("files wait for their own build to be installed, not for another one nor for a core", () => {

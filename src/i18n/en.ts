@@ -133,7 +133,6 @@ export const ui = {
   "settings.same_as_value": "Same as {name} ({value})",
   "settings.same_as": "Same as {name}",
   "game.extras": "Updates and DLC",
-  "game.fix": "Set up its platform",
   "game.files": "Files",
   "game.files_game": "Game",
   "game.files_generated": "Prepared files",

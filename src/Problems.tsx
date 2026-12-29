@@ -3,12 +3,14 @@ import { type ReactElement, type ReactNode, useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { CliError, Emulator, Envelope, SystemFile } from "./cli";
 import { ActionStatus, type Actions, lines, Loading, useActions } from "./common";
-import { coreName, namesOf } from "./emulators";
+import { configBuildIn, coreName, namesOf } from "./emulators";
 import { fileJob, installJob, waitsForBuild } from "./fixes";
-import type { FilesFix, InstallFix, ProblemFix } from "./fixes";
+import type { FilesFix, InstallFix, PrepareFix, ProblemFix } from "./fixes";
 import { errorText, t } from "./i18n";
 import { ToneIcon } from "./icons";
 import type { JobKeys } from "./pageActions";
+import { preparing } from "./prepare";
+import { prepare, PrepareStatus, usePreparation } from "./PrepareStatus";
 import { SystemFileRow } from "./SystemFileRow";
 import { type FileRow, neededFiles } from "./systemFiles";
 import { useKeptFocus } from "./useKeptFocus";
@@ -50,7 +52,8 @@ export function Problems({ fixes, emulators, busy }: Props) {
             {...context}
           />
         );
-      case "prepare": // only a game has it: its text alone, until the game's page draws its problems here
+      case "prepare":
+        return <PrepareRow key={`prepare:${fix.path}`} fix={fix} problems={problems} {...context} />;
       case "text":
         return (
           <TextRow key={JSON.stringify(problems)} id={JSON.stringify(problems)} label={lines(problems.map(text))} />
@@ -71,7 +74,7 @@ function useRowActions(row: string, job: JobKeys, { busy, keepFocusOn }: RowCont
 }
 
 // Whether the row itself takes the focus: its button cannot, and it has no progress bar to. Else Steam's default.
-const takesFocus = ({ busy, job }: Actions): true | undefined => (busy && !job) || undefined;
+const takesFocus = ({ busy, job }: Pick<Actions, "busy" | "job">): true | undefined => (busy && !job) || undefined;
 
 function InstallRow({ fix, problems, ...context }: { fix: InstallFix; problems: CliError[] } & RowContext) {
   const { emulators, text } = context;
@@ -93,6 +96,41 @@ function InstallRow({ fix, problems, ...context }: { fix: InstallFix; problems: 
         </DialogButton>
       </Field>
       <ActionStatus actions={actions} names={names} />
+    </div>
+  );
+}
+
+// Preparing a game installs its emulator too, so the button also waits for an install of it started elsewhere, which
+// shows here meanwhile. There is one preparation at a time: another game's is only said.
+function PrepareRow({ fix, problems, ...context }: { fix: PrepareFix; problems: CliError[] } & RowContext) {
+  const id = `prepare:${fix.path}`;
+  const { own, busy: anotherGame } = usePreparation(fix.path);
+  const install = useActions(installJob({ build: fix.build, buildMissing: true, cores: [] }));
+  const underWay = preparing(own);
+  const job = underWay || anotherGame ? undefined : install.job;
+  const busy = context.busy || install.busy || underWay || anotherGame;
+  const names = namesOf(context.emulators);
+  const start = () => {
+    context.keepFocusOn(id);
+    void prepare(fix.path, fix.build);
+  };
+  return (
+    <div data-row={id}>
+      <Field
+        focusable={underWay ? undefined : takesFocus({ busy, job })}
+        icon={<ToneIcon tone="warn" />}
+        label={lines(problems.map(context.text))}
+        description={anotherGame ? errorText({ code: "prepare_busy", message: "" }) : undefined}
+      >
+        <DialogButton disabled={busy} onClick={start}>
+          {t("game.prepare")}
+        </DialogButton>
+      </Field>
+      {job ? (
+        <ActionStatus actions={{ ...install, job, error: undefined }} names={names} />
+      ) : (
+        <PrepareStatus own={own} names={names} />
+      )}
     </div>
   );
 }
@@ -139,7 +177,7 @@ interface NeededFileProps extends RowContext {
 }
 
 function NeededFile({ row, build, awaitsInstall, ...context }: NeededFileProps) {
-  const job = fileJob(build, row.file.key);
+  const job = fileJob(build, row.file.key, configBuildIn(context.emulators));
   const id = job.running;
   const actions = useRowActions(id, job, context);
   const names = namesOf(context.emulators);

@@ -40,6 +40,15 @@ export function configs(builds: Emulator[]): Emulator[][] {
   return shared.length > 0 ? [shared, ...own] : own;
 }
 
+// The build that stands for each config: the first of those that read it. One not installed stands for itself.
+export const configBuildIn =
+  (emulators: Emulator[]) =>
+  (build: string): string => {
+    const adapter = emulators.find((e) => e.id === build)?.adapter;
+    const groups = configs(emulators.filter((e) => e.adapter === adapter));
+    return groups.find((group) => group.some((e) => e.id === build))?.[0].id ?? build;
+  };
+
 // The other installed builds that read e's config: a change to its settings or system files reaches them too.
 export function sharesWith(e: Emulator, emulators: Emulator[]): Emulator[] {
   const group = configs(emulators.filter((b) => b.adapter === e.adapter)).find((g) => g.some((b) => b.id === e.id));

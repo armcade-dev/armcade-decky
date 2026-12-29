@@ -153,10 +153,11 @@ class Plugin:
         args = armcade_cli.remove_args(path, extras, keep_generated)
         return await self.jobs.in_turn(None, lambda: self._cli(*args))
 
-    async def games_prepare(self, job: str, path: str) -> dict:
+    async def games_prepare(self, job: str, path: str, build: str) -> dict:
         """Prepares a game for its emulator (it rewrites its code, for minutes), one at a time: a job whose steps
-        are `tools`, `code`, `extract` and `shaders`. Cancelled like any job."""
-        return await self.preparation.run(job, path, lambda: self._cli("games", "prepare", path, job=job))
+        are `tools`, `code`, `extract` and `shaders`. Cancelled like any job. build: the emulator's, which the CLI
+        picks itself; kept for a frontend that loads meanwhile."""
+        return await self.preparation.run(job, path, build, lambda: self._cli("games", "prepare", path, job=job))
 
     async def games_prepare_state(self) -> dict | None:
         """The preparation running, with its last event, or how the last one ended (until `games_prepare_told`):

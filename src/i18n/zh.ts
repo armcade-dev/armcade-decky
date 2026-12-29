@@ -132,7 +132,6 @@ export const ui: Record<UiKey, string> = {
   "settings.same_as_value": "与 {name} 相同（{value}）",
   "settings.same_as": "与 {name} 相同",
   "game.extras": "更新和 DLC",
-  "game.fix": "设置所属平台",
   "game.files": "文件",
   "game.files_game": "游戏",
   "game.files_generated": "已准备的文件",

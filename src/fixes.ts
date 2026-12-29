@@ -119,14 +119,22 @@ export function fixesFor(problems: readonly CliError[], emulators: readonly Emul
   return ORDER.flatMap((kind) => result.filter((r) => r.fix.kind === kind));
 }
 
-// The jobs a fix may start, so that one offered on two pages is one. None for a preparation, which keeps its own state.
-export function jobsOf(fix: Fix): JobKeys[] {
+// Whether any of them has something to press.
+export const canFix = (fixes: readonly ProblemFix[]): boolean => fixes.some(({ fix }) => fix.kind !== "text");
+
+// The build that stands for those sharing a build's config (emulators.ts's configBuildIn).
+type ConfigBuild = (build: string) => string;
+
+// The jobs a fix may start, so that one offered on two pages is one. A preparation uses its build until it
+// ends, so it cannot run beside an install of it; its steps are kept in prepare.ts.
+export function jobsOf(fix: Fix, configBuild: ConfigBuild): JobKeys[] {
   switch (fix.kind) {
     case "install":
       return [installJob(fix)];
     case "files":
-      return fix.keys.map((key) => fileJob(fix.build, key));
+      return fix.keys.map((key) => fileJob(fix.build, key, configBuild));
     case "prepare":
+      return [installJob({ build: fix.build, buildMissing: true, cores: [] })];
     case "text":
       return [];
   }
@@ -139,11 +147,16 @@ export function installJob({ build, buildMissing, cores }: Omit<InstallFix, "kin
   return { running: key, own: [...(buildMissing ? [key] : []), ...cores.map((core) => `${key}/${core}`)] };
 }
 
-// The core that asks for the file does not matter: the build has it for all.
-export function fileJob(build: string, file: string): JobKeys {
-  const key = `file:${build}/${file}`;
+// The core that asks for the file does not matter: the build has it for all, and so have the builds that
+// share its config.
+export function fileJob(build: string, file: string, configBuild: ConfigBuild): JobKeys {
+  const key = `file:${configBuild(build)}/${file}`;
   return { running: key, own: [key] };
 }
+
+// Whether a job's key (`running`) is of this build: its install, or a file added to it.
+export const isJobOf = (key: string, build: string): boolean =>
+  key === `install:${build}` || key.startsWith(`file:${build}/`);
 
 // Whether these files can be added only once another of the fixes has installed their build: until then the CLI may put
 // them in the folder of another build of the same program (a Flatpak), and the problem stays.

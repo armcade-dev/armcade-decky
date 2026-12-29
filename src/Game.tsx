@@ -16,25 +16,30 @@ import type { CSSProperties } from "react";
 import { FaGamepad } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Emulator, GameDetail, Root } from "./cli";
-import { ActionStatus, Loading, SubPage, tappable, useActions } from "./common";
+import { Loading, SubPage, tappable, useRunning } from "./common";
 import { CoreChoice } from "./Cores";
 import { EmulatorSettings } from "./EmulatorSettings";
-import { choicesFor, namesOf } from "./emulators";
-import { Cover, PlatformIcon, State, ToneIcon } from "./icons";
+import { choicesFor, configBuildIn } from "./emulators";
+import { fixesFor, jobsOf } from "./fixes";
+import type { ProblemFix } from "./fixes";
+import { Cover, PlatformIcon, State } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { freed, generatedSize, hasAnotherCopy } from "./deletion";
 import { type FileGroup, fileGroups, totalSize } from "./gameFiles";
 import { installDir, kept, rootOf } from "./install";
 import { trail } from "./places";
 import { withProgress } from "./jobs";
-import { prepare, PrepareStatus, usePreparation } from "./PrepareStatus";
-import { preparing } from "./prepare";
+import { PrepareStatus, usePreparation } from "./PrepareStatus";
+import { type Preparation, preparing } from "./prepare";
+import { Problems } from "./Problems";
 import { RaSection } from "./RaGame";
 import { deleteGame, forgetLibrary, readLibrary, removeGames } from "./library";
 import { sizeText } from "./size";
 import { createStore } from "./store";
+import { usePageReads } from "./usePageReads";
+import { usePending } from "./usePending";
 import { useStore } from "./useStore";
-import { artworkRoute, platformRoute } from "./navigation";
+import { artworkRoute } from "./navigation";
 import { armcadeGame, canHide, isHidden, launch, repoint, setHidden, Shortcut } from "./steam";
 
 // The cover's width on the game's page.
@@ -150,21 +155,43 @@ function DeleteModal({
 export function GamePage({ appid }: { appid: number }) {
   const [state, setState] = useState<State | CliError | undefined>();
   const [error, setError] = useState<CliError | undefined>();
-  const refresh = async (path?: string) => setState(await load(appid, path));
-  useEffect(() => {
-    refresh();
-  }, [appid]);
+  // Its problems are its own, not its platform's: it may run with another emulator or core.
+  const opened = state && !("code" in state) ? state : undefined;
+  const problems = opened ? problemsOf(opened.game) : [];
+  const emulators = opened?.emulators ?? [];
+  const fixes = fixesFor(problems, emulators);
+  const { own: preparation } = usePreparation(opened && !("code" in opened.game) ? opened.game.path : undefined);
+  const running = useRunning(fixes.flatMap(({ fix }) => jobsOf(fix, configBuildIn(emulators))));
+  const fixing = running || preparing(preparation);
+  const movedTo = useRef<string>(undefined); // where the game was moved to from here, which Steam may not tell yet
+  const { reading, refresh: read } = usePageReads(async (take) => {
+    const loaded = await load(appid, movedTo.current);
+    take(() => setState(loaded));
+  }, fixing);
+  const refresh = (path?: string) => {
+    movedTo.current = path ?? movedTo.current;
+    return read();
+  };
+  // Another emulator or core has other problems: the ones shown are not fixed meanwhile.
+  const { pending: choosing, track } = usePending();
 
   const title = state && !("code" in state) ? state.shortcut.name : t("game.title");
-  const props = { error, setError, refresh };
+  const props = { error, setError, refresh, fixing };
   return (
     <SubPage title={title}>
       {state === undefined && <Loading />}
       {state && "code" in state && <Field focusable description={errorText(state)} />}
       {state && !("code" in state) && (
         <>
-          <Overview state={state} {...props} />
-          <GameSettings state={state} {...props} />
+          <Overview
+            state={state}
+            {...props}
+            problems={problems}
+            fixes={fixes}
+            stale={reading || choosing}
+            preparation={preparation}
+          />
+          <GameSettings state={state} {...props} choose={track} />
         </>
       )}
     </SubPage>
@@ -176,9 +203,21 @@ interface DetailProps {
   error?: CliError;
   setError: (e?: CliError) => void;
   refresh: (path?: string) => Promise<void>;
+  fixing: boolean; // what it lacks is being installed or added, or the game prepared, from this page or another
 }
 
-function Overview({ state, error, setError, refresh }: DetailProps) {
+// What stops the game; one that cannot be read, why.
+const problemsOf = (game: GameDetail | CliError): CliError[] => ("code" in game ? [game] : game.problems);
+
+interface OverviewProps extends DetailProps {
+  problems: CliError[];
+  fixes: ProblemFix[]; // of these problems
+  stale: boolean; // the problems are being read again, or are about to
+  preparation?: Preparation; // the game's
+}
+
+function Overview(props: OverviewProps) {
+  const { state, error, setError, refresh, fixing, problems, fixes, stale, preparation } = props;
   const { shortcut, game, emulators } = state;
   const names = Object.fromEntries(emulators.map((e) => [e.id, e.name]));
   const readable = !("code" in game);
@@ -229,42 +268,10 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
     setExtrasStay(!result.error && result.extrasStay);
     if (!result.error) refresh(result.path); // the game is at its new path, which Steam's details may not show yet
   }, [result]);
-  // What it lacks to run and armcade installs (its emulator, a frontend's core) is installed from here, in one go.
-  const actions = useActions("game", () => refresh());
-  const installable = readable && game.problems.some((p) => p.code === "emulator_missing" || p.code === "core_missing");
-  const install = () => {
-    if (!readable || !game.emulator) return;
-    const emulator = game.emulator;
-    const coreOnly = !game.problems.some((p) => p.code === "emulator_missing");
-    const text = coreOnly
-      ? t("core.installing", { core: game.core ?? "" })
-      : t("import.installing", { emulator: names[emulator] ?? emulator });
-    actions.runJob(text, (j) => cli.emulatorsInstall(j, emulator, game.core ? [game.core] : undefined));
-  };
-  // A game that must be prepared for its emulator is, from here: a job of minutes that installs the emulator too.
-  const preparation = usePreparation(readable ? game.path : undefined);
-  // Preparing a game the installed build cannot run would take minutes for nothing.
-  const preparable =
-    readable &&
-    game.problems.some((p) => p.code === "game_not_prepared") &&
-    !game.problems.some((p) => p.code === "game_unsupported");
-  // What the page's own button solves: preparing a game installs its emulator too.
-  const solvedHere = (code: string, byPreparing: boolean) =>
-    code === "game_not_prepared" || (byPreparing && code === "emulator_missing");
-  const beingPrepared = preparing(preparation.own);
-  const wasPrepared = useRef(false);
-  useEffect(() => {
-    // Prepared, nothing stops it now; failed, what it did on the way (installing the emulator) still shows, and
-    // so does what the emulator then said of the game.
-    if (beingPrepared) wasPrepared.current = true;
-    else if (preparation.own?.ended && wasPrepared.current) {
-      wasPrepared.current = false; // once: a page opened after the end loaded the game as it is now
-      refresh();
-    }
-  }, [preparation.own?.job, preparation.own?.ended]);
+  const beingPrepared = preparing(preparation);
   // While its files are being moved, deleted or prepared, or what it needs installed, the game is not played,
   // moved, removed or deleted again.
-  const busy = moving !== undefined || erasing || actions.busy || beingPrepared;
+  const busy = moving !== undefined || erasing || fixing;
   const rootName = (r: Root) => r.name || t("import.internal");
   const here = rootOf(shortcut.path, roots);
   const elsewhere = roots.filter((r) => r !== here);
@@ -342,7 +349,6 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
   // search for new games would bring back: one whose file cannot be read (gone, its disk unplugged) or that is
   // outside the ROMs folders. A game kept there is hidden or deleted: removed, it would come back as a new one.
   const removable = !readable || (rootsKnown && !kept(shortcut.path, roots));
-  const problems = readable ? game.problems : [game];
   const emulator = readable ? emulators.find((e) => e.id === game.emulator) : undefined;
   const facts = readable
     ? [nameOf("system", game.system), sizeText(game.size), ...(emulator ? [emulator.name] : [])].join(" · ")
@@ -385,15 +391,9 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
           {readable && game.identity && <div style={SMALL}>{game.identity}</div>}
           <div style={{ ...SMALL, ...oneLine }}>{where}</div>
           <div style={{ margin: "6px 0" }}>
-            {problems.length === 0 ? (
-              <State tone="ok">{t("import.ready")}</State>
-            ) : (
-              problems.map((p) => (
-                <State key={p.code} tone="warn">
-                  <span style={{ whiteSpace: "normal" }}>{errorText(p, names)}</span>
-                </State>
-              ))
-            )}
+            {problems.length === 0 && <State tone="ok">{t("import.ready")}</State>}
+            {/* Kept with nothing to fix: it hands the focus of the last fix on to Play. */}
+            <Problems fixes={fixes} emulators={emulators} busy={busy || stale} />
           </div>
           <Focusable flow-children="horizontal" style={{ display: "flex", gap: "8px", marginTop: "auto" }}>
             {/* Not played while something stops it: what it needs comes first. */}
@@ -402,42 +402,14 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
                 {t("game.play")}
               </DialogButton>
             )}
-            {preparable && (
-              <DialogButton disabled={busy || preparation.busy} onClick={() => prepare(game.path)}>
-                {t("game.prepare")}
-              </DialogButton>
-            )}
-            {installable && !preparable && (
-              <DialogButton disabled={busy} onClick={install}>
-                {t("system.install")}
-              </DialogButton>
-            )}
-            {readable && problems.length > 0 && !installable && !preparable && (
-              <DialogButton onClick={() => Navigation.Navigate(platformRoute(game.system))}>
-                {t("game.fix_button")}
-              </DialogButton>
-            )}
             <DialogButton onClick={() => Navigation.Navigate(artworkRoute(shortcut.appid))}>
               {t("game.artwork")}
             </DialogButton>
           </Focusable>
         </div>
       </div>
-      <ActionStatus actions={actions} names={names} />
-      <PrepareStatus own={preparation.own} names={names} />
-      {preparable && preparation.busy && (
-        <Field focusable description={errorText({ code: "prepare_busy", message: "" })} />
-      )}
-      {/* What installing or preparing does not solve is solved on its platform's page. */}
-      {readable && (installable || preparable) && problems.some((p) => !solvedHere(p.code, preparable)) && (
-        <Field
-          focusable
-          label={t("game.fix")}
-          description={nameOf("system", game.system)}
-          {...tappable}
-          onActivate={() => Navigation.Navigate(platformRoute(game.system))}
-        />
-      )}
+      {/* Beside its fix, unless the game has another problem now (what preparing it found): then here. */}
+      {!fixes.some(({ fix }) => fix.kind === "prepare") && <PrepareStatus own={preparation} names={names} />}
       {error && <Field focusable description={errorText(error, names)} />}
       {unplugged && <Field focusable description={t("game.delete_unplugged")} />}
       {extrasStay && <Field focusable description={t("game.extras_stay")} />}
@@ -522,12 +494,23 @@ function Overview({ state, error, setError, refresh }: DetailProps) {
   );
 }
 
-function GameSettings({ state, setError, refresh }: DetailProps) {
+interface GameSettingsProps extends DetailProps {
+  choose: ChoiceProps["choose"];
+}
+
+function GameSettings({ state, setError, refresh, fixing, choose }: GameSettingsProps) {
   const { game, emulators } = state;
   if ("code" in game) return null; // the page says above why it cannot be read
   return (
     <>
-      <EmulatorChoice game={game} emulators={emulators} setError={setError} refresh={refresh} />
+      <EmulatorChoice
+        game={game}
+        emulators={emulators}
+        setError={setError}
+        refresh={refresh}
+        fixing={fixing}
+        choose={choose}
+      />
       {emulatorOf(game, emulators)?.installed && (
         <EmulatorSettings
           key={`${game.emulator}:${game.core ?? ""}`} // another emulator or core, other settings and values
@@ -551,26 +534,25 @@ interface ChoiceProps {
   emulators: Emulator[];
   setError: (e?: CliError) => void;
   refresh: () => Promise<void>;
+  fixing: boolean;
+  choose: <T>(change: Promise<T>) => Promise<T>; // tells the page that another emulator or core is being set
 }
 
 // Advanced: this game on another emulator than its system's (e.g. one game on the GCC build), and with another core
 // than its platform's when a frontend (RetroArch) runs it.
-function EmulatorChoice({ game, emulators, setError, refresh }: ChoiceProps) {
-  const actions = useActions("game-core", refresh);
+function EmulatorChoice({ game, emulators, setError, refresh, fixing, choose }: ChoiceProps) {
   const choices = choicesFor(game, emulators);
   if (choices.length < 2 && !emulatorOf(game, emulators)?.cores) return null;
-  const use = async (emulator: string | null, core?: string) => {
+  const change = async (emulator: string | null, core?: string) => {
     setError(undefined);
     const result = await cli.gamesUse(game.path, emulator, core);
     if (!result.ok) setError(result.error);
     await refresh();
   };
+  const use = (emulator: string | null, core?: string) => choose(change(emulator, core));
   // The platform's core keeps the game's own emulator, when it has one.
   const useCore = (core: string | null) =>
     use(core || game.emulator_choice === "game" ? game.emulator! : null, core ?? undefined);
-  const missingCore = emulatorOf(game, emulators)?.cores?.find(
-    (c) => c.id === game.core && !c.installed && (!c.systems || c.systems.includes(game.system)),
-  );
   return (
     <DialogControlsSection>
       <DialogControlsSectionHeader>{t("game.emulator")}</DialogControlsSectionHeader>
@@ -579,6 +561,7 @@ function EmulatorChoice({ game, emulators, setError, refresh }: ChoiceProps) {
           label={t("system.emulator")}
           menuLabel={t("system.emulator")}
           description={t("game.emulator_help")}
+          disabled={fixing}
           rgOptions={[
             { data: null, label: t("game.system_emulator") },
             ...choices.map((e) => ({
@@ -596,31 +579,10 @@ function EmulatorChoice({ game, emulators, setError, refresh }: ChoiceProps) {
           system={game.system}
           selected={game.core_choice === "game" ? game.core : null}
           inherit={t("game.system_core")}
-          busy={actions.busy}
+          busy={fixing}
           onChange={useCore}
         />
       )}
-      {missingCore && (
-        <Field
-          icon={<ToneIcon tone="warn" />}
-          label={errorText(
-            { code: "core_missing", params: { emulator: game.emulator, core: missingCore.name }, message: "" },
-            namesOf(emulators),
-          )}
-        >
-          <DialogButton
-            disabled={actions.busy}
-            onClick={() =>
-              actions.runJob(t("core.installing", { core: missingCore.name }), (j) =>
-                cli.emulatorsInstall(j, game.emulator!, [missingCore.id]),
-              )
-            }
-          >
-            {t("system.install")}
-          </DialogButton>
-        </Field>
-      )}
-      <ActionStatus actions={actions} names={namesOf(emulators)} />
     </DialogControlsSection>
   );
 }
