@@ -16,8 +16,9 @@ which the plugin bundles and calls.
 - Receives games from a phone or PC on the same network: in "Add games", "Receive from a phone or PC" shows a page
   to drop them on.
 - Shows each game's RetroAchievements: on its row, its page and Steam's own page.
-- Settings per emulator and per game, emulator updates and what each system still needs, in Armcade's full page;
-  the quick access panel sums up the status.
+- Settings per emulator, per platform or RetroArch core, and per game, with RetroArch's screen filters to choose from;
+  emulator updates and what each system still needs. All in Armcade's full page; the quick access panel sums up the
+  status.
 - Opens an emulator on its own menus, for what Armcade has no setting for, with your games in its list.
 
 ## Install
