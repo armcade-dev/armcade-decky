@@ -137,7 +137,7 @@ async function load(system: string): Promise<State | CliError> {
   const files = choice.emulator ? await cli.emulatorsFilesList(choice.emulator) : undefined;
   if (files && !files.ok) return files.error;
   // Updates and DLC are the emulator's to read from a folder when it has that setting (Eden's `updates.dir`).
-  const specs = choice.emulator ? await cli.configSpecs(choice.emulator, null) : undefined;
+  const specs = choice.emulator ? await cli.configSpecs(choice.emulator, null, null) : undefined;
   const extrasDir = specs?.ok ? specs.data.settings.find((s) => s.key === UPDATES_DIR)?.value : undefined;
   return {
     choice,

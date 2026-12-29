@@ -8,8 +8,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- Screen filter for RetroArch: the shader preset a core's or a game's picture is drawn with, chosen from the installed
-  ones, the recommended first.
+- RetroArch's general settings (aspect ratio, whole-number scaling, smoothing, menu language, screen filter), which
+  each core and each game can change, and more settings of its cores, also per game: resolution, steady 3D, handheld
+  colors, Game Boy colors, less flicker.
+- A setting says which level it follows: the emulator, the platform or the core. What Dolphin and Banana Native keep
+  per platform has its own section.
+- Screen filter for RetroArch: the shader preset the picture is drawn with, chosen from the installed ones, the
+  recommended first.
+
+### Changed
+
+- An emulator of more than two platforms gives how many instead of naming them all, in the list and in its settings.
 
 ## [0.8.0] - 2026-12-27
 

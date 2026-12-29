@@ -35,7 +35,6 @@ export type ErrorCode =
   | "system_files_missing"
   | "system_file_unknown"
   | "setting_invalid"
-  | "setting_differs"
   | "setting_unsupported"
   | "setting_scope"
   | "download_failed"
@@ -274,23 +273,26 @@ export const emulatorsFilesAdd = callable<
   Envelope<{ files: SystemFile[] }>
 >("emulators_files_add");
 
+// The levels a setting can be set at, from the widest: each has those its emulator reads.
+export type SettingLevel = "emulator" | "system" | "core" | "game";
+
 export interface SettingSpec {
   key: string;
   kind: "enum" | "dir" | "preset"; // a newer CLI's own kinds are not shown
-  scopes: ("emulator" | "game")[];
+  scopes: SettingLevel[]; // from the widest
   options?: string[]; // an enum's; a preset's come from configOptions
   default?: string;
   help: string;
-  systems?: string[]; // held by each of these systems on its own: set with --system
-  cores?: string[]; // a frontend's core's own: set with --core
+  systems?: string[]; // the systems that have it; absent: all
+  cores?: string[]; // the frontend's cores that have it; absent: any
   value: string; // "" when unset: the emulator uses `default`; or when it holds one armcade has none for (`stored`)
   stored?: string; // set in the emulator's own menu to a value armcade has none for, as the emulator holds it
-  from?: "game" | "emulator";
+  from?: SettingLevel; // where the value comes from; absent for the emulator's own level
 }
 
 // A setting is found by emulator, system and core (a frontend's: its own settings).
 export const configSpecs = callable<
-  [emulator: string, game: string | null, core?: string | null],
+  [emulator: string, system: string | null, game: string | null, core?: string | null],
   Envelope<{ emulator: string; settings: SettingSpec[] }>
 >("config_specs");
 // One of the values of a setting of kind `preset`, which also takes "off".

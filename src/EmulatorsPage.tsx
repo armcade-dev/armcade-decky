@@ -27,7 +27,11 @@ import { gameDirs, libraryRoots } from "./install";
 import { openBios, openEmulator } from "./steam";
 import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
 
-const systemNames = (p: Program) => p.systems.map((s) => nameOf("system", s)).join(", ");
+// Two platforms by name, more as a count: RetroArch's would fill the row. Its page lists them all.
+const systemNames = ({ systems }: Program) =>
+  systems.length > 2
+    ? t("status.on_platforms", { count: systems.length })
+    : systems.map((s) => nameOf("system", s)).join(", ");
 
 // Every emulator built for the device: the installed ones, and the ones to install. Importing games installs what
 // they need, so this page is for adding one by hand, updating and configuring.
@@ -180,6 +184,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   }, [adapter]);
   const actions = useActions(`emulator:${adapter}`, refresh);
   const [more, setMore] = useState(false); // the builds that are not installed, unfolded
+  const [changes, setChanges] = useState(0); // of the emulator's own settings, which its cores follow
   const [opening, setOpening] = useState<string>(); // the build being opened, until Steam has started it
 
   if (state === undefined) return <SubPage title="Armcade">{<Loading />}</SubPage>;
@@ -306,10 +311,16 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
         )}
         <ActionStatus actions={actions} names={names} />
       </DialogControlsSection>
-      {/* A frontend's files, platforms and most settings are its cores': they go with the core chosen below. */}
+      {/* A frontend's files and platforms, and many settings, are its cores': they go with the core chosen below. */}
       {targets.map((target) => (
         <Fragment key={target.id}>
-          <EmulatorSettings emulator={target} emulators={state.emulators} />
+          <EmulatorSettings emulator={target} emulators={state.emulators} onChange={() => setChanges((n) => n + 1)} />
+          {/* What it keeps for one platform alone (a console's language), when it runs several. */}
+          {program.systems.length > 1 &&
+            !frontend &&
+            program.systems.map((s) => (
+              <EmulatorSettings key={s} emulator={target} emulators={state.emulators} system={s} />
+            ))}
           {!frontend && (state.files[target.id] ?? []).length > 0 && (
             <DialogControlsSection>
               <DialogControlsSectionHeader>
@@ -335,6 +346,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
           systems={state.systems}
           emulators={state.emulators}
           actions={actions}
+          version={changes}
         />
       ) : (
         <DialogControlsSection>
@@ -379,11 +391,12 @@ interface CoreSectionProps {
   systems: SystemChoice[];
   emulators: Emulator[];
   actions: Actions;
+  version: number; // changes with the frontend's own settings, which its cores follow
 }
 
 // One of a frontend's cores at a time, chosen from the installed ones, then the others: an installed one shows its
 // settings, its system files and its platforms; another, the way to install it and its platforms.
-function CoreSection({ frontend, installed, systems, emulators, actions }: CoreSectionProps) {
+function CoreSection({ frontend, installed, systems, emulators, actions, version }: CoreSectionProps) {
   const cores = frontend.cores ?? [];
   const ready = cores.filter((c) => c.installed);
   const others = cores.filter((c) => !c.installed);
@@ -429,7 +442,10 @@ function CoreSection({ frontend, installed, systems, emulators, actions }: CoreS
           </Field>
         )}
       </DialogControlsSection>
-      {usable && <EmulatorSettings emulator={frontend} emulators={emulators} core={core} />}
+      {usable && (
+        // A key: another core, other settings, values and errors.
+        <EmulatorSettings key={core.id} emulator={frontend} emulators={emulators} core={core} version={version} />
+      )}
       {usable && files.length > 0 && (
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>

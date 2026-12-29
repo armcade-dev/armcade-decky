@@ -105,7 +105,7 @@ has a settings and a system files section for each, named after the build.
 | "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
 | System files: which are needed, which are there, add with the file picker | CLI `emulators files list`, `files add` |
 | The platforms it runs, each opening its page | CLI `systems list` |
-| Settings from `config specs`; one a platform holds on its own names it ("Language (GameCube)") | CLI `config` |
+| Settings from `config specs`: the emulator's and, in a section each, what it keeps for one platform alone (Wii: language, Wii Remote) or for the core chosen (RetroArch) | CLI `config` |
 | PS2: "Console language" opens the PS2's own menu (see [PS2 language](#ps2-language)) | CLI `run --bios ps2`, plugin |
 
 `controller` appears with the other emulator settings in a later phase, from `config specs` like the rest.
@@ -129,8 +129,8 @@ has a settings and a system files section for each, named after the build.
 | Change artwork: a page of its own (see [Artwork](#artwork)) | plugin |
 | RetroAchievements: a summary card (unlocked of all, percent, points earned of all, a bar, hardcore and missable left; signed out, the set's achievements and points and a way to sign in), the story (a bar of its steps, the win condition gold once earned, its count and in hardcore when it differs, the next milestone or "Beaten"; with progress, one card: the story on the left and the achievements as numbers on the right, the story's bar replacing the achievements' one), up to six unlocked badges; a refused sign-in, offline or no set for the dump said in one line | CLI `retroachievements show` |
 | Signed in, view all achievements (A on the card or the badges; signed out the CLI gives no list to open): a page of its own titled with the game, the same card and story, then tabs (L1/R1: all, pending, earned, story, missable, each only with achievements in it) of rows in RetroAchievements' order: badge, title with hardcore and type marks, description, points and rarity | CLI `retroachievements show` |
-| Game settings: each shows whether it is the game's own or the emulator's | CLI `config specs --game` |
-| "Back to the emulator's value" per setting | CLI `config unset --game` |
+| Game settings: each shows whether it is the game's own, or whose it follows | CLI `config specs --game` |
+| "Same as Snes9x (…)" per setting: back to the value it follows | CLI `config unset --game` |
 | A `game_unidentified` game (e.g. an XCI without keys): settings section disabled, with the reason | CLI `config specs --game` |
 | Advanced: emulator for this game, among those `games show` says can run it (every one of its platform with a CLI that does not say), or back to the platform's (e.g. TOTK on the GCC build) | CLI `games use`, `games show` |
 | Hide in Steam: out of Steam's library, still one of Armcade's | plugin (`collectionStore.SetAppsAsHidden`) |
@@ -155,8 +155,9 @@ Emulator and game settings are drawn from each spec's `kind`, never from its key
 
 A setting of any other kind is not shown.
 
-On a game, each setting also shows where its value comes from ("Game's own" or "Emulator's") and, when it is the
-game's own, "Back to the emulator's value".
+A core's or a game's setting without a value of its own shows the level it follows, with its value ("Same as RetroArch
+(4:3)"): its first option, which goes back to following it. More than two platforms are given as a count, in a setting
+and in the list of emulators.
 
 ### Settings
 
