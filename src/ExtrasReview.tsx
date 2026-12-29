@@ -28,7 +28,7 @@ export async function findPlace(system: string, gamePaths: string[]): Promise<Pl
   if (!systems.ok) return errorText(systems.error);
   const emulator = systems.data.systems.find((s) => s.system === system)?.emulator;
   if (!emulator) return errorText({ code: "emulator_unsupported", params: { system }, message: "" });
-  const specs = await cli.configSpecs(emulator, null);
+  const specs = await cli.configSpecs(emulator, null, null);
   if (!specs.ok) return errorText(specs.error);
   const setting = specs.data.settings.find((s) => s.key === UPDATES_DIR)?.value ?? "";
   const writable: Root[] = await cli.roots();

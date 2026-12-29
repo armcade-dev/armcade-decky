@@ -10,9 +10,9 @@ import {
   Navigation,
   showModal,
 } from "@decky/ui";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { FaChevronDown, FaChevronUp } from "react-icons/fa";
+import { FaChevronDown, FaChevronUp, FaDownload } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, CoreStatus, Emulator, SystemChoice, SystemFile } from "./cli";
 import { ActionStatus, lines, Loading, SubPage, tappable, useActions } from "./common";
@@ -27,7 +27,11 @@ import { gameDirs, libraryRoots } from "./install";
 import { openBios, openEmulator } from "./steam";
 import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
 
-const systemNames = (p: Program) => p.systems.map((s) => nameOf("system", s)).join(", ");
+// Two platforms by name, more as a count: RetroArch's would fill the row. Its page lists them all.
+const systemNames = ({ systems }: Program) =>
+  systems.length > 2
+    ? t("status.on_platforms", { count: systems.length })
+    : systems.map((s) => nameOf("system", s)).join(", ");
 
 // Every emulator built for the device: the installed ones, and the ones to install. Importing games installs what
 // they need, so this page is for adding one by hand, updating and configuring.
@@ -93,21 +97,17 @@ export function EmulatorsPage() {
         {available.map((p) => (
           <Fragment key={p.adapter}>
             <Field icon={<EmulatorIcon name={p.name} />} label={p.name} description={systemNames(p)}>
-              <Focusable style={{ display: "flex", gap: "8px" }}>
-                <DialogButton
-                  disabled={actions.busy}
-                  onClick={() =>
-                    actions.runJob(
-                      t("import.installing", { emulator: p.builds[0].name }),
-                      (j) => cli.emulatorsInstall(j, p.builds[0].id),
-                      p.adapter,
-                    )
-                  }
-                >
-                  {t("system.install")}
-                </DialogButton>
-                <DialogButton onClick={() => open(p)}>{t("emulators.details")}</DialogButton>
-              </Focusable>
+              <AvailableActions
+                busy={actions.busy}
+                onInstall={() =>
+                  actions.runJob(
+                    t("import.installing", { emulator: p.builds[0].name }),
+                    (j) => cli.emulatorsInstall(j, p.builds[0].id),
+                    p.adapter,
+                  )
+                }
+                onDetails={() => open(p)}
+              />
             </Field>
             {actions.at === p.adapter && <ActionStatus actions={actions} names={names} />}
           </Fragment>
@@ -116,6 +116,40 @@ export function EmulatorsPage() {
         {!available.some((p) => p.adapter === actions.at) && <ActionStatus actions={actions} names={names} />}
       </DialogControlsSection>
     </>
+  );
+}
+
+// Install and Details, in the half of the row Steam gives its controls. Where both texts do not fit (a narrow screen, a
+// long language), Details becomes "…", then Install its icon; the footer still names the focused one.
+function AvailableActions(props: { busy: boolean; onInstall: () => void; onDetails: () => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  // How many of the two are shortened; an object, so that starting over at none measures again.
+  const [{ shortened }, setFit] = useState({ shortened: 0 });
+  useLayoutEffect(() => {
+    const e = row.current;
+    if (e && shortened < 2 && e.scrollWidth > e.clientWidth) setFit({ shortened: shortened + 1 });
+  });
+  // The page's own window: the plugin runs in another.
+  useEffect(() => {
+    const view = row.current?.ownerDocument.defaultView;
+    const again = () => setFit({ shortened: 0 });
+    view?.addEventListener("resize", again);
+    return () => view?.removeEventListener("resize", again);
+  }, []);
+  return (
+    <Focusable ref={row} style={{ display: "flex", gap: "8px" }}>
+      <DialogButton
+        style={fitted}
+        disabled={props.busy}
+        onClick={props.onInstall}
+        onOKActionDescription={t("system.install")}
+      >
+        {shortened > 1 ? <FaDownload /> : t("system.install")}
+      </DialogButton>
+      <DialogButton style={fitted} onClick={props.onDetails} onOKActionDescription={t("emulators.details")}>
+        {shortened > 0 ? "…" : t("emulators.details")}
+      </DialogButton>
+    </Focusable>
   );
 }
 
@@ -180,6 +214,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   }, [adapter]);
   const actions = useActions(`emulator:${adapter}`, refresh);
   const [more, setMore] = useState(false); // the builds that are not installed, unfolded
+  const [changes, setChanges] = useState(0); // of the emulator's own settings, which its cores follow
   const [opening, setOpening] = useState<string>(); // the build being opened, until Steam has started it
 
   if (state === undefined) return <SubPage title="Armcade">{<Loading />}</SubPage>;
@@ -306,10 +341,16 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
         )}
         <ActionStatus actions={actions} names={names} />
       </DialogControlsSection>
-      {/* A frontend's files, platforms and most settings are its cores': they go with the core chosen below. */}
+      {/* A frontend's files and platforms, and many settings, are its cores': they go with the core chosen below. */}
       {targets.map((target) => (
         <Fragment key={target.id}>
-          <EmulatorSettings emulator={target} emulators={state.emulators} />
+          <EmulatorSettings emulator={target} emulators={state.emulators} onChange={() => setChanges((n) => n + 1)} />
+          {/* What it keeps for one platform alone (a console's language), when it runs several. */}
+          {program.systems.length > 1 &&
+            !frontend &&
+            program.systems.map((s) => (
+              <EmulatorSettings key={s} emulator={target} emulators={state.emulators} system={s} />
+            ))}
           {!frontend && (state.files[target.id] ?? []).length > 0 && (
             <DialogControlsSection>
               <DialogControlsSectionHeader>
@@ -335,6 +376,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
           systems={state.systems}
           emulators={state.emulators}
           actions={actions}
+          version={changes}
         />
       ) : (
         <DialogControlsSection>
@@ -379,11 +421,12 @@ interface CoreSectionProps {
   systems: SystemChoice[];
   emulators: Emulator[];
   actions: Actions;
+  version: number; // changes with the frontend's own settings, which its cores follow
 }
 
 // One of a frontend's cores at a time, chosen from the installed ones, then the others: an installed one shows its
 // settings, its system files and its platforms; another, the way to install it and its platforms.
-function CoreSection({ frontend, installed, systems, emulators, actions }: CoreSectionProps) {
+function CoreSection({ frontend, installed, systems, emulators, actions, version }: CoreSectionProps) {
   const cores = frontend.cores ?? [];
   const ready = cores.filter((c) => c.installed);
   const others = cores.filter((c) => !c.installed);
@@ -429,7 +472,10 @@ function CoreSection({ frontend, installed, systems, emulators, actions }: CoreS
           </Field>
         )}
       </DialogControlsSection>
-      {usable && <EmulatorSettings emulator={frontend} emulators={emulators} core={core} />}
+      {usable && (
+        // A key: another core, other settings, values and errors.
+        <EmulatorSettings key={core.id} emulator={frontend} emulators={emulators} core={core} version={version} />
+      )}
       {usable && files.length > 0 && (
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>
@@ -488,15 +534,17 @@ export function SystemFileRow(props: {
         file.path ? t("system.file_present") : t("system.file_missing"),
         fileHelp(adapter, file.key, file.help),
       ])}
+      childrenContainerWidth="max"
+      inlineWrap="shift-children-below"
     >
-      <Focusable style={{ display: "flex", gap: "8px" }}>
+      <Focusable style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
         {accepts.includes("file") && (
-          <DialogButton disabled={actions.busy} onClick={() => add(false)}>
+          <DialogButton style={fitted} disabled={actions.busy} onClick={() => add(false)}>
             {t(accepts.length > 1 ? "system.add_file" : file.path ? "system.replace" : "system.add")}
           </DialogButton>
         )}
         {accepts.includes("dir") && (
-          <DialogButton disabled={actions.busy} onClick={() => add(true)}>
+          <DialogButton style={fitted} disabled={actions.busy} onClick={() => add(true)}>
             {t(accepts.length > 1 ? "system.add_folder" : file.path ? "system.replace" : "system.add")}
           </DialogButton>
         )}

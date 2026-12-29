@@ -203,9 +203,13 @@ class Plugin:
         missing)."""
         return await self._cli("emulators", "files", "add", emulator, f"{key}={path}", job=job)
 
-    async def config_specs(self, emulator: str, game: str | None, core: str | None = None) -> dict:
-        """game: a game's path, for its own values over the emulator's; core: a frontend's core, for its own."""
-        return await self._cli("config", "specs", "--emulator", emulator, *_flag("--game", game), *_flag("--core", core))
+    async def config_specs(
+        self, emulator: str, system: str | None, game: str | None, core: str | None = None
+    ) -> dict:
+        """The settings of a level: a game's (its path), a frontend's core's, one of the emulator's systems' or, with
+        none, the emulator's."""
+        where = [*_flag("--system", system), *_flag("--core", core), *_flag("--game", game)]
+        return await self._cli("config", "specs", "--emulator", emulator, *where)
 
     async def config_options(self, emulator: str, key: str, game: str | None = None, core: str | None = None) -> dict:
         """The values of a setting of kind `preset`, read from the emulator's files; game or core: the place, which
@@ -216,8 +220,7 @@ class Plugin:
     async def config_set(
         self, emulator: str, key: str, value: str, system: str | None, game: str | None, core: str | None = None
     ) -> dict:
-        """A setting is found by emulator, system and core: system, for one each of the emulator's systems holds on
-        its own; core, for a frontend's core's own."""
+        """system, game and core: the level, as in config_specs."""
         where = [*_flag("--system", system), *_flag("--core", core), *_flag("--game", game)]
         return await self._cli("config", "set", key, value, "--emulator", emulator, *where)
 

@@ -69,7 +69,7 @@ export function settingHelp(key: string, help: string): string {
 // A setting's value as the user reads it: languages by name, scales as multiples, the rest translated by key and
 // value (on/off for every key), else as the CLI gives it.
 export function optionLabel(key: string, value: string): string {
-  if (key === "language") {
+  if (key === "language" || key === "menu_language") {
     try {
       const name = new Intl.DisplayNames([language()], { type: "language" }).of(value);
       if (name) return name.charAt(0).toLocaleUpperCase() + name.slice(1);
