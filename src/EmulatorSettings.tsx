@@ -106,7 +106,7 @@ export function EmulatorSettings({ emulator, emulators, system, core, game, vers
           const chosen = own ? spec.value || null : null;
           const stored = own && spec.stored ? t("settings.stored", { value: spec.stored }) : undefined;
           return (
-            <Field key={key} label={label} description={lines}>
+            <Field key={key} label={label} description={lines} childrenContainerWidth="max">
               <DialogButton
                 onClick={() =>
                   showModal(
@@ -135,6 +135,7 @@ export function EmulatorSettings({ emulator, emulators, system, core, game, vers
             label={label}
             menuLabel={label}
             description={lines}
+            childrenContainerWidth="max" // "Same as RetroArch (…)" outgrows the half of the row Steam gives it
             rgOptions={[
               { data: null, label: unset },
               ...(spec.options ?? []).map((o) => ({ data: o, label: optionLabel(spec.key, o) })),

@@ -10,9 +10,9 @@ import {
   Navigation,
   showModal,
 } from "@decky/ui";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { FaChevronDown, FaChevronUp } from "react-icons/fa";
+import { FaChevronDown, FaChevronUp, FaDownload } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, CoreStatus, Emulator, SystemChoice, SystemFile } from "./cli";
 import { ActionStatus, lines, Loading, SubPage, tappable, useActions } from "./common";
@@ -97,21 +97,17 @@ export function EmulatorsPage() {
         {available.map((p) => (
           <Fragment key={p.adapter}>
             <Field icon={<EmulatorIcon name={p.name} />} label={p.name} description={systemNames(p)}>
-              <Focusable style={{ display: "flex", gap: "8px" }}>
-                <DialogButton
-                  disabled={actions.busy}
-                  onClick={() =>
-                    actions.runJob(
-                      t("import.installing", { emulator: p.builds[0].name }),
-                      (j) => cli.emulatorsInstall(j, p.builds[0].id),
-                      p.adapter,
-                    )
-                  }
-                >
-                  {t("system.install")}
-                </DialogButton>
-                <DialogButton onClick={() => open(p)}>{t("emulators.details")}</DialogButton>
-              </Focusable>
+              <AvailableActions
+                busy={actions.busy}
+                onInstall={() =>
+                  actions.runJob(
+                    t("import.installing", { emulator: p.builds[0].name }),
+                    (j) => cli.emulatorsInstall(j, p.builds[0].id),
+                    p.adapter,
+                  )
+                }
+                onDetails={() => open(p)}
+              />
             </Field>
             {actions.at === p.adapter && <ActionStatus actions={actions} names={names} />}
           </Fragment>
@@ -120,6 +116,40 @@ export function EmulatorsPage() {
         {!available.some((p) => p.adapter === actions.at) && <ActionStatus actions={actions} names={names} />}
       </DialogControlsSection>
     </>
+  );
+}
+
+// Install and Details, in the half of the row Steam gives its controls. Where both texts do not fit (a narrow screen, a
+// long language), Details becomes "…", then Install its icon; the footer still names the focused one.
+function AvailableActions(props: { busy: boolean; onInstall: () => void; onDetails: () => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  // How many of the two are shortened; an object, so that starting over at none measures again.
+  const [{ shortened }, setFit] = useState({ shortened: 0 });
+  useLayoutEffect(() => {
+    const e = row.current;
+    if (e && shortened < 2 && e.scrollWidth > e.clientWidth) setFit({ shortened: shortened + 1 });
+  });
+  // The page's own window: the plugin runs in another.
+  useEffect(() => {
+    const view = row.current?.ownerDocument.defaultView;
+    const again = () => setFit({ shortened: 0 });
+    view?.addEventListener("resize", again);
+    return () => view?.removeEventListener("resize", again);
+  }, []);
+  return (
+    <Focusable ref={row} style={{ display: "flex", gap: "8px" }}>
+      <DialogButton
+        style={fitted}
+        disabled={props.busy}
+        onClick={props.onInstall}
+        onOKActionDescription={t("system.install")}
+      >
+        {shortened > 1 ? <FaDownload /> : t("system.install")}
+      </DialogButton>
+      <DialogButton style={fitted} onClick={props.onDetails} onOKActionDescription={t("emulators.details")}>
+        {shortened > 0 ? "…" : t("emulators.details")}
+      </DialogButton>
+    </Focusable>
   );
 }
 
@@ -504,15 +534,17 @@ export function SystemFileRow(props: {
         file.path ? t("system.file_present") : t("system.file_missing"),
         fileHelp(adapter, file.key, file.help),
       ])}
+      childrenContainerWidth="max"
+      inlineWrap="shift-children-below"
     >
-      <Focusable style={{ display: "flex", gap: "8px" }}>
+      <Focusable style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
         {accepts.includes("file") && (
-          <DialogButton disabled={actions.busy} onClick={() => add(false)}>
+          <DialogButton style={fitted} disabled={actions.busy} onClick={() => add(false)}>
             {t(accepts.length > 1 ? "system.add_file" : file.path ? "system.replace" : "system.add")}
           </DialogButton>
         )}
         {accepts.includes("dir") && (
-          <DialogButton disabled={actions.busy} onClick={() => add(true)}>
+          <DialogButton style={fitted} disabled={actions.busy} onClick={() => add(true)}>
             {t(accepts.length > 1 ? "system.add_folder" : file.path ? "system.replace" : "system.add")}
           </DialogButton>
         )}

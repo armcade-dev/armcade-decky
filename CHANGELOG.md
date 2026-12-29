@@ -20,6 +20,12 @@ All notable changes to this project are documented here. The format follows
 
 - An emulator of more than two platforms gives how many instead of naming them all, in the list and in its settings.
 
+### Fixed
+
+- The buttons of an emulator to install no longer run off a narrow screen: they shorten to "…" and an icon. Those of a
+  system file go below its name, and a setting shows the whole value it follows.
+- Choosing another RetroArch core no longer leaves the previous one's settings or error under its name.
+
 ## [0.8.0] - 2026-12-27
 
 ### Added
