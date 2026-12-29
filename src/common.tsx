@@ -1,7 +1,7 @@
 import { createStore } from "./store";
 import { useStore } from "./useStore";
 import { DialogButton, Field, Focusable, Navigation, ProgressBarWithInfo } from "@decky/ui";
-import { ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { FaChevronLeft } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Envelope } from "./cli";
@@ -23,6 +23,11 @@ export function useCli<T>(call: () => Promise<Envelope<T>>): [Envelope<T> | unde
 export function lines(texts: string[]) {
   return texts.map((text, i) => <div key={i}>{text}</div>);
 }
+
+// For a row's buttons: the width of their text, in a row as wide as it needs (the Field's children, at their widest, go
+// below the name when they do not fit). At Steam's fixed widths, "Update to <version>", Open and Uninstall run over
+// each other.
+export const fitted: CSSProperties = { width: "auto", minWidth: 0, flexShrink: 0 };
 
 // What a page shows while it reads what it needs: nothing at first, as most reads take a blink, then a word. Not
 // Steam's spinner: while one is on screen Steam takes its footer away, so every page that opened on one made the

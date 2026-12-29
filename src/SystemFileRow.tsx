@@ -1,0 +1,61 @@
+import { toaster } from "@decky/api";
+import { DialogButton, Field, Focusable } from "@decky/ui";
+import type { ReactNode } from "react";
+import * as cli from "./cli";
+import { type Actions, fitted, lines } from "./common";
+import { fileHelp, nameOf, t } from "./i18n";
+import { pickPath } from "./Picker";
+import type { FileRow } from "./systemFiles";
+
+// One system file of an emulator: whether it has it, and the buttons that add it from a file or a folder. `icon`
+// marks it where it is shown as something to fix.
+export function SystemFileRow(props: {
+  row: FileRow;
+  emulator: string;
+  adapter: string;
+  actions: Actions;
+  icon?: ReactNode;
+}) {
+  const { row, emulator, adapter, actions, icon } = props;
+  const { file } = row;
+  const accepts = file.accepts ?? ["file"];
+  const name = nameOf("file", file.key);
+  const add = async (folder: boolean) => {
+    let path: string;
+    try {
+      path = await pickPath(folder ? "folder" : "file");
+    } catch {
+      return; // closed without a choice
+    }
+    const result = await actions.runJob(t("system.adding_file", { name }), (job) =>
+      cli.emulatorsFilesAdd(job, emulator, file.key, path),
+    );
+    if (result.ok) toaster.toast({ title: "Armcade", body: t("system.file_added", { name }) });
+  };
+  return (
+    <Field
+      icon={icon}
+      label={row.optional ? t("system.optional", { name }) : name}
+      description={lines([
+        file.path ? t("system.file_present") : t("system.file_missing"),
+        ...(row.oneIsEnough ? [t("system.one_of_set")] : []),
+        fileHelp(adapter, file.key, file.help),
+      ])}
+      childrenContainerWidth="max"
+      inlineWrap="shift-children-below"
+    >
+      <Focusable style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+        {accepts.includes("file") && (
+          <DialogButton style={fitted} disabled={actions.busy} onClick={() => add(false)}>
+            {t(accepts.length > 1 ? "system.add_file" : file.path ? "system.replace" : "system.add")}
+          </DialogButton>
+        )}
+        {accepts.includes("dir") && (
+          <DialogButton style={fitted} disabled={actions.busy} onClick={() => add(true)}>
+            {t(accepts.length > 1 ? "system.add_folder" : file.path ? "system.replace" : "system.add")}
+          </DialogButton>
+        )}
+      </Focusable>
+    </Field>
+  );
+}

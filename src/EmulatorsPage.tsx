@@ -1,4 +1,3 @@
-import { toaster } from "@decky/api";
 import {
   ConfirmModal,
   DialogButton,
@@ -11,20 +10,20 @@ import {
   showModal,
 } from "@decky/ui";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
 import { FaChevronDown, FaChevronUp, FaDownload } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, CoreStatus, Emulator, SystemChoice, SystemFile } from "./cli";
-import { ActionStatus, lines, Loading, SubPage, tappable, useActions } from "./common";
+import { ActionStatus, fitted, lines, Loading, SubPage, tappable, useActions } from "./common";
 import type { Actions } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { buildActions, configs, iconOf, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, PlatformIcon, State } from "./icons";
-import { errorText, fileHelp, nameOf, t, tn } from "./i18n";
+import { errorText, nameOf, t, tn } from "./i18n";
 import { emulatorRoute, platformRoute } from "./navigation";
-import { pickPath } from "./Picker";
 import { gameDirs, libraryRoots } from "./install";
 import { openBios, openEmulator } from "./steam";
+import { SystemFileRow } from "./SystemFileRow";
+import { listedFile } from "./systemFiles";
 import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
 
 // Two platforms by name, more as a count: RetroArch's would fill the row. Its page lists them all.
@@ -359,7 +358,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
               {state.files[target.id].map((file) => (
                 <SystemFileRow
                   key={file.key}
-                  file={file}
+                  row={listedFile(file)}
                   emulator={target.id}
                   adapter={program.adapter}
                   actions={actions}
@@ -390,11 +389,6 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
     </SubPage>
   );
 }
-
-// A build's buttons take the width of their text, in a row as wide as it needs (the Field's children, at their
-// widest, go below the name when they do not fit): at Steam's fixed widths, "Update to <version>", Open and
-// Uninstall run over each other.
-const fitted: CSSProperties = { width: "auto", minWidth: 0, flexShrink: 0 };
 
 // A platform an emulator, or one of a frontend's cores, runs: what runs its games now, and the way to its page.
 function PlatformRow(props: { system: string; systems: SystemChoice[]; names: Record<string, string> }) {
@@ -482,7 +476,7 @@ function CoreSection({ frontend, installed, systems, emulators, actions, version
           {files.map((file) => (
             <SystemFileRow
               key={file.key}
-              file={file}
+              row={listedFile(file)}
               emulator={frontend.id}
               adapter={frontend.adapter}
               actions={actions}
@@ -499,59 +493,6 @@ function CoreSection({ frontend, installed, systems, emulators, actions, version
         </DialogControlsSection>
       )}
     </>
-  );
-}
-
-// One system file of an emulator: whether it has it, and the buttons that add it from a file or a folder. `icon`
-// marks it where it is shown as something to fix.
-export function SystemFileRow(props: {
-  file: SystemFile;
-  emulator: string;
-  adapter: string;
-  actions: Actions;
-  icon?: ReactNode;
-}) {
-  const { file, emulator, adapter, actions, icon } = props;
-  const accepts = file.accepts ?? ["file"];
-  const name = nameOf("file", file.key);
-  const add = async (folder: boolean) => {
-    let path: string;
-    try {
-      path = await pickPath(folder ? "folder" : "file");
-    } catch {
-      return; // closed without a choice
-    }
-    const result = await actions.runJob(t("system.adding_file", { name }), (job) =>
-      cli.emulatorsFilesAdd(job, emulator, file.key, path),
-    );
-    if (result.ok) toaster.toast({ title: "Armcade", body: t("system.file_added", { name }) });
-  };
-  return (
-    <Field
-      icon={icon}
-      // One of a set another file of which is there is asked for no more.
-      label={file.required && (file.missing || file.path) ? name : t("system.optional", { name })}
-      description={lines([
-        file.path ? t("system.file_present") : t("system.file_missing"),
-        ...(file.missing && file.set ? [t("system.one_of_set")] : []),
-        fileHelp(adapter, file.key, file.help),
-      ])}
-      childrenContainerWidth="max"
-      inlineWrap="shift-children-below"
-    >
-      <Focusable style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
-        {accepts.includes("file") && (
-          <DialogButton style={fitted} disabled={actions.busy} onClick={() => add(false)}>
-            {t(accepts.length > 1 ? "system.add_file" : file.path ? "system.replace" : "system.add")}
-          </DialogButton>
-        )}
-        {accepts.includes("dir") && (
-          <DialogButton style={fitted} disabled={actions.busy} onClick={() => add(true)}>
-            {t(accepts.length > 1 ? "system.add_folder" : file.path ? "system.replace" : "system.add")}
-          </DialogButton>
-        )}
-      </Focusable>
-    </Field>
   );
 }
 

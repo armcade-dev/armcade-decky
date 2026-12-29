@@ -15,7 +15,6 @@ import type { CliError, Doctor, Emulator, SystemChoice, SystemFile } from "./cli
 import { ActionStatus, lines, Loading, SubPage, tappable, useActions } from "./common";
 import { namesOf, programs } from "./emulators";
 import { CoreChoice } from "./Cores";
-import { SystemFileRow } from "./EmulatorsPage";
 import { EmulatorIcon, PlatformIcon, State, ToneIcon } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { platformCounts } from "./filter";
@@ -24,6 +23,8 @@ import { forgetLibrary, useLibrary } from "./library";
 import { ADD_ROUTE, emulatorRoute, extrasRoute, openGamesOf, platformRoute } from "./navigation";
 import { UPDATES_DIR } from "./ExtrasReview";
 import { sizeText } from "./size";
+import { SystemFileRow } from "./SystemFileRow";
+import { listedFile } from "./systemFiles";
 import { emulatorUpdates, forgetUpdates, Update } from "./updates";
 
 // The platforms: for the ones with games, how many, what runs them and what stops them (the quick access panel's
@@ -274,7 +275,7 @@ export function PlatformPage({ system }: { system: string }) {
             .map((f) => (
               <SystemFileRow
                 key={f.key}
-                file={f}
+                row={listedFile(f)}
                 emulator={current.id}
                 adapter={current.adapter}
                 actions={actions}
