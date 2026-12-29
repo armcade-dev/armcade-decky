@@ -2,12 +2,13 @@ import {
   DialogButton,
   DialogControlsSection,
   DialogControlsSectionHeader,
-  DropdownItem,
+  Dropdown,
   Field,
   Focusable,
   showModal,
 } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import * as cli from "./cli";
 import { Loading } from "./common";
 import type { CliError, Emulator, SettingLevel, SettingSpec } from "./cli";
@@ -107,43 +108,47 @@ export function EmulatorSettings({ emulator, emulators, system, core, game, vers
           const stored = own && spec.stored ? t("settings.stored", { value: spec.stored }) : undefined;
           return (
             <Field key={key} label={label} description={lines} childrenContainerWidth="max">
-              <DialogButton
-                onClick={() =>
-                  showModal(
-                    <PresetPicker
-                      emulator={emulator.id}
-                      game={game}
-                      core={onCore ?? undefined}
-                      spec={spec}
-                      unset={unset}
-                      chosen={chosen}
-                      stored={stored}
-                      names={names}
-                      onPick={(value) => change(spec, value)}
-                    />,
-                  )
-                }
-              >
-                {stored ?? (chosen === null ? unset : valueLabel(spec, chosen))}
-              </DialogButton>
+              <div style={asWideAsItsText}>
+                <DialogButton
+                  onClick={() =>
+                    showModal(
+                      <PresetPicker
+                        emulator={emulator.id}
+                        game={game}
+                        core={onCore ?? undefined}
+                        spec={spec}
+                        unset={unset}
+                        chosen={chosen}
+                        stored={stored}
+                        names={names}
+                        onPick={(value) => change(spec, value)}
+                      />,
+                    )
+                  }
+                >
+                  {stored ?? (chosen === null ? unset : valueLabel(spec, chosen))}
+                </DialogButton>
+              </div>
             </Field>
           );
         }
         return spec.kind === "enum" ? (
-          <DropdownItem
-            key={key}
-            label={label}
-            menuLabel={label}
-            description={lines}
-            childrenContainerWidth="max" // "Same as RetroArch (…)" outgrows the half of the row Steam gives it
-            rgOptions={[
-              { data: null, label: unset },
-              ...(spec.options ?? []).map((o) => ({ data: o, label: optionLabel(spec.key, o) })),
-              ...(own && spec.stored ? [{ data: STORED, label: t("settings.stored", { value: spec.stored }) }] : []),
-            ]}
-            selectedOption={!own ? null : spec.stored ? STORED : spec.value || null}
-            onChange={(o) => o.data !== STORED && change(spec, o.data)}
-          />
+          <Field key={key} label={label} description={lines} childrenContainerWidth="max">
+            <div style={asWideAsItsText}>
+              <Dropdown
+                menuLabel={label}
+                rgOptions={[
+                  { data: null, label: unset },
+                  ...(spec.options ?? []).map((o) => ({ data: o, label: optionLabel(spec.key, o) })),
+                  ...(own && spec.stored
+                    ? [{ data: STORED, label: t("settings.stored", { value: spec.stored }) }]
+                    : []),
+                ]}
+                selectedOption={!own ? null : spec.stored ? STORED : spec.value || null}
+                onChange={(o) => o.data !== STORED && change(spec, o.data)}
+              />
+            </div>
+          </Field>
         ) : (
           <Field
             key={key}
@@ -168,6 +173,10 @@ const reachText = (systems: string[]) =>
   systems.length > 2
     ? t("settings.also_count", { count: systems.length })
     : t("settings.also", { systems: systems.map((s) => nameOf("system", s)) });
+
+// A row's control: at Steam's own width, half the row, "Same as RetroArch (…)" hides the value; at its widest, a
+// dropdown takes all the room the text leaves.
+const asWideAsItsText: CSSProperties = { width: "fit-content", maxWidth: "100%", marginLeft: "auto" };
 
 // The option of a value set in the emulator's own menu that armcade has none for: shown chosen, it sets nothing.
 const STORED = "\u0000stored";
