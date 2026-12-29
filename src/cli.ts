@@ -251,8 +251,10 @@ export interface SystemChoice {
 export interface SystemFile {
   key: string;
   required: boolean;
+  set?: string; // the files any of which serves: required then means one of them
   help: string;
-  path?: string; // where the emulator has it; absent: missing
+  path?: string; // where the emulator has it; absent: not there
+  missing: boolean; // to be added: required and not there, nor another file of its set
   accepts?: ("file" | "dir")[]; // proposed to the CLI; absent: a file
 }
 

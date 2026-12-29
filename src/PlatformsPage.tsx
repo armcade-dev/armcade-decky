@@ -123,7 +123,7 @@ export function PlatformsPage() {
 interface State {
   choice: SystemChoice;
   emulators: Emulator[];
-  files: SystemFile[]; // of the emulator that runs the platform's games
+  files: SystemFile[]; // of the emulator that runs the platform's games, or of its core
   updates: Update[];
   extrasDir?: string; // the folder its emulator reads updates and DLC from ("" unset); absent when it reads none
 }
@@ -134,7 +134,8 @@ async function load(system: string): Promise<State | CliError> {
   const list = await cli.emulatorsList();
   if (!list.ok) return list.error;
   const choice = systems.data.systems.find((s) => s.system === system) ?? { system, choice: "default" as const };
-  const files = choice.emulator ? await cli.emulatorsFilesList(choice.emulator) : undefined;
+  // A frontend's files are its cores': those of the core that runs the platform.
+  const files = choice.emulator ? await cli.emulatorsFilesList(choice.emulator, choice.core) : undefined;
   if (files && !files.ok) return files.error;
   // Updates and DLC are the emulator's to read from a folder when it has that setting (Eden's `updates.dir`).
   const specs = choice.emulator ? await cli.configSpecs(choice.emulator, null, null) : undefined;
@@ -269,7 +270,7 @@ export function PlatformPage({ system }: { system: string }) {
         {/* A system file it lacks is added here, where it is asked for. */}
         {current?.installed &&
           state.files
-            .filter((f) => f.required && !f.path)
+            .filter((f) => f.missing)
             .map((f) => (
               <SystemFileRow
                 key={f.key}

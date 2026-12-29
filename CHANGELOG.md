@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Sega Saturn: its BIOS files by name, and a missing one told as "one of" the two: either region's BIOS is enough.
+
+### Fixed
+
+- A platform run by a RetroArch core shows the system files that core lacks, with "Add": before, a missing BIOS
+  (SwanStation's, a Saturn core's) stopped the games and the platform's page said nothing.
+
 ## [0.9.0] - 2026-12-29
 
 ### Added

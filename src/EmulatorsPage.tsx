@@ -265,7 +265,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   // The PS2's own menu opens with the emulator PS2 games run with, once it can boot its BIOS.
   const ps2 = state.systems.find((s) => s.system === "ps2");
   const ps2Config = groups.find((g) => g.some((b) => b.id === ps2?.emulator));
-  const bootsBios = !!ps2Config && (state.files[ps2Config[0].id] ?? []).every((f) => !f.required || f.path);
+  const bootsBios = !!ps2Config && (state.files[ps2Config[0].id] ?? []).every((f) => !f.missing);
 
   return (
     <SubPage title={program.name}>
@@ -529,9 +529,11 @@ export function SystemFileRow(props: {
   return (
     <Field
       icon={icon}
-      label={file.required ? name : t("system.optional", { name })}
+      // One of a set another file of which is there is asked for no more.
+      label={file.required && (file.missing || file.path) ? name : t("system.optional", { name })}
       description={lines([
         file.path ? t("system.file_present") : t("system.file_missing"),
+        ...(file.missing && file.set ? [t("system.one_of_set")] : []),
         fileHelp(adapter, file.key, file.help),
       ])}
       childrenContainerWidth="max"
