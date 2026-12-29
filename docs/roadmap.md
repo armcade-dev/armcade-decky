@@ -31,6 +31,8 @@ can do (ux principle 7); a step waiting on the CLI says what it needs. The CLI's
 - [x] Emulator per system and the alternatives (`systems list|use`); "Install" when not installed.
 - [x] Install, update and remove, with progress (`emulators install|update|remove`).
 - [x] System files: needed, present, add with the picker (`emulators files list|add`).
+- [x] A platform a RetroArch core runs asks for that core's files; files required as one of a set (a Saturn BIOS of
+  either region) say so, and stop being asked for once one is there (`set`, `missing`).
 - [ ] CLI: `accepts` (file, dir) per system file, so the picker asks for the right one (firmware: a folder or a
   zip); the plugin asks for a file meanwhile.
 - [ ] CLI: `emulators files scan <dir>`, to add BIOS, keys and firmware from one folder.
@@ -100,6 +102,18 @@ The pages as [`ux.md`](ux.md) describes them: Platforms, Emulators, Games, Retro
   section; that tab starts with them, as a Steam game's starts with its achievements. A stat in the play bar itself
   was dropped: Steam draws it in a class whose render cannot be patched past its first call.
 - [ ] After an import, `ra hash` over the new games, so their hashes are cached before the Games list asks for them.
+
+## 12. Fewer jumps between game, platform, emulator and core
+
+A frontend's settings and files belong to its cores, a level the other emulators lack: reaching them takes the
+platform, then RetroArch's page, then its core dropdown.
+
+- [ ] RetroArch's page opened from a platform starts on that platform's core, not on the first one installed.
+- [ ] A platform's page lists every file of its core, the optional ones too (a Dreamcast or Mega-CD BIOS), which
+  are only on RetroArch's page today.
+- [ ] A game's page and the dialog of a failed run add the missing file themselves; today "Fix" opens the platform.
+- [ ] After an import, the games added, each with what stops it; today, the platforms that need something.
+- [ ] CLI: the BIOS of the game's region (Beetle Saturn loads a game with no other), so a game says which it needs.
 
 ## Later
 
