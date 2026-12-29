@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Emulator } from "../src/cli.ts";
-import { buildActions, choicesFor, configs, coreName, programs, sharesWith } from "../src/emulators.ts";
+import { buildActions, choicesFor, configs, coreName, frontendOf, programs, sharesWith } from "../src/emulators.ts";
 
 const build = (id: string, install: Emulator["install"], installed = true): Emulator => ({
   id,
@@ -92,4 +92,14 @@ test("a core is named as its frontend names it, or by its id when none lists it"
   const frontend = { ...build("retroarch", "appimage"), cores: [{ id: "mednafen_saturn", name: "Beetle Saturn" }] };
   assert.equal(coreName([build("dolphin", "appimage"), frontend], "mednafen_saturn"), "Beetle Saturn");
   assert.equal(coreName([frontend], "mgba"), "mgba");
+});
+
+test("a frontend's cores go through its installed build, else its main one; other programs have none", () => {
+  const cores = [{ id: "flycast", name: "Flycast" }];
+  const retroarch = (id: string, installed: boolean) => ({ ...build(id, "appimage", installed), cores });
+  const frontend = (builds: Emulator[]) =>
+    frontendOf(programs(builds.map((b) => ({ ...b, adapter: "retroarch" })))[0])?.id;
+  assert.equal(frontend([retroarch("retroarch", false), retroarch("retroarch-flatpak", true)]), "retroarch-flatpak");
+  assert.equal(frontend([retroarch("retroarch-dev", false), retroarch("retroarch", false)]), "retroarch");
+  assert.equal(frontendOf(programs([build("dolphin", "appimage")])[0]), undefined);
 });

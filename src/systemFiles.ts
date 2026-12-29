@@ -15,6 +15,21 @@ export const listedFile = (file: SystemFile): FileRow => ({
   anyOfSetWorks: file.missing && !!file.set,
 });
 
+// How many files the emulator would use, though it runs without them, have not been added.
+export const optionalNotAdded = (files: readonly SystemFile[]): number =>
+  files.filter((f) => !f.required && !f.path).length;
+
+// How many there were for a build and its core.
+export interface OptionalCount {
+  emulator?: string;
+  core?: string;
+  count: number;
+}
+
+// The count for this build and core: none while the last one made is another's.
+export const optionalFor = (counted: OptionalCount | undefined, emulator?: string, core?: string): number =>
+  counted?.emulator === emulator && counted?.core === core ? (counted?.count ?? 0) : 0;
+
 // The files a problem asks for, in its order. That they are needed and not there is the problem's word, not the list's,
 // which gives what each file is, and may have looked in another build's folder. One the list lacks has no row.
 export const neededFiles = (fix: FilesFix, files: readonly SystemFile[]): FileRow[] =>

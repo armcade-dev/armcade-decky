@@ -19,10 +19,11 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
    something is to fix, an arrow when there is an update. The one exception is RetroAchievements' blocks (summary
    card, story, achievement rows), laid out as Blip does at the user's request, in Steam's panels, blue and fonts:
    plain rows left the numbers small and the right half empty.
-6. Two things, each on its own page: a **platform** (Switch, GameCube…) says which emulator runs its games and what
-   stops them; an **emulator** owns its settings and system files, whichever platforms it runs. A platform is never set
-   up: the ones without games wait in a last section, with no state to look at. What stops one **game** is fixed on
-   the game's own page: it may run with another emulator or core than its platform.
+6. Each thing is fixed where it is told, and lives on its owner's page. A **platform** (Switch, GameCube…) says which
+   emulator runs its games and what stops them; an **emulator** owns its settings and system files, whichever platforms
+   it runs, and so does each **core** of a frontend (RetroArch); a **game** has its own problems, as it may run with
+   another emulator or core than its platform. A platform's and a game's page link to what runs them: to browse, never
+   to fix. A platform is never set up: the ones without games wait in a last section, with no state to look at.
 7. The plugin offers only what the bundled CLI can do: a feature whose command does not exist yet is not shown.
 8. Games are playable with the pad as installed: the CLI binds player 1 to Steam's virtual pad (`controller steam`)
    on each emulator build's first install, so the user never sets it.
@@ -42,8 +43,9 @@ Quick access panel
 
 Full page (SidebarNavigation)
 ├── Add games          the first section: everything else starts from it (see Import)
-├── Platforms          the platforms that have games → a platform: its emulator, its games
+├── Platforms          the platforms that have games → a platform: its emulator, its games → what runs it
 ├── Emulators          installed and available → an emulator: builds, system files, settings
+│                      → a core of RetroArch: system files, settings, platforms
 ├── Games              the list of games to manage, and a button to Add games
 ├── RetroAchievements  one account for every emulator
 └── Settings           library, device, log, about, remove Armcade
@@ -55,6 +57,10 @@ Import (pick a folder, games, artwork, install what is needed) → System files
 ```
 
 The quick access panel is narrow: anything with lists or forms opens the full page.
+
+Every page has an address (`src/routes.ts`) and shows what it says: nothing on it is chosen first. Back returns to the
+page left, whatever its section, and to the row that opened the other: as soon as that row is drawn, and never once the
+user has moved.
 
 ## Screens
 
@@ -88,7 +94,7 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | The platforms with games: how many, the emulator that runs them, what stops them; the device's problems | Steam shortcuts, CLI `doctor` |
 | The platforms without games, in a last section: the emulator that would run them, no state | CLI `doctor` |
 | A platform: the emulator that runs it, changed with a dropdown when there are several; under it, every problem `doctor` gives for it, each with its fix in place: "Install" (an emulator and its core at once), "Add" per missing system file (once its emulator is installed), else its text. A fix's progress, "Cancel" and error show in its row, on every platform's page that offers it; an install's, on the emulator's page too. Done, the focus goes to the next. An update stops nothing: it is on the emulator's page and in the notices | CLI `doctor`, `systems list`, `systems use`, `emulators install`, `files list`, `files add` |
-| Its emulator's page, for settings and system files | plugin |
+| "Flycast settings": the page of what runs it, its core's or its emulator's, for settings and system files. How many optional files that one could be given, in words and with no warning | CLI `emulators files list`, plugin |
 | Its games: how many and their size, opening the list filtered; "Remove these games from the library" | plugin |
 
 ### Emulators
@@ -107,8 +113,18 @@ has a settings and a system files section for each, named after the build.
 | "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
 | System files: which are needed, which are there, add with the file picker; its progress and error under the file, on every page that asks for it | CLI `emulators files list`, `files add` |
 | The platforms it runs, each opening its page | CLI `systems list` |
-| Settings from `config specs`: the emulator's and, in a section each, what it keeps for one platform alone (Wii: language, Wii Remote) or for the core chosen (RetroArch) | CLI `config` |
+| Settings from `config specs`: the emulator's and, in a section each, what it keeps for one platform alone (Wii: language, Wii Remote) | CLI `config` |
+| RetroArch: its installed cores, above its settings, with every platform each runs; the others last on the page, folded into "73 cores", each once under its main platform. Each opens its page | CLI `emulators list` |
 | PS2: "Console language" opens the PS2's own menu (see [PS2 language](#ps2-language)) | CLI `run --bios ps2`, plugin |
+
+A core (`/armcade/emulators/<adapter>/cores/<core>`), in this order:
+
+| Feature | Source |
+|---|---|
+| Not installed: "Install", RetroArch with it when missing; its progress, "Cancel" and error in its row. When RetroArch was installed outside Armcade, it says so: its cores are installed there | CLI `emulators install --core` |
+| Every system file it reads, needed or optional, first as they are few and what a link comes for | CLI `emulators files list --core`, `files add` |
+| Its settings, once installed: each its own or "Same as RetroArch" | CLI `config specs --core` |
+| The platforms it runs, each opening its page; then RetroArch's page | CLI `emulators list`, plugin |
 
 `controller` appears with the other emulator settings in a later phase, from `config specs` like the rest.
 
@@ -135,7 +151,7 @@ has a settings and a system files section for each, named after the build.
 | Game settings: each shows whether it is the game's own, or whose it follows | CLI `config specs --game` |
 | "Same as Snes9x (…)" per setting: back to the value it follows | CLI `config unset --game` |
 | A `game_unidentified` game (e.g. an XCI without keys): settings section disabled, with the reason | CLI `config specs --game` |
-| Advanced: emulator for this game, among those `games show` says can run it (every one of its platform with a CLI that does not say), or back to the platform's (e.g. TOTK on the GCC build) | CLI `games use`, `games show` |
+| Advanced: emulator for this game, among those `games show` says can run it (every one of its platform with a CLI that does not say), or back to the platform's (e.g. TOTK on the GCC build); then the page of what runs it, as on a platform's page | CLI `games use`, `games show`, `emulators files list` |
 | Hide in Steam: out of Steam's library, still one of Armcade's | plugin (`collectionStore.SetAppsAsHidden`) |
 
 ### Storage

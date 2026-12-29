@@ -1,69 +1,78 @@
-import { DialogButton, DialogControlsSection, DialogControlsSectionHeader, DropdownItem, Field } from "@decky/ui";
-import { useEffect, useState } from "react";
+import { DialogButton, DialogControlsSection, DialogControlsSectionHeader, Field } from "@decky/ui";
+import { useState } from "react";
 import * as cli from "./cli";
-import type { CoreStatus, Emulator, SystemChoice, SystemFile } from "./cli";
-import { ActionStatus, useActions } from "./common";
+import type { CliError, CoreStatus, Emulator, SystemChoice, SystemFile } from "./cli";
+import { ActionStatus, lines, Loading, SubPage, takesFocus, useActions, useBuildsRunning } from "./common";
 import { EmulatorSettings } from "./EmulatorSettings";
-import { namesOf } from "./emulators";
+import { frontendOf, namesOf, programs } from "./emulators";
 import { installJob } from "./fixes";
-import { t } from "./i18n";
+import { errorText, t } from "./i18n";
+import { useLoaded } from "./useLoaded";
 import { PlatformRow } from "./PlatformRow";
+import { RunnerRow } from "./RunnerRow";
 import { ListedFile } from "./SystemFileRow";
+import { useKeptFocus } from "./useKeptFocus";
+import { usePageReads } from "./usePageReads";
 
-// Marks the line between the installed cores and the others in the core list; never chosen.
-const DIVIDER = "--";
-
-interface CoreSectionProps {
-  frontend: Emulator; // the build that installs cores and lists their files: the frontend's installed one
-  installed: boolean; // whether the frontend is: a core's files and settings are read through it
-  systems: SystemChoice[];
+interface PageState {
+  frontend: Emulator; // the build the core is installed and read through
+  core: CoreStatus;
+  files: SystemFile[]; // none before the frontend is installed: they are added to it
   emulators: Emulator[];
-  busy: boolean; // a job of the program's builds runs, or the page is being read again
-  version: number; // changes with the frontend's own settings, which its cores follow
+  systems: SystemChoice[];
 }
 
-// One of a frontend's cores at a time, chosen from the installed ones, then the others: an installed one shows its
-// settings, its system files and its platforms; another, the way to install it and its platforms.
-export function CoreSection({ frontend, installed, systems, emulators, busy, version }: CoreSectionProps) {
-  const cores = frontend.cores ?? [];
-  const ready = cores.filter((c) => c.installed);
-  const others = cores.filter((c) => !c.installed);
-  const [chosen, setChosen] = useState<string>((ready[0] ?? cores[0])?.id ?? "");
-  const [files, setFiles] = useState<SystemFile[]>([]);
-  const core = cores.find((c) => c.id === chosen);
-  const usable = installed && !!core?.installed;
-  useEffect(() => {
-    if (!usable) return setFiles([]);
-    cli.emulatorsFilesList(frontend.id, chosen).then((r) => setFiles(r.ok ? r.data.files : []));
-  }, [frontend.id, chosen, usable, busy]);
-  if (!core) return null;
+async function load(adapter: string, id: string): Promise<PageState | CliError> {
+  const [list, systems] = await Promise.all([cli.emulatorsList(), cli.systemsList()]);
+  if (!list.ok) return list.error;
+  if (!systems.ok) return systems.error;
+  const { emulators } = list.data;
+  const program = programs(emulators).find((p) => p.adapter === adapter);
+  const frontend = program && frontendOf(program);
+  const core = frontend?.cores?.find((c) => c.id === id);
+  if (!frontend || !core) return { code: "not_found", params: { id }, message: `no core ${id} in ${adapter}` };
+  const page = { frontend, core, emulators, systems: systems.data.systems };
+  if (!frontend.installed) return { ...page, files: [] };
+  const files = await cli.emulatorsFilesList(frontend.id, id);
+  return files.ok ? { ...page, files: files.data.files } : files.error;
+}
+
+interface Props {
+  adapter: string; // its frontend's
+  core: string;
+  returnTo?: string; // the page just come back from
+}
+
+// One of a frontend's cores: installing it, its system files, its settings and the platforms it runs, then the way to
+// the frontend, whose settings it follows.
+export function CorePage({ adapter, core: id, returnTo }: Props) {
+  const [state, setState] = useState<PageState | CliError | undefined>();
+  const [back] = useState(returnTo);
+  // What is installed or added through any build of the frontend holds the core too, whichever page started it.
+  const builds = state && !("code" in state) ? state.emulators.filter((e) => e.adapter === adapter) : [];
+  const running = useBuildsRunning(builds.map((b) => b.id));
+  const { reading } = usePageReads(async (take) => {
+    const loaded = await load(adapter, id);
+    take(() => setState(loaded));
+  }, running);
+  const focus = useKeptFocus();
+  const { onLoaded, isLoaded } = useLoaded();
+
+  if (state === undefined) return <SubPage title="Armcade">{<Loading />}</SubPage>;
+  if ("code" in state) return <SubPage title="Armcade">{<Field focusable description={errorText(state)} />}</SubPage>;
+
+  const { frontend, core, files, emulators, systems } = state;
   const names = namesOf(emulators);
-  const label = (c: CoreStatus) => (c.installed ? c.name : `${c.name} · ${t("system.not_installed")}`);
+  const busy = running || reading;
+  const platforms = core.systems ?? [];
+  const hasSettings = !!frontend.installed && !!core.installed;
   return (
-    <>
-      <DialogControlsSection>
-        <DialogControlsSectionHeader>{t("core.title")}</DialogControlsSectionHeader>
-        <DropdownItem
-          label={t("core.title")}
-          menuLabel={t("core.title")}
-          description={usable ? t("core.in_game") : undefined}
-          rgOptions={[
-            ...ready.map((c) => ({ data: c.id, label: label(c) })),
-            ...(ready.length > 0 && others.length > 0 ? [{ data: DIVIDER, label: "──────────" }] : []),
-            ...others.map((c) => ({ data: c.id, label: label(c) })),
-          ]}
-          selectedOption={chosen}
-          onChange={(o) => o.data !== DIVIDER && setChosen(o.data)}
-        />
-        {!core.installed && (
-          <CoreInstall key={core.id} frontend={frontend} installed={installed} core={core} busy={busy} names={names} />
-        )}
-      </DialogControlsSection>
-      {usable && (
-        // A key: another core, other settings, values and errors.
-        <EmulatorSettings key={core.id} emulator={frontend} emulators={emulators} core={core} version={version} />
-      )}
-      {usable && files.length > 0 && (
+    <SubPage title={core.name} returnTo={back} settled={!hasSettings || isLoaded("settings")}>
+      {/* Kept with nothing to install: it hands the focus of the button on to what follows. */}
+      <div {...focus.props}>
+        {!core.installed && <CoreInstall frontend={frontend} core={core} busy={busy} names={names} />}
+      </div>
+      {files.length > 0 && (
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("system.files")}</DialogControlsSectionHeader>
           {files.map((file) => (
@@ -71,40 +80,60 @@ export function CoreSection({ frontend, installed, systems, emulators, busy, ver
           ))}
         </DialogControlsSection>
       )}
-      {(core.systems ?? []).length > 0 && (
+      {hasSettings && (
+        <>
+          {/* First, as it is there at once: it takes the focus from "Install" while the settings are read. */}
+          <Field focusable description={t("core.in_game")} />
+          <EmulatorSettings
+            emulator={frontend}
+            emulators={emulators}
+            core={core}
+            onLoaded={() => onLoaded("settings")}
+          />
+        </>
+      )}
+      {platforms.length > 0 && (
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("nav.platforms")}</DialogControlsSectionHeader>
-          {core.systems!.map((system) => (
-            <PlatformRow key={system} system={system} systems={systems} names={names} />
+          {platforms.map((system) => (
+            <PlatformRow key={system} system={system} systems={systems} emulators={emulators} />
           ))}
         </DialogControlsSection>
       )}
-    </>
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("system.emulator")}</DialogControlsSectionHeader>
+        <RunnerRow build={frontend.id} emulators={emulators} />
+      </DialogControlsSection>
+    </SubPage>
   );
 }
 
 interface CoreInstallProps {
-  frontend: Emulator;
-  installed: boolean; // else it is installed with the core
+  frontend: Emulator; // installed with the core when it is not
   core: CoreStatus;
   busy: boolean;
   names: Record<string, string>;
 }
 
-function CoreInstall({ frontend, installed, core, busy, names }: CoreInstallProps) {
-  const actions = useActions(installJob({ build: frontend.id, buildMissing: !installed, cores: [core.id] }));
+function CoreInstall({ frontend, core, busy, names }: CoreInstallProps) {
+  const own = useActions(installJob({ build: frontend.id, buildMissing: !frontend.installed, cores: [core.id] }));
+  const actions = { ...own, busy: busy || own.busy };
   const install = () =>
     actions.runJob(t("core.installing", { core: core.name }), (j) => cli.emulatorsInstall(j, frontend.id, [core.id]));
+  const missing = t("core.missing", { core: core.name });
+  // A frontend installed outside Armcade gets its cores there too.
+  if (frontend.install !== "appimage") {
+    const outside = `${frontend.name} · ${t(`emulators.installed.${frontend.install}` as const)}`;
+    return <Field focusable label={missing} description={lines([outside, t("cores.outside")])} />;
+  }
   return (
-    <>
-      <Field label={t("core.missing", { core: core.name })}>
-        <DialogButton disabled={busy} onClick={install}>
+    <div data-row="install">
+      <Field focusable={takesFocus(actions)} label={missing}>
+        <DialogButton disabled={actions.busy} onClick={install}>
           {t("system.install")}
         </DialogButton>
       </Field>
-      {/* The build's row shows the job, and the error when the build was to be installed too; here, only why this
-          core's failed. */}
-      {installed && <ActionStatus actions={{ ...actions, job: undefined }} names={names} />}
-    </>
+      <ActionStatus actions={actions} names={names} />
+    </div>
   );
 }

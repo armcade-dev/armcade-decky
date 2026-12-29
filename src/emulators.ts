@@ -20,6 +20,13 @@ export function programs(emulators: Emulator[]): Program[] {
   }));
 }
 
+// The build to install when none is: the one the program is named after.
+export const mainBuild = ({ adapter, builds }: Program): Emulator => builds.find((b) => b.id === adapter) ?? builds[0];
+
+// A frontend's (RetroArch) build that its cores are installed and read through; undefined for any other program.
+export const frontendOf = (program: Program): Emulator | undefined =>
+  program.builds.some((b) => b.cores) ? (program.builds.find((b) => b.installed) ?? mainBuild(program)) : undefined;
+
 // The icon of a program: the one any of its installed builds carries.
 export const iconOf = (builds: Emulator[]): string | undefined => builds.find((b) => b.current?.icon)?.current?.icon;
 

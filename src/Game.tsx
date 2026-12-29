@@ -31,11 +31,14 @@ import { trail } from "./places";
 import { withProgress } from "./jobs";
 import { PrepareStatus, usePreparation } from "./PrepareStatus";
 import { type Preparation, preparing } from "./prepare";
-import { Problems } from "./Problems";
-import { RaSection } from "./RaGame";
+import { Problems, problemsLoaded } from "./Problems";
+import { RaSection, useKnownRaShow } from "./RaGame";
+import { countOptionalFiles, RunnerRow } from "./RunnerRow";
 import { deleteGame, forgetLibrary, readLibrary, removeGames } from "./library";
 import { sizeText } from "./size";
 import { createStore } from "./store";
+import { type OptionalCount, optionalFor } from "./systemFiles";
+import { useLoaded } from "./useLoaded";
 import { usePageReads } from "./usePageReads";
 import { usePending } from "./usePending";
 import { useStore } from "./useStore";
@@ -68,8 +71,7 @@ async function load(appid: number, path?: string): Promise<State | CliError> {
   const found = await armcadeGame(await cli.cliPath(), appid);
   const shortcut = found && path ? { ...found, path } : found;
   if (!shortcut) return { code: "not_found", params: { id: String(appid) }, message: `no Armcade game ${appid}` };
-  const game = await cli.gamesShow(shortcut.path);
-  const list = await cli.emulatorsList();
+  const [game, list] = await Promise.all([cli.gamesShow(shortcut.path), cli.emulatorsList()]);
   if (!list.ok) return list.error;
   return { shortcut, game: game.ok ? game.data : game.error, emulators: list.data.emulators };
 }
@@ -151,9 +153,11 @@ function DeleteModal({
 }
 
 // One game: what it runs with, what stops it, its own settings. Opened from the Games list and the quick access
-// panel while it runs.
-export function GamePage({ appid }: { appid: number }) {
+// panel while it runs. returnTo: the page just come back from.
+export function GamePage({ appid, returnTo }: { appid: number; returnTo?: string }) {
   const [state, setState] = useState<State | CliError | undefined>();
+  const [back] = useState(returnTo);
+  const [counted, setCounted] = useState<OptionalCount>(); // read apart: what ran the game then may not now
   const [error, setError] = useState<CliError | undefined>();
   // Its problems are its own, not its platform's: it may run with another emulator or core.
   const opened = state && !("code" in state) ? state : undefined;
@@ -167,6 +171,12 @@ export function GamePage({ appid }: { appid: number }) {
   const { reading, refresh: read } = usePageReads(async (take) => {
     const loaded = await load(appid, movedTo.current);
     take(() => setState(loaded));
+    if ("code" in loaded || "code" in loaded.game) return;
+    // Apart: the page is not kept waiting for a note on one of its rows.
+    const { emulator, core } = loaded.game;
+    void countOptionalFiles(emulator, core, loaded.emulators).then((count) =>
+      take(() => setCounted({ emulator, core, count })),
+    );
   }, fixing);
   const refresh = (path?: string) => {
     movedTo.current = path ?? movedTo.current;
@@ -175,10 +185,14 @@ export function GamePage({ appid }: { appid: number }) {
   // Another emulator or core has other problems: the ones shown are not fixed meanwhile.
   const { pending: choosing, track } = usePending();
 
+  const { onLoaded, isLoaded } = useLoaded();
+  // RetroAchievements' answer is kept from the last visit, but for a page left before it came.
+  const ra = useKnownRaShow(opened?.shortcut.path ?? "");
+  const settled = !!ra && isLoaded(ROOTS) && problemsLoaded(fixes, isLoaded);
   const title = state && !("code" in state) ? state.shortcut.name : t("game.title");
   const props = { error, setError, refresh, fixing };
   return (
-    <SubPage title={title}>
+    <SubPage title={title} returnTo={state && back} settled={settled}>
       {state === undefined && <Loading />}
       {state && "code" in state && <Field focusable description={errorText(state)} />}
       {state && !("code" in state) && (
@@ -190,8 +204,9 @@ export function GamePage({ appid }: { appid: number }) {
             fixes={fixes}
             stale={reading || choosing}
             preparation={preparation}
+            onLoaded={onLoaded}
           />
-          <GameSettings state={state} {...props} choose={track} />
+          <GameSettings state={state} {...props} counted={counted} choose={track} />
         </>
       )}
     </SubPage>
@@ -206,6 +221,9 @@ interface DetailProps {
   fixing: boolean; // what it lacks is being installed or added, or the game prepared, from this page or another
 }
 
+// The disks a game can be moved to, read by Overview, in useLoaded.
+const ROOTS = "roots";
+
 // What stops the game; one that cannot be read, why.
 const problemsOf = (game: GameDetail | CliError): CliError[] => ("code" in game ? [game] : game.problems);
 
@@ -214,10 +232,11 @@ interface OverviewProps extends DetailProps {
   fixes: ProblemFix[]; // of these problems
   stale: boolean; // the problems are being read again, or are about to
   preparation?: Preparation; // the game's
+  onLoaded: (name: string) => void;
 }
 
 function Overview(props: OverviewProps) {
-  const { state, error, setError, refresh, fixing, problems, fixes, stale, preparation } = props;
+  const { state, error, setError, refresh, fixing, problems, fixes, stale, preparation, onLoaded } = props;
   const { shortcut, game, emulators } = state;
   const names = Object.fromEntries(emulators.map((e) => [e.id, e.name]));
   const readable = !("code" in game);
@@ -258,6 +277,7 @@ function Overview(props: OverviewProps) {
     cli.roots().then((found) => {
       setRoots(found);
       setRootsKnown(true);
+      onLoaded(ROOTS);
     });
   }, []);
   const result = useStore(moveResult);
@@ -393,7 +413,7 @@ function Overview(props: OverviewProps) {
           <div style={{ margin: "6px 0" }}>
             {problems.length === 0 && <State tone="ok">{t("import.ready")}</State>}
             {/* Kept with nothing to fix: it hands the focus of the last fix on to Play. */}
-            <Problems fixes={fixes} emulators={emulators} busy={busy || stale} />
+            <Problems fixes={fixes} emulators={emulators} busy={busy || stale} onLoaded={onLoaded} />
           </div>
           <Focusable flow-children="horizontal" style={{ display: "flex", gap: "8px", marginTop: "auto" }}>
             {/* Not played while something stops it: what it needs comes first. */}
@@ -495,10 +515,11 @@ function Overview(props: OverviewProps) {
 }
 
 interface GameSettingsProps extends DetailProps {
+  counted?: OptionalCount;
   choose: ChoiceProps["choose"];
 }
 
-function GameSettings({ state, setError, refresh, fixing, choose }: GameSettingsProps) {
+function GameSettings({ state, counted, setError, refresh, fixing, choose }: GameSettingsProps) {
   const { game, emulators } = state;
   if ("code" in game) return null; // the page says above why it cannot be read
   return (
@@ -506,6 +527,7 @@ function GameSettings({ state, setError, refresh, fixing, choose }: GameSettings
       <EmulatorChoice
         game={game}
         emulators={emulators}
+        optionalFiles={optionalFor(counted, game.emulator, game.core)}
         setError={setError}
         refresh={refresh}
         fixing={fixing}
@@ -532,6 +554,7 @@ function emulatorOf(game: GameDetail, emulators: Emulator[]): Emulator | undefin
 interface ChoiceProps {
   game: GameDetail;
   emulators: Emulator[];
+  optionalFiles: number;
   setError: (e?: CliError) => void;
   refresh: () => Promise<void>;
   fixing: boolean;
@@ -539,10 +562,13 @@ interface ChoiceProps {
 }
 
 // Advanced: this game on another emulator than its system's (e.g. one game on the GCC build), and with another core
-// than its platform's when a frontend (RetroArch) runs it.
-function EmulatorChoice({ game, emulators, setError, refresh, fixing, choose }: ChoiceProps) {
+// than its platform's when a frontend (RetroArch) runs it; then the way to the page of what runs it.
+function EmulatorChoice(props: ChoiceProps) {
+  const { game, emulators, optionalFiles, setError, refresh, fixing, choose } = props;
   const choices = choicesFor(game, emulators);
-  if (choices.length < 2 && !emulatorOf(game, emulators)?.cores) return null;
+  const choosesCore = !!emulatorOf(game, emulators)?.cores && !!game.core;
+  const chooses = choices.length > 1 || choosesCore;
+  if (!chooses && !emulatorOf(game, emulators)) return null;
   const change = async (emulator: string | null, core?: string) => {
     setError(undefined);
     const result = await cli.gamesUse(game.path, emulator, core);
@@ -555,7 +581,7 @@ function EmulatorChoice({ game, emulators, setError, refresh, fixing, choose }: 
     use(core || game.emulator_choice === "game" ? game.emulator! : null, core ?? undefined);
   return (
     <DialogControlsSection>
-      <DialogControlsSectionHeader>{t("game.emulator")}</DialogControlsSectionHeader>
+      <DialogControlsSectionHeader>{t(chooses ? "game.emulator" : "system.emulator")}</DialogControlsSectionHeader>
       {choices.length > 1 && (
         <DropdownItem
           label={t("system.emulator")}
@@ -573,16 +599,17 @@ function EmulatorChoice({ game, emulators, setError, refresh, fixing, choose }: 
           onChange={(o) => use(o.data)}
         />
       )}
-      {emulatorOf(game, emulators)?.cores && game.core && (
+      {choosesCore && (
         <CoreChoice
           emulator={emulatorOf(game, emulators)!}
           system={game.system}
-          selected={game.core_choice === "game" ? game.core : null}
+          selected={game.core_choice === "game" ? (game.core ?? null) : null}
           inherit={t("game.system_core")}
           busy={fixing}
           onChange={useCore}
         />
       )}
+      <RunnerRow build={game.emulator} core={game.core} emulators={emulators} optionalFiles={optionalFiles} />
     </DialogControlsSection>
   );
 }

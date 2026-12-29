@@ -137,20 +137,22 @@ Steps, each shipped on its own:
   file give way to it.
 - [x] The same component on a game's page; "Fix" and its jump to the platform go. A game with its own emulator or
   core is fixed as itself. The failed run's dialog takes its offers from the function too.
-- [ ] A core's page: installing it, its settings, all its system files, its platforms. The cores installed are rows
-  of the frontend's page, the others folded as builds are; the dropdown goes.
+- [x] A core's page: installing it, its settings, all its system files, its platforms. The cores installed are rows
+  of the frontend's page, the others folded as builds are; the dropdown goes. A platform's and a game's page link to
+  what runs them, and say how many optional files it lacks.
+- [ ] A Flatpak RetroArch, with files of its own: a section per config on a core's page.
 - [ ] CLI: a file required by a core for one of its platforms (a Mega-CD BIOS, asked of no one today as its cores
-  run other platforms), in `doctor` and `emulators files list --system`.
+  run other platforms), in `doctor` and `emulators files list --system`; there the optional ones too, so that a
+  platform's page counts its own and not all its core's.
 - [ ] CLI: each game's core and problems in `games list --long`, so the Games list and the import's result stop
   joining `doctor` and the listing themselves; the import's result by what is missing, with how many games it stops.
 - [ ] A platform's own settings (Wii's language, the PS2's menu) on its page.
 - [ ] CLI: what a game needs of its own (the BIOS of its region, an arcade game's) among `games show`'s problems.
 - [ ] `ux.md`: principle 6 and the screens, as each step lands.
 
-To decide: whether a platform's page says anything of its core's optional files; whether a Flatpak RetroArch, with
-files of its own, is worth a section per config on a core's page; whether the failed run's dialog and the game's page
-point at "Advanced", to choose another emulator, for `game_unsupported`, `emulator_unsupported` and `build_unavailable`
-(today the dialog only closes for them when nothing else can be fixed).
+To decide: whether the failed run's dialog and the game's page point at "Advanced", to choose another emulator, for
+`game_unsupported`, `emulator_unsupported` and `build_unavailable` (today the dialog only closes for them when nothing
+else can be fixed).
 
 ## Later
 

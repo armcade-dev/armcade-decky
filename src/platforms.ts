@@ -1,3 +1,5 @@
+import type { CoreStatus } from "./cli";
+
 // Where a kind of machine goes among its maker's: arcades, home consoles, handhelds, then computers, as a
 // collection is shelved.
 const KINDS = ["arcade", "console", "handheld", "computer"] as const;
@@ -91,6 +93,18 @@ export function byMaker(systems: string[]): [maker: string | undefined, systems:
 
 // The same in one list: the one order for every place platforms are lined up.
 export const inPlatformOrder = (systems: string[]): string[] => byMaker(systems).flatMap(([, list]) => list);
+
+// The cores to install, by platform. Each is there once, under the first platform it runs, its main one: a row for each
+// of its platforms would make a long list longer.
+export function coresToInstall(cores: readonly CoreStatus[]): [system: string, cores: CoreStatus[]][] {
+  const groups = new Map<string, CoreStatus[]>();
+  for (const core of cores) {
+    const [main] = core.systems ?? []; // one without is installed: the CLI gives every core it offers its platforms
+    if (core.installed || !main) continue;
+    groups.set(main, [...(groups.get(main) ?? []), core]);
+  }
+  return inPlatformOrder([...groups.keys()]).map((system) => [system, groups.get(system)!]);
+}
 
 // A platform's name, or its id for one the table lacks.
 export const platformName = (system: string): string => PLATFORMS[system]?.name ?? system;

@@ -9,9 +9,16 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Sega Saturn: its BIOS files by name, and a missing one told as "one of" the two: either region's BIOS is enough.
+- A page for each RetroArch core: installing it, its system files (the optional ones too), its settings and its
+  platforms. RetroArch's page lists the installed ones above its settings and the others, folded, at the end.
+- A game's page links to the settings of the emulator or core that runs it. There and on a platform's page, the link
+  says how many optional system files have not been added.
 
 ### Changed
 
+- A platform run by RetroArch links to its core's settings, not to RetroArch's.
+- Back returns to the row a page was opened from, on the Platforms and Emulators lists and on the page of a platform, a
+  game, an emulator or a core, as it did on the Games list.
 - A platform's page shows an install's or a file's progress, "Cancel" and error next to the button pressed, and any
   other page that needs the same shows it too: another platform's, the emulator's, a game's.
 - A game's page fixes each of its problems in place, system files included; "Fix" and "Set up its platform", which led
@@ -33,6 +40,7 @@ All notable changes to this project are documented here. The format follows
   firmware said only that RPCS3 was missing. The files can be added once the emulator is installed.
 - A platform run by a RetroArch core shows the system files that core lacks, with "Add": before, a missing BIOS
   (SwanStation's, a Saturn core's) stopped the games and the platform's page said nothing.
+- A system file just added to a RetroArch core no longer shows as missing for a moment.
 
 ## [0.9.0] - 2026-12-29
 

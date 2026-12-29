@@ -2,7 +2,7 @@ import { DialogButton, Field } from "@decky/ui";
 import { type ReactElement, type ReactNode, useEffect, useState } from "react";
 import * as cli from "./cli";
 import type { CliError, Emulator, Envelope, SystemFile } from "./cli";
-import { ActionStatus, type Actions, lines, Loading, useActions } from "./common";
+import { ActionStatus, type Actions, lines, Loading, takesFocus, useActions } from "./common";
 import { configBuildIn, coreName, namesOf } from "./emulators";
 import { fileJob, installJob, waitsForBuild } from "./fixes";
 import type { FilesFix, InstallFix, PrepareFix, ProblemFix } from "./fixes";
@@ -19,17 +19,18 @@ interface Props {
   fixes: ProblemFix[]; // fixesFor's, of the problems of one platform or one game
   emulators: Emulator[]; // to name builds and cores, and to know a build's program
   busy: boolean; // no fix can be started: one is being done, or the problems are being read again
+  onLoaded: (row: string) => void; // the files of a fix are drawn: filesRow
 }
 
 // What a row needs besides its fix.
-interface RowContext extends Omit<Props, "fixes"> {
+interface RowContext extends Omit<Props, "fixes" | "onLoaded"> {
   text: (problem: CliError) => string;
   keepFocusOn: (row: string) => void;
 }
 
 // The problems of a platform or a game, each with its fix in place. A fix acts on what the problem names, never on the
 // page it is drawn on.
-export function Problems({ fixes, emulators, busy }: Props) {
+export function Problems({ fixes, emulators, busy, onLoaded }: Props) {
   const focus = useKeptFocus();
   const names = namesOf(emulators);
   const text = (p: CliError) => {
@@ -45,7 +46,8 @@ export function Problems({ fixes, emulators, busy }: Props) {
       case "files":
         return (
           <FileRows
-            key={`files:${fix.build}:${fix.core ?? ""}`}
+            key={filesRow(fix)}
+            onLoaded={() => onLoaded(filesRow(fix))}
             fix={fix}
             problems={problems}
             awaitsInstall={waitsForBuild(fix, fixes)}
@@ -63,6 +65,12 @@ export function Problems({ fixes, emulators, busy }: Props) {
   return <div {...focus.props}>{fixes.map(block)}</div>;
 }
 
+const filesRow = (fix: FilesFix) => `files:${fix.build}:${fix.core ?? ""}`;
+
+// Whether the rows of all of them are drawn: the files of some are read apart.
+export const problemsLoaded = (fixes: readonly ProblemFix[], isLoaded: (row: string) => boolean): boolean =>
+  fixes.every(({ fix }) => fix.kind !== "files" || isLoaded(filesRow(fix)));
+
 // The actions of one row: its job is found again from any page by what it does, and its progress and error show there.
 function useRowActions(row: string, job: JobKeys, { busy, keepFocusOn }: RowContext): Actions {
   const actions = useActions(job);
@@ -72,9 +80,6 @@ function useRowActions(row: string, job: JobKeys, { busy, keepFocusOn }: RowCont
   };
   return { ...actions, busy: busy || actions.busy, runJob };
 }
-
-// Whether the row itself takes the focus: its button cannot, and it has no progress bar to. Else Steam's default.
-const takesFocus = ({ busy, job }: Pick<Actions, "busy" | "job">): true | undefined => (busy && !job) || undefined;
 
 function InstallRow({ fix, problems, ...context }: { fix: InstallFix; problems: CliError[] } & RowContext) {
   const { emulators, text } = context;
@@ -139,16 +144,21 @@ interface FileRowsProps extends RowContext {
   fix: FilesFix;
   problems: CliError[];
   awaitsInstall: boolean; // its build's
+  onLoaded: () => void;
 }
 
 // The problem says which files are needed; the emulator's list, only what each is and what it accepts.
-function FileRows({ fix, problems, awaitsInstall, ...context }: FileRowsProps) {
+function FileRows({ fix, problems, awaitsInstall, onLoaded, ...context }: FileRowsProps) {
   const [list, setList] = useState<Envelope<{ files: SystemFile[] }>>();
   // Again with each answer of doctor, which brings the problem anew: a list that failed gets another chance. The rows
   // stay meanwhile.
   useEffect(() => {
     let current = true;
-    cli.emulatorsFilesList(fix.build, fix.core).then((r) => current && setList(r));
+    cli.emulatorsFilesList(fix.build, fix.core).then((r) => {
+      if (!current) return;
+      setList(r);
+      onLoaded();
+    });
     return () => void (current = false);
   }, [problems[0]]);
   if (!list) return <Loading />;
@@ -158,7 +168,7 @@ function FileRows({ fix, problems, awaitsInstall, ...context }: FileRowsProps) {
       {/* A file without a row of its own is still mentioned. */}
       {rows.length < fix.keys.length && (
         <TextRow
-          id={`files:${fix.build}:${fix.core ?? ""}`}
+          id={filesRow(fix)}
           label={lines(problems.map(context.text))}
           description={list.ok ? undefined : errorText(list.error, namesOf(context.emulators))}
         />

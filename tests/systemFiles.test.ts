@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SystemFile } from "../src/cli.ts";
-import { listedFile, neededFiles } from "../src/systemFiles.ts";
+import { listedFile, neededFiles, optionalFor, optionalNotAdded } from "../src/systemFiles.ts";
 
 const file = (key: string, rest: Partial<SystemFile> = {}): SystemFile => ({
   key,
@@ -63,4 +63,26 @@ test("a file the emulator does not list has no row", () => {
 test("a file a problem names is not there, though the list found one in another build's folder", () => {
   const [row] = neededFiles(filesFix(["bios"]), [file("bios", { missing: false, path: "/flatpak/bios" })]);
   assert.equal(row.file.path, undefined);
+});
+
+test("the optional files not added are the ones not required and not there, not the rest of a set", () => {
+  const optional = { required: false, missing: false };
+  const files = [
+    file("bios"),
+    file("jp", { set: "bios", missing: false }),
+    file("dc_boot", optional),
+    file("dc_flash", { ...optional, path: "/dc_flash.bin" }),
+    file("naomi", optional),
+  ];
+  assert.equal(optionalNotAdded(files), 2);
+  assert.equal(optionalNotAdded([]), 0);
+});
+
+test("a count of optional files is of the build and the core it was made for, and no other", () => {
+  const counted = { emulator: "retroarch", core: "flycast", count: 2 };
+  assert.equal(optionalFor(counted, "retroarch", "flycast"), 2);
+  assert.equal(optionalFor(counted, "retroarch", "mgba"), 0);
+  assert.equal(optionalFor(counted, "dolphin", undefined), 0);
+  assert.equal(optionalFor({ emulator: "dolphin", count: 1 }, "dolphin", undefined), 1);
+  assert.equal(optionalFor(undefined, "dolphin", undefined), 0);
 });

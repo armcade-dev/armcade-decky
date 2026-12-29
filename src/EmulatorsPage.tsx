@@ -5,17 +5,17 @@ import {
   DialogControlsSectionHeader,
   Field,
   Focusable,
-  Navigation,
   showModal,
 } from "@decky/ui";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FaChevronDown, FaChevronUp, FaDownload } from "react-icons/fa";
+import { FaChevronDown, FaChevronRight, FaChevronUp, FaDownload } from "react-icons/fa";
 import * as cli from "./cli";
-import type { CliError, Emulator, SystemChoice, SystemFile } from "./cli";
+import type { CliError, CoreStatus, Emulator, SystemChoice, SystemFile } from "./cli";
 import {
   ActionStatus,
   fitted,
   lines,
+  LinkRow,
   Loading,
   SubPage,
   tappable,
@@ -23,31 +23,36 @@ import {
   useBuildsRunning,
   useRunning,
 } from "./common";
-import { CoreSection } from "./CorePage";
 import { EmulatorSettings } from "./EmulatorSettings";
-import { buildActions, configs, iconOf, namesOf, Program, programs } from "./emulators";
+import { buildActions, configs, frontendOf, iconOf, mainBuild, namesOf, Program, programs } from "./emulators";
 import { EmulatorIcon, State } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
 import { installJob } from "./fixes";
-import { emulatorRoute } from "./navigation";
+import { coreRoute, emulatorRoute, follow } from "./navigation";
 import { gameDirs, libraryRoots } from "./install";
 import { PlatformRow } from "./PlatformRow";
+import { coresToInstall, platformShortName } from "./platforms";
 import { openBios, openEmulator } from "./steam";
 import { ListedFile } from "./SystemFileRow";
 import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
+import { useLoaded } from "./useLoaded";
 import { usePageReads } from "./usePageReads";
+import { useReturnFocus } from "./useReturnFocus";
 
-// Two platforms by name, more as a count: RetroArch's would fill the row. Its page lists them all.
-const systemNames = ({ systems }: Program) =>
+// Two platforms by name, more as a count: RetroArch's would fill the row. Its cores' rows name them all.
+const systemNames = (systems: string[]) =>
   systems.length > 2
     ? t("status.on_platforms", { count: systems.length })
     : systems.map((s) => nameOf("system", s)).join(", ");
 
 // Every emulator built for the device: the installed ones, and the ones to install. Importing games installs what
-// they need, so this page is for adding one by hand, updating and configuring.
-export function EmulatorsPage() {
+// they need, so this page is for adding one by hand, updating and configuring. returnTo: the page just come
+// back from.
+export function EmulatorsPage({ returnTo }: { returnTo?: string }) {
   const [list, setList] = useState<Emulator[] | CliError | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
+  const [back] = useState(returnTo);
+  const rows = useReturnFocus(list && back);
   const available = list && !("code" in list) ? programs(list).filter((p) => !p.builds.some((b) => b.installed)) : [];
   const installing = useRunning(available.map((p) => buildJob(p.builds[0])));
   const { reading } = usePageReads(async (take) => {
@@ -64,9 +69,8 @@ export function EmulatorsPage() {
 
   const names = namesOf(list);
   const installed = programs(list).filter((p) => p.builds.some((b) => b.installed));
-  const open = (p: Program) => Navigation.Navigate(emulatorRoute(p.adapter));
   return (
-    <>
+    <div ref={rows}>
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("emulators.installed")}</DialogControlsSectionHeader>
         {installed.length === 0 && <Field focusable description={t("emulators.none_installed")} />}
@@ -76,18 +80,16 @@ export function EmulatorsPage() {
           const pending = updates.filter((u) => builds.some((b) => b.id === u.emulator));
           const problems = [...new Map(builds.flatMap((b) => b.problems).map((x) => [x.code, x])).values()];
           return (
-            <Field
+            <LinkRow
               key={p.adapter}
-              focusable
+              to={emulatorRoute(p.adapter)}
               icon={<EmulatorIcon name={p.name} icon={iconOf(p.builds)} />}
               label={p.name}
               description={lines([
-                `${systemNames(p)} · ${builds.map((b) => `${b.name} ${b.current?.version ?? ""}`.trim()).join(", ")}`,
+                `${systemNames(p.systems)} · ${builds.map((b) => `${b.name} ${b.current?.version ?? ""}`.trim()).join(", ")}`,
                 ...pending.map((u) => t("emulators.update_available", { emulator: u.name, latest: u.latest })),
                 ...problems.map((x) => errorText(x, names)),
               ])}
-              {...tappable}
-              onActivate={() => open(p)}
             >
               {problems.length > 0 ? (
                 <State tone="warn">{tn("state.problems", problems.length)}</State>
@@ -96,7 +98,7 @@ export function EmulatorsPage() {
               ) : (
                 <State tone="ok">{t("state.ready")}</State>
               )}
-            </Field>
+            </LinkRow>
           );
         })}
       </DialogControlsSection>
@@ -104,10 +106,10 @@ export function EmulatorsPage() {
         <DialogControlsSectionHeader>{t("emulators.available")}</DialogControlsSectionHeader>
         {available.length === 0 && <Field focusable description={t("emulators.all_installed")} />}
         {available.map((p) => (
-          <AvailableProgram key={p.adapter} program={p} busy={busy} names={names} onDetails={() => open(p)} />
+          <AvailableProgram key={p.adapter} program={p} busy={busy} names={names} />
         ))}
       </DialogControlsSection>
-    </>
+    </div>
   );
 }
 
@@ -118,18 +120,21 @@ interface AvailableProgramProps {
   program: Program;
   busy: boolean; // one of the page's is being installed, or the list is being read again
   names: Record<string, string>;
-  onDetails: () => void;
 }
 
-function AvailableProgram({ program, busy, names, onDetails }: AvailableProgramProps) {
+function AvailableProgram({ program, busy, names }: AvailableProgramProps) {
   const [build] = program.builds;
   const actions = useActions(buildJob(build));
   const install = () =>
     actions.runJob(t("import.installing", { emulator: build.name }), (j) => cli.emulatorsInstall(j, build.id));
   return (
     <>
-      <Field icon={<EmulatorIcon name={program.name} />} label={program.name} description={systemNames(program)}>
-        <AvailableActions busy={busy} onInstall={install} onDetails={onDetails} />
+      <Field
+        icon={<EmulatorIcon name={program.name} />}
+        label={program.name}
+        description={systemNames(program.systems)}
+      >
+        <AvailableActions busy={busy} onInstall={install} details={emulatorRoute(program.adapter)} />
       </Field>
       <ActionStatus actions={actions} names={names} />
     </>
@@ -138,7 +143,8 @@ function AvailableProgram({ program, busy, names, onDetails }: AvailableProgramP
 
 // Install and Details, in the half of the row Steam gives its controls. Where both texts do not fit (a narrow screen, a
 // long language), Details becomes "…", then Install its icon; the footer still names the focused one.
-function AvailableActions(props: { busy: boolean; onInstall: () => void; onDetails: () => void }) {
+// details: the page it opens, Back from which gives it the focus again.
+function AvailableActions(props: { busy: boolean; onInstall: () => void; details: string }) {
   const row = useRef<HTMLDivElement>(null);
   // How many of the two are shortened; an object, so that starting over at none measures again.
   const [{ shortened }, setFit] = useState({ shortened: 0 });
@@ -163,9 +169,15 @@ function AvailableActions(props: { busy: boolean; onInstall: () => void; onDetai
       >
         {shortened > 1 ? <FaDownload /> : t("system.install")}
       </DialogButton>
-      <DialogButton style={fitted} onClick={props.onDetails} onOKActionDescription={t("emulators.details")}>
-        {shortened > 0 ? "…" : t("emulators.details")}
-      </DialogButton>
+      <div data-key={props.details} style={{ flexShrink: 0 }}>
+        <DialogButton
+          style={fitted}
+          onClick={() => follow(props.details)}
+          onOKActionDescription={t("emulators.details")}
+        >
+          {shortened > 0 ? "…" : t("emulators.details")}
+        </DialogButton>
+      </div>
     </Focusable>
   );
 }
@@ -217,10 +229,13 @@ async function load(adapter: string): Promise<PageState | CliError> {
 const SHOWN = new Set(["emulator_missing", "system_files_missing"]);
 
 // One emulator: its builds (install, update, remove; the ones not installed folded away), the platforms it runs, and
-// the settings and system files of each config its installed builds read (one, unless a Flatpak keeps its own).
-export function EmulatorPage({ adapter }: { adapter: string }) {
+// the settings and system files of each config its installed builds read (one, unless a Flatpak keeps its own). A
+// frontend (RetroArch) has its cores in place of platforms and files.
+// returnTo: the page just come back from.
+export function EmulatorPage({ adapter, returnTo }: { adapter: string; returnTo?: string }) {
   const [state, setState] = useState<PageState | CliError | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
+  const [back] = useState(returnTo);
   // An install or an update of a build, its cores' and its files' may have been started from any page; a game being
   // prepared with a build holds it too.
   const builds = state && !("code" in state) ? state.emulators.filter((e) => e.adapter === adapter) : [];
@@ -238,7 +253,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   const own = useActions(`emulator:${adapter}`, refresh);
   const actions = { ...own, busy: own.busy || running || reading };
   const [more, setMore] = useState(false); // the builds that are not installed, unfolded
-  const [changes, setChanges] = useState(0); // of the emulator's own settings, which its cores follow
+  const { onLoaded, isLoaded } = useLoaded();
   const [opening, setOpening] = useState<string>(); // the build being opened, until Steam has started it
 
   if (state === undefined) return <SubPage title="Armcade">{<Loading />}</SubPage>;
@@ -249,16 +264,19 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   const installed = program.builds.filter((b) => b.installed);
   // The builds in sight: the installed ones, or the main one to install. The rest (nightly, other compilers) are
   // for the few who look for them, and stay folded.
-  const main = program.builds.find((b) => b.id === adapter) ?? program.builds[0];
-  const inSight = installed.length > 0 ? installed : [main];
+  const inSight = installed.length > 0 ? installed : [mainBuild(program)];
   const folded = program.builds.filter((b) => !inSight.includes(b));
-  // A frontend (RetroArch): the build its cores are installed and read through, the installed one if any.
-  const frontend = program.builds.some((b) => b.cores) ? (installed[0] ?? main) : undefined;
+  const frontend = frontendOf(program);
   // One settings and system files section per config, each set through its first build and named after it when
   // there are several.
   const groups = configs(program.builds);
   const targets = groups.map(([build]) => build);
   const { busy } = actions;
+  // The settings of each: the emulator's, and what it keeps for one platform alone (a console's language), when it runs
+  // several.
+  const ofOnePlatform = program.systems.length > 1 && !frontend ? program.systems : [];
+  const settingsOf = (target: Emulator, system = "") => `${target.id}:${system}`;
+  const settled = targets.every((target) => ["", ...ofOnePlatform].every((s) => isLoaded(settingsOf(target, s))));
 
   const remove = (e: Emulator) =>
     showModal(
@@ -292,7 +310,7 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
   const bootsBios = !!ps2Config && (state.files[ps2Config[0].id] ?? []).every((f) => !f.missing);
 
   return (
-    <SubPage title={program.name}>
+    <SubPage title={program.name} returnTo={back} settled={settled}>
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("emulators.builds")}</DialogControlsSectionHeader>
         {installed.length > 0 && <CheckUpdates onChecked={setUpdates} />}
@@ -322,16 +340,24 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
         )}
         <ActionStatus actions={actions} names={names} />
       </DialogControlsSection>
-      {/* A frontend's files and platforms, and many settings, are its cores': they go with the core chosen below. */}
+      {/* A frontend's files and platforms, and many settings, are its cores': each has a page of its own. */}
+      {frontend && <InstalledCores frontend={frontend} />}
       {targets.map((target) => (
         <Fragment key={target.id}>
-          <EmulatorSettings emulator={target} emulators={state.emulators} onChange={() => setChanges((n) => n + 1)} />
-          {/* What it keeps for one platform alone (a console's language), when it runs several. */}
-          {program.systems.length > 1 &&
-            !frontend &&
-            program.systems.map((s) => (
-              <EmulatorSettings key={s} emulator={target} emulators={state.emulators} system={s} />
-            ))}
+          <EmulatorSettings
+            emulator={target}
+            emulators={state.emulators}
+            onLoaded={() => onLoaded(settingsOf(target))}
+          />
+          {ofOnePlatform.map((s) => (
+            <EmulatorSettings
+              key={s}
+              emulator={target}
+              emulators={state.emulators}
+              system={s}
+              onLoaded={() => onLoaded(settingsOf(target, s))}
+            />
+          ))}
           {!frontend && (state.files[target.id] ?? []).length > 0 && (
             <DialogControlsSection>
               <DialogControlsSectionHeader>
@@ -344,27 +370,71 @@ export function EmulatorPage({ adapter }: { adapter: string }) {
           )}
         </Fragment>
       ))}
-      {frontend ? (
-        <CoreSection
-          frontend={frontend}
-          installed={installed.length > 0}
-          systems={state.systems}
-          emulators={state.emulators}
-          busy={busy}
-          version={changes}
-        />
-      ) : (
+      {!frontend && (
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("nav.platforms")}</DialogControlsSectionHeader>
           {program.systems.map((system) => (
-            <PlatformRow key={system} system={system} systems={state.systems} names={names} />
+            <PlatformRow key={system} system={system} systems={state.systems} emulators={state.emulators} />
           ))}
         </DialogControlsSection>
       )}
       {bootsBios && <ConsoleMenu system="ps2" />}
+      {frontend && <CoresToInstall frontend={frontend} returnTo={back} />}
     </SubPage>
   );
 }
+
+function InstalledCores({ frontend }: { frontend: Emulator }) {
+  const installed = (frontend.cores ?? []).filter((c) => c.installed);
+  if (installed.length === 0) return null;
+  return (
+    <DialogControlsSection>
+      <DialogControlsSectionHeader>{t("cores.installed")}</DialogControlsSectionHeader>
+      {installed.map((core) => (
+        <CoreRow key={core.id} frontend={frontend} core={core} />
+      ))}
+    </DialogControlsSection>
+  );
+}
+
+// Some seventy cores: folded, and last on the page, so that nothing is below them. Unfolded from the start on the way
+// back from one of them.
+function CoresToInstall({ frontend, returnTo }: { frontend: Emulator; returnTo?: string }) {
+  const groups = coresToInstall(frontend.cores ?? []);
+  const cores = groups.flatMap(([, list]) => list);
+  const [open, setOpen] = useState(() => cores.some((c) => coreRoute(frontend.adapter, c.id) === returnTo));
+  if (cores.length === 0) return null;
+  return (
+    <>
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("cores.available")}</DialogControlsSectionHeader>
+        <Field focusable label={tn("cores.count", cores.length)} {...tappable} onActivate={() => setOpen(!open)}>
+          {open ? <FaChevronUp /> : <FaChevronDown />}
+        </Field>
+      </DialogControlsSection>
+      {open &&
+        groups.map(([system, list]) => (
+          <DialogControlsSection key={system}>
+            <DialogControlsSectionHeader>{nameOf("system", system)}</DialogControlsSectionHeader>
+            {list.map((core) => (
+              <CoreRow key={core.id} frontend={frontend} core={core} />
+            ))}
+          </DialogControlsSection>
+        ))}
+    </>
+  );
+}
+
+// Every platform it runs, by its short name: the heading it is under names one alone.
+const CoreRow = ({ frontend, core }: { frontend: Emulator; core: CoreStatus }) => (
+  <LinkRow
+    to={coreRoute(frontend.adapter, core.id)}
+    label={core.name}
+    description={core.systems?.map(platformShortName).join(", ")}
+  >
+    <FaChevronRight />
+  </LinkRow>
+);
 
 interface BuildRowProps {
   build: Emulator;

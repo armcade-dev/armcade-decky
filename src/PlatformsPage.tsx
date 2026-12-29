@@ -12,8 +12,8 @@ import { useEffect, useState } from "react";
 import { FaChevronRight, FaPlus } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Doctor, Emulator, Envelope, SystemChoice } from "./cli";
-import { ActionStatus, lines, Loading, SubPage, tappable, useActions, useRunning } from "./common";
-import { configBuildIn, namesOf, programs } from "./emulators";
+import { ActionStatus, lines, LinkRow, Loading, SubPage, useActions, useRunning } from "./common";
+import { configBuildIn, namesOf } from "./emulators";
 import { CoreChoice } from "./Cores";
 import { fixesFor, jobsOf } from "./fixes";
 import { EmulatorIcon, PlatformIcon, State, ToneIcon } from "./icons";
@@ -21,18 +21,23 @@ import { errorText, nameOf, t, tn } from "./i18n";
 import { platformCounts } from "./filter";
 import { byMaker, inPlatformOrder } from "./platforms";
 import { forgetLibrary, useLibrary } from "./library";
-import { ADD_ROUTE, emulatorRoute, extrasRoute, openGamesOf, platformRoute } from "./navigation";
+import { ADD_ROUTE, extrasRoute, GAMES, openGamesOf, platformRoute } from "./navigation";
 import { UPDATES_DIR } from "./ExtrasReview";
-import { Problems } from "./Problems";
+import { Problems, problemsLoaded } from "./Problems";
+import { countOptionalFiles, RunnerRow } from "./RunnerRow";
 import { sizeText } from "./size";
+import { useLoaded } from "./useLoaded";
 import { usePageReads } from "./usePageReads";
 import { usePending } from "./usePending";
+import { useReturnFocus } from "./useReturnFocus";
 
 // The platforms: for the ones with games, how many, what runs them and what stops them (the quick access panel's
-// status opens here); then the ones without, which nothing is asked of.
-export function PlatformsPage() {
+// status opens here); then the ones without, which nothing is asked of. returnTo: the page just come back from.
+export function PlatformsPage({ returnTo }: { returnTo?: string }) {
   const library = useLibrary();
   const [doctor, setDoctor] = useState<Doctor | CliError | undefined>();
+  const [back] = useState(returnTo);
+  const rows = useReturnFocus(library && doctor && back);
   useEffect(() => {
     cli.doctor().then((r) => setDoctor(r.ok ? r.data : r.error));
   }, []);
@@ -53,30 +58,28 @@ export function PlatformsPage() {
     const count = counts.find(([s]) => s === system)![1];
     const problems = doctor.systems.find((s) => s.system === system)?.problems ?? [];
     return (
-      <Field
+      <LinkRow
         key={system}
-        focusable
+        to={platformRoute(system)}
         icon={<PlatformIcon system={system} />}
         label={nameOf("system", system)}
         description={lines([
           `${tn("games.count", count)} · ${emulatorOf(system)}`,
           ...problems.map((p) => errorText(p, names)),
         ])}
-        {...tappable}
-        onActivate={() => Navigation.Navigate(platformRoute(system))}
       >
         {problems.length === 0 ? (
           <State tone="ok">{t("state.ready")}</State>
         ) : (
           <State tone="warn">{tn("state.problems", problems.length)}</State>
         )}
-      </Field>
+      </LinkRow>
     );
   };
   // One section per maker; the platforms of no known maker in a last one.
   const makers = byMaker(counts.map(([system]) => system));
   return (
-    <>
+    <div ref={rows}>
       {/* The page Armcade opens on: with no games yet, the way to the first ones comes first. */}
       {counts.length === 0 && (
         <Field label={t("platform.none")}>
@@ -106,19 +109,17 @@ export function PlatformsPage() {
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("platform.no_games")}</DialogControlsSectionHeader>
           {without.map((system) => (
-            <Field
+            <LinkRow
               key={system}
-              focusable
+              to={platformRoute(system)}
               icon={<PlatformIcon system={system} />}
               label={nameOf("system", system)}
               description={emulatorOf(system)}
-              {...tappable}
-              onActivate={() => Navigation.Navigate(platformRoute(system))}
             />
           ))}
         </DialogControlsSection>
       )}
-    </>
+    </div>
   );
 }
 
@@ -126,6 +127,7 @@ export function PlatformsPage() {
 interface Runner {
   choice: SystemChoice;
   emulators: Emulator[];
+  optionalFiles: number; // of what runs them, not added
   extrasDir?: string; // the folder its emulator reads updates and DLC from ("" unset); absent when it reads none
 }
 
@@ -133,17 +135,22 @@ async function loadRunner(system: string): Promise<Runner | CliError> {
   const [systems, list] = await Promise.all([cli.systemsList(), cli.emulatorsList()]);
   if (!systems.ok) return systems.error;
   if (!list.ok) return list.error;
+  const { emulators } = list.data;
   const choice = systems.data.systems.find((s) => s.system === system) ?? { system, choice: "default" as const };
   // Updates and DLC are the emulator's to read from a folder when it has that setting (Eden's `updates.dir`).
-  const specs = choice.emulator ? await cli.configSpecs(choice.emulator, null, null) : undefined;
+  const [specs, optionalFiles] = await Promise.all([
+    choice.emulator ? cli.configSpecs(choice.emulator, null, null) : undefined,
+    countOptionalFiles(choice.emulator, choice.core, emulators),
+  ]);
   const extrasDir = specs?.ok ? specs.data.settings.find((s) => s.key === UPDATES_DIR)?.value : undefined;
-  return { choice, emulators: list.data.emulators, extrasDir };
+  return { choice, emulators, optionalFiles, extrasDir };
 }
 
 // One platform: the emulator that runs its games, changed here, with what stops them and its fix, and the way to its
-// page, where its settings are; then its games.
-export function PlatformPage({ system }: { system: string }) {
+// page (its core's, for a frontend), where its settings are; then its games. returnTo: the page just come back from.
+export function PlatformPage({ system, returnTo }: { system: string; returnTo?: string }) {
   const [state, setState] = useState<Runner | CliError | undefined>();
+  const [back] = useState(returnTo);
   const [doctor, setDoctor] = useState<Envelope<Doctor> | undefined>(); // it takes longer: the page does not wait for it
   const problems = doctor?.ok ? doctor.data.systems.find((s) => s.system === system)?.problems : undefined;
   const emulators = state && !("code" in state) ? state.emulators : [];
@@ -161,6 +168,8 @@ export function PlatformPage({ system }: { system: string }) {
   const choose = (emulator: string, core?: string | null) =>
     track(actions.act(() => cli.systemsUse(system, emulator, core)));
   const library = useLibrary();
+  const { onLoaded, isLoaded } = useLoaded();
+  const settled = !!doctor && !!library && problemsLoaded(fixes, isLoaded);
   const title = nameOf("system", system);
 
   if (state === undefined) return <SubPage title={title}>{<Loading />}</SubPage>;
@@ -169,10 +178,8 @@ export function PlatformPage({ system }: { system: string }) {
   const names = namesOf(state.emulators);
   const choices = state.emulators.filter((e) => e.systems.includes(system));
   const current = choices.find((e) => e.id === state.choice.emulator);
-  const program = programs(state.emulators).find((p) => p.adapter === current?.adapter);
   const games = library && !("code" in library) ? library.games.filter((g) => g.game?.system === system) : [];
   const size = games.reduce((n, g) => n + (g.game?.size ?? 0), 0);
-  const openEmulator = () => program && Navigation.Navigate(emulatorRoute(program.adapter));
 
   const removeGames = () =>
     showModal(
@@ -194,7 +201,7 @@ export function PlatformPage({ system }: { system: string }) {
   const icon = current && <EmulatorIcon name={current.name} icon={current.current?.icon} />;
 
   return (
-    <SubPage title={title}>
+    <SubPage title={title} returnTo={back} settled={settled}>
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("system.emulator")}</DialogControlsSectionHeader>
         {current && choices.length === 1 && <Field focusable icon={icon} label={current.name} description={version} />}
@@ -224,34 +231,23 @@ export function PlatformPage({ system }: { system: string }) {
         )}
         <ActionStatus actions={actions} names={names} />
         {!doctor && <Loading />}
-        <Problems fixes={fixes} emulators={state.emulators} busy={fixing || reading || choosing} />
+        <Problems fixes={fixes} emulators={state.emulators} busy={fixing || reading || choosing} onLoaded={onLoaded} />
         {doctor && !doctor.ok && (
           <Field focusable icon={<ToneIcon tone="warn" />} description={errorText(doctor.error, names)} />
         )}
-        {program && (
-          <Field
-            focusable
-            label={t("platform.settings", { emulator: program.name })}
-            description={t("platform.settings_help")}
-            {...tappable}
-            onActivate={openEmulator}
-          >
-            <FaChevronRight />
-          </Field>
-        )}
+        <RunnerRow
+          build={state.choice.emulator}
+          core={state.choice.core}
+          emulators={state.emulators}
+          optionalFiles={state.optionalFiles}
+        />
       </DialogControlsSection>
       {current?.installed && state.extrasDir !== undefined && (
         <DialogControlsSection>
           <DialogControlsSectionHeader>{t("game.extras")}</DialogControlsSectionHeader>
-          <Field
-            focusable
-            label={t("extras.add")}
-            description={state.extrasDir || t("extras.help")}
-            {...tappable}
-            onActivate={() => Navigation.Navigate(extrasRoute(system))}
-          >
+          <LinkRow to={extrasRoute(system)} label={t("extras.add")} description={state.extrasDir || t("extras.help")}>
             <FaChevronRight />
-          </Field>
+          </LinkRow>
         </DialogControlsSection>
       )}
       <DialogControlsSection>
@@ -260,15 +256,14 @@ export function PlatformPage({ system }: { system: string }) {
         {library && games.length === 0 && <Field focusable description={t("platform.none")} />}
         {games.length > 0 && (
           <>
-            <Field
-              focusable
+            <LinkRow
+              to={GAMES}
               label={tn("games.count", games.length)}
               description={sizeText(size)}
-              {...tappable}
               onActivate={() => openGamesOf(system)}
             >
               <FaChevronRight />
-            </Field>
+            </LinkRow>
             <Field label={t("platform.remove")} description={t("platform.remove_help")}>
               <DialogButton onClick={removeGames}>{t("library.remove")}</DialogButton>
             </Field>

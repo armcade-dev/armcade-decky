@@ -29,8 +29,9 @@ import { errorText, nameOf, t, tn } from "./i18n";
 import { useImportActivity } from "./Import";
 import { filtered, hasOwn, platformCounts, problemsOf } from "./filter";
 import type { Filter, LibraryGame } from "./filter";
+import type { FollowedLink } from "./followedLinks";
 import { forgetLibrary, readLibrary, removeGames, setGroupDiscs, useLibrary, useRaLibrary } from "./library";
-import { ADD_ROUTE, gameRoute, takeGamesOf } from "./navigation";
+import { ADD_ROUTE, follow, gameRoute, takeGamesOf } from "./navigation";
 import { inPlatformOrder, platformShortName } from "./platforms";
 import { raMark } from "./raView";
 import { canHide, setHidden } from "./steam";
@@ -38,13 +39,11 @@ import type { Shortcut } from "./steam";
 import { createStore } from "./store";
 import { stepTab, Tabs } from "./Tabs";
 import type { Tab } from "./Tabs";
+import { useReturnFocus } from "./useReturnFocus";
 import { useStore } from "./useStore";
 
 // What the list shows, kept while the plugin is loaded: coming back from a game's page finds the same games.
 const gamesFilter = createStore<Filter>({ query: "" });
-// The game whose page was opened from the list, and its place in it: back from that page (returnTo), the list is
-// drawn down to it and the focus put on it, whatever Steam restores (nothing, on a touch screen).
-const gameLeft = createStore<{ appid: number; at: number } | undefined>(undefined);
 
 // The tab of the games something stops, among the platforms' own: no platform has this id.
 const PROBLEMS = "problems";
@@ -127,14 +126,14 @@ function askSpare(spare: Shortcut[]) {
 
 // Games: the ones in Steam, to manage. Not a library to play from: Steam's is. Bringing games in has a page of
 // its own.
-export function GamesPage({ returnTo }: { returnTo?: number }) {
+// returnTo: the link to a game's page just come back from: the list is drawn down to the game, which takes the focus.
+export function GamesPage({ returnTo }: { returnTo?: FollowedLink }) {
   const library = useLibrary();
   const ra = useRaLibrary();
   const activity = useImportActivity();
   const filter = useStore(gamesFilter);
-  const [back] = useState(() => (gameLeft.get()?.appid === returnTo ? gameLeft.get() : undefined));
+  const [back] = useState(returnTo);
   const [limit, setLimit] = useState(() => windowTo(back?.at ?? 0));
-  const focusBack = useRef(back?.appid);
   const [selected, setSelected] = useState<Set<number> | undefined>(); // undefined: not selecting
   const spare = library && !("code" in library) ? library.spare : undefined;
   // Asked once while the page is open: the library is read again behind the question, and gives the same entries.
@@ -153,22 +152,13 @@ export function GamesPage({ returnTo }: { returnTo?: number }) {
 
   // The row in focus goes away with its tab, and Steam would send the focus off to the sidebar: after a move with
   // the bumpers the new tab's first game takes it.
-  const list = useRef<HTMLDivElement>(null);
+  const list = useReturnFocus(library && back?.to);
   const refocus = useRef(false);
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
     list.current?.querySelector<HTMLElement>("[tabindex]")?.focus();
   }, [filter.system, filter.problems]);
-  useEffect(() => gameLeft.set(undefined), []);
-  // Back from a game's page, its row takes the focus once the library is read, and drawn with it. One not drawn at
-  // its place (gone, games added before it meanwhile, no list) leaves the focus to Steam, and is not taken later.
-  useEffect(() => {
-    if (focusBack.current === undefined || library === undefined) return;
-    const row = list.current?.querySelector(`[data-key="${focusBack.current}"]`);
-    focusBack.current = undefined;
-    row?.querySelector<HTMLElement>("[tabindex]")?.focus();
-  });
 
   const add = () => Navigation.Navigate(ADD_ROUTE);
   const addButton = (
@@ -245,10 +235,7 @@ export function GamesPage({ returnTo }: { returnTo?: number }) {
       <BulkActions games={picked} emulators={library.emulators} hide={hide} done={() => setSelected(undefined)} />,
     );
   // A game's page, from its row (at: its place in the list).
-  const open = (g: LibraryGame, at: number) => {
-    gameLeft.set({ appid: g.shortcut.appid, at });
-    Navigation.Navigate(gameRoute(g.shortcut.appid));
-  };
+  const open = (g: LibraryGame, at: number) => follow(gameRoute(g.shortcut.appid), at);
   // A game's own menu, as Steam gives every game one: on the Menu button, or a long press on a touch screen. What
   // can be done to a game is there, and not on a button each: the footer has room for few hints.
   const menu = (g: LibraryGame, at: number, target?: EventTarget | null) =>
@@ -307,7 +294,7 @@ export function GamesPage({ returnTo }: { returnTo?: number }) {
         rows={games}
         limit={limit}
         onMore={() => setLimit((n) => n + ROWS_PER_WINDOW)}
-        keyOf={(g) => g.shortcut.appid}
+        keyOf={(g) => gameRoute(g.shortcut.appid)}
       >
         {(g, at) => {
           const { appid, name } = g.shortcut;

@@ -31,13 +31,12 @@ interface Props {
   system?: string; // one of the emulator's systems: what it keeps for that one alone
   core?: { id: string; name: string; systems?: string[] }; // a frontend's core: its settings, or the one game runs on
   game?: string; // a game's path: its own
-  version?: number; // read again when it changes: a wider level's settings did
-  onChange?: () => void;
+  onLoaded?: () => void; // they are drawn
 }
 
 // The settings of one level: the emulator's, one of its systems', a core's or a game's. The first option of
 // each says whose value applies when it is another level's.
-export function EmulatorSettings({ emulator, emulators, system, core, game, version, onChange }: Props) {
+export function EmulatorSettings({ emulator, emulators, system, core, game, onLoaded }: Props) {
   const [specs, setSpecs] = useState<SettingSpec[] | CliError | undefined>();
   const [error, setError] = useState<CliError | undefined>();
   const names = Object.fromEntries(emulators.map((e) => [e.id, e.name]));
@@ -50,11 +49,13 @@ export function EmulatorSettings({ emulator, emulators, system, core, game, vers
   const refresh = async () => {
     const turn = ++asked.current;
     const result = await cli.configSpecs(emulator.id, onSystem, game ?? null, onCore);
-    if (turn === asked.current) setSpecs(result.ok ? result.data.settings : result.error);
+    if (turn !== asked.current) return;
+    setSpecs(result.ok ? result.data.settings : result.error);
+    onLoaded?.();
   };
   useEffect(() => {
     refresh();
-  }, [emulator.id, system, game, core?.id, version]);
+  }, [emulator.id, system, game, core?.id]);
 
   if (specs === undefined) return <Loading />;
   if ("code" in specs) return <Field focusable description={errorText(specs, names)} />;
@@ -70,7 +71,6 @@ export function EmulatorSettings({ emulator, emulators, system, core, game, vers
         : await cli.configSet(emulator.id, spec.key, value, onSystem, game ?? null, onCore);
     if (!result.ok) setError(result.error);
     await refresh();
-    onChange?.();
   };
 
   // A level as the user knows it: the emulator, the platform or the core by its name.

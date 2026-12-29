@@ -1,13 +1,15 @@
-import { DialogButton, Field, Focusable, Navigation, ProgressBarWithInfo } from "@decky/ui";
+import { DialogButton, Field, type FieldProps, Focusable, Navigation, ProgressBarWithInfo } from "@decky/ui";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { FaChevronLeft } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Envelope } from "./cli";
 import { errorText, t } from "./i18n";
 import { sentinelAt } from "./listWindow";
+import { follow } from "./navigation";
 import { isJobOf } from "./fixes";
 import { actionsFor, type JobKeys, type PageJob } from "./pageActions";
 import { act, runJob, usePageActions } from "./running";
+import { useReturnFocus } from "./useReturnFocus";
 
 // Loads one CLI result for a section: undefined while loading.
 export function useCli<T>(call: () => Promise<Envelope<T>>): [Envelope<T> | undefined, () => Promise<void>] {
@@ -41,8 +43,12 @@ export function Loading() {
 }
 
 // A page under one of the sidebar's sections (a game, a platform, an emulator, adding games), as Steam's settings
-// show theirs: it takes the section's place in the full page, under a title with a way back.
-export function SubPage({ title, children }: { title: string; children: ReactNode }) {
+// show theirs: it takes the section's place in the full page, under a title with a way back. returnTo: the page Back
+// came from, whose LinkRow takes the focus; given once the page has rows. settled: nothing more is to come in above
+// them.
+export function SubPage(props: { title: string; returnTo?: string; settled?: boolean; children: ReactNode }) {
+  const { title, returnTo, settled, children } = props;
+  const rows = useReturnFocus(returnTo, settled);
   return (
     <>
       <Focusable style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "16px" }}>
@@ -54,7 +60,7 @@ export function SubPage({ title, children }: { title: string; children: ReactNod
         </DialogButton>
         <div style={{ fontSize: "1.4em", fontWeight: "bold" }}>{title}</div>
       </Focusable>
-      {children}
+      <div ref={rows}>{children}</div>
     </>
   );
 }
@@ -70,6 +76,16 @@ export const tappable = {
     return inSight(element);
   },
 } as object;
+
+// A row that opens another page, and takes the focus again on Back from it. onActivate: for a link that does more than
+// `follow`, which it must do too.
+export function LinkRow({ to, ...field }: { to: string } & FieldProps) {
+  return (
+    <div data-key={to}>
+      <Field focusable {...tappable} onActivate={() => follow(to)} {...field} />
+    </div>
+  );
+}
 
 // Whether an element shows whole in the page that scrolls it.
 function inSight(element: HTMLElement): boolean {
@@ -90,6 +106,10 @@ export interface Actions {
   // The same for a job, showing its progress under `text`.
   runJob: (text: string, call: (job: string) => Promise<Envelope<unknown>>) => Promise<Envelope<unknown>>;
 }
+
+// Whether the row itself takes the focus: its button cannot, and it has no progress bar to. Else Steam's default.
+export const takesFocus = ({ busy, job }: Pick<Actions, "busy" | "job">): true | undefined =>
+  (busy && !job) || undefined;
 
 // Whether any of these jobs runs. Subscribes the page to every job, so it is drawn again as one goes on.
 export function useRunning(jobs: JobKeys[]): boolean {
