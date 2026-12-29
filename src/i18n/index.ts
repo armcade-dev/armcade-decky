@@ -8,7 +8,7 @@ import * as ru from "./ru";
 import * as zh from "./zh";
 import * as ja from "./ja";
 import type { UiKey } from "./en";
-import { fitting, format } from "./format";
+import { fitting, format, soleSet } from "./format";
 import { type Language, pickLanguage } from "./language";
 import { platformName } from "../platforms";
 
@@ -89,6 +89,9 @@ function displayParams(params: Params, emulators: Record<string, string>): Param
   if (typeof params.system === "string") out.system = nameOf("system", params.system);
   if (typeof params.key === "string") out.key = nameOf("file", params.key);
   if (Array.isArray(params.keys)) out.keys = params.keys.map((k) => nameOf("file", String(k)));
+  // A text naming `one_of` says nothing of the other keys: only when one set is all that is missing.
+  if (soleSet(params)) out.one_of = out.keys;
+  else delete out.one_of;
   return out;
 }
 

@@ -99,6 +99,7 @@ export const ui: Record<UiKey, string> = {
   "system.optional": "{name} (opcional)",
   "system.file_present": "Instalado",
   "system.file_missing": "Falta",
+  "system.one_of_set": "Basta con uno de estos archivos",
   "system.add": "Añadir",
   "system.adding_file": "Instalando {name}",
   "system.file_added": "Se ha instalado {name}",
@@ -473,6 +474,8 @@ export const names: Record<string, string> = {
   "file.segacd_bios_us": "BIOS de Sega CD (EE. UU.)",
   "file.segacd_bios_eu": "BIOS de Mega-CD (Europa)",
   "file.segacd_bios_jp": "BIOS de Mega-CD (Japón)",
+  "file.saturn_bios_jp": "BIOS de Saturn (Japón)",
+  "file.saturn_bios_us_eu": "BIOS de Saturn (EE. UU. y Europa)",
   "file.dc_bios": "BIOS de Dreamcast",
   "help.eden.firmware": "Una carpeta con los archivos NCA del firmware de Switch, o un zip con ella",
   "help.rpcs3.firmware": "PS3UPDAT.PUP, la actualización del sistema de PS3 que publica Sony",
@@ -485,6 +488,9 @@ export const names: Record<string, string> = {
   "help.segacd_bios_us": "La BIOS de Sega CD (EE. UU.), para juegos de Sega CD",
   "help.segacd_bios_eu": "La BIOS de Mega-CD (Europa), para juegos de Mega-CD",
   "help.segacd_bios_jp": "La BIOS de Mega-CD (Japón), para juegos de Mega-CD",
+  "help.saturn_bios_jp": "La BIOS de Saturn (Japón; sega_101.bin, 512 KB), para juegos japoneses de Saturn",
+  "help.saturn_bios_us_eu":
+    "La BIOS de Saturn (EE. UU. y Europa; mpr-17933.bin, 512 KB), para juegos de Saturn de esas regiones",
   "help.dc_bios": "La BIOS de Dreamcast (dc_boot.bin, 2 MB). Con ella funcionan más juegos.",
 };
 
@@ -554,7 +560,7 @@ export const errors: Record<ErrorCode, string | string[]> = {
   version_invalid: "Nombre de versión no válido: {version}",
   version_current: "{emulator} está usando la versión {version}. Cambia antes a otra versión.",
   already_exists: "Ya existe: {path}",
-  system_files_missing: "{emulator} necesita {keys}",
+  system_files_missing: ["{emulator} necesita uno de estos archivos: {one_of}", "{emulator} necesita {keys}"],
   system_file_unknown: "{emulator} no usa {key} (usa: {keys})",
   setting_invalid: "Valor no válido {value} para {key}",
   setting_unsupported: "{emulator} no tiene el ajuste {key}",

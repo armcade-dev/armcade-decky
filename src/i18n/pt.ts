@@ -100,6 +100,7 @@ export const ui: Record<UiKey, string> = {
   "system.optional": "{name} (opcional)",
   "system.file_present": "Instalado",
   "system.file_missing": "Ausente",
+  "system.one_of_set": "Basta um destes arquivos",
   "system.add": "Adicionar",
   "system.adding_file": "Instalando {name}",
   "system.file_added": "Instalado: {name}",
@@ -469,6 +470,8 @@ export const names: Record<string, string> = {
   "file.segacd_bios_us": "BIOS do Sega CD (EUA)",
   "file.segacd_bios_eu": "BIOS do Sega CD (Europa)",
   "file.segacd_bios_jp": "BIOS do Sega CD (Japão)",
+  "file.saturn_bios_jp": "BIOS do Saturn (Japão)",
+  "file.saturn_bios_us_eu": "BIOS do Saturn (EUA e Europa)",
   "file.dc_bios": "BIOS do Dreamcast",
   "settinghelp.graphics_api": "Com Vulkan, a tela inferior pode aparecer em um segundo monitor",
   "settinghelp.screen_layout":
@@ -488,6 +491,9 @@ export const names: Record<string, string> = {
   "help.segacd_bios_us": "A BIOS do Sega CD americano (EUA), para jogos de Sega CD",
   "help.segacd_bios_eu": "A BIOS do Mega-CD europeu (Europa), para jogos de Sega CD da Europa",
   "help.segacd_bios_jp": "A BIOS do Mega-CD japonês (Japão), para jogos de Sega CD do Japão",
+  "help.saturn_bios_jp": "A BIOS do Saturn (Japão; sega_101.bin, 512 KB), para jogos japoneses de Saturn",
+  "help.saturn_bios_us_eu":
+    "A BIOS do Saturn (EUA e Europa; mpr-17933.bin, 512 KB), para jogos de Saturn dessas regiões",
   "help.dc_bios": "A BIOS do Dreamcast (dc_boot.bin, 2 MB). Mais jogos funcionam com ela.",
 };
 
@@ -557,7 +563,7 @@ export const errors: Record<ErrorCode, string | string[]> = {
   version_invalid: "Nome de versão inválido: {version}",
   version_current: "{emulator} está usando a versão {version}. Mude para outra versão antes.",
   already_exists: "Já existe: {path}",
-  system_files_missing: "{emulator} precisa de {keys}",
+  system_files_missing: ["{emulator} precisa de um destes arquivos: {one_of}", "{emulator} precisa de {keys}"],
   system_file_unknown: "{emulator} não usa {key} (usa: {keys})",
   setting_invalid: "Valor inválido {value} para {key}",
   setting_unsupported: "{emulator} não tem a configuração {key}",

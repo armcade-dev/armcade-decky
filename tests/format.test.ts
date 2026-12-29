@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { errors as de } from "../src/i18n/de.ts";
 import { errors as en } from "../src/i18n/en.ts";
 import { errors as es } from "../src/i18n/es.ts";
-import { fits, fitting, format } from "../src/i18n/format.ts";
+import { fits, fitting, format, soleSet } from "../src/i18n/format.ts";
 import { errors as fr } from "../src/i18n/fr.ts";
 import { errors as ja } from "../src/i18n/ja.ts";
 import { errors as pt } from "../src/i18n/pt.ts";
@@ -110,4 +110,14 @@ test("a download that is not valid names what was downloaded, in every language"
     const other = fitting(errors.invalid_file, { resource: "assets" });
     assert.ok(other && !other.includes("{"));
   }
+});
+
+test("missing files are told as one of a set only when one set is all that is missing", () => {
+  const bios = ["bios_jp", "bios_us"];
+  assert.equal(soleSet({ keys: bios, one_of: [bios] }), true);
+  assert.equal(soleSet({ keys: ["keys", ...bios], one_of: [bios] }), false);
+  assert.equal(soleSet({ keys: [...bios, "rom_a", "rom_b"], one_of: [bios, ["rom_a", "rom_b"]] }), false);
+  assert.equal(soleSet({ keys: ["keys"] }), false);
+  assert.equal(soleSet({}), false);
+  assert.equal(fitting(es.system_files_missing, { emulator: "RetroArch", keys: bios }), "{emulator} necesita {keys}");
 });

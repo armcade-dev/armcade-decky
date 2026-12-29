@@ -270,7 +270,7 @@ export function PlatformPage({ system }: { system: string }) {
         {/* A system file it lacks is added here, where it is asked for. */}
         {current?.installed &&
           state.files
-            .filter((f) => f.required && !f.path)
+            .filter((f) => f.missing)
             .map((f) => (
               <SystemFileRow
                 key={f.key}
