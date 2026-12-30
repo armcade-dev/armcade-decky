@@ -17,20 +17,21 @@ import { useKeptFocus } from "./useKeptFocus";
 
 interface Props {
   fixes: ProblemFix[]; // fixesFor's, of the problems of one platform or one game
+  system?: string; // the platform's, or the game's: what its files are listed for
   emulators: Emulator[]; // to name builds and cores, and to know a build's program
   busy: boolean; // no fix can be started: one is being done, or the problems are being read again
   onLoaded: (row: string) => void; // the files of a fix are drawn: filesRow
 }
 
 // What a row needs besides its fix.
-interface RowContext extends Omit<Props, "fixes" | "onLoaded"> {
+interface RowContext extends Omit<Props, "fixes" | "system" | "onLoaded"> {
   text: (problem: CliError) => string;
   keepFocusOn: (row: string) => void;
 }
 
 // The problems of a platform or a game, each with its fix in place. A fix acts on what the problem names, never on the
 // page it is drawn on.
-export function Problems({ fixes, emulators, busy, onLoaded }: Props) {
+export function Problems({ fixes, system, emulators, busy, onLoaded }: Props) {
   const focus = useKeptFocus();
   const names = namesOf(emulators);
   const text = (p: CliError) => {
@@ -49,6 +50,7 @@ export function Problems({ fixes, emulators, busy, onLoaded }: Props) {
             key={filesRow(fix)}
             onLoaded={() => onLoaded(filesRow(fix))}
             fix={fix}
+            system={system}
             problems={problems}
             awaitsInstall={waitsForBuild(fix, fixes)}
             {...context}
@@ -142,19 +144,20 @@ function PrepareRow({ fix, problems, ...context }: { fix: PrepareFix; problems: 
 
 interface FileRowsProps extends RowContext {
   fix: FilesFix;
+  system?: string;
   problems: CliError[];
   awaitsInstall: boolean; // its build's
   onLoaded: () => void;
 }
 
 // The problem says which files are needed; the emulator's list, only what each is and what it accepts.
-function FileRows({ fix, problems, awaitsInstall, onLoaded, ...context }: FileRowsProps) {
+function FileRows({ fix, system, problems, awaitsInstall, onLoaded, ...context }: FileRowsProps) {
   const [list, setList] = useState<Envelope<{ files: SystemFile[] }>>();
   // Again with each answer of doctor, which brings the problem anew: a list that failed gets another chance. The rows
   // stay meanwhile.
   useEffect(() => {
     let current = true;
-    cli.emulatorsFilesList(fix.build, fix.core).then((r) => {
+    cli.emulatorsFilesList(fix.build, fix.core, system).then((r) => {
       if (!current) return;
       setList(r);
       onLoaded();

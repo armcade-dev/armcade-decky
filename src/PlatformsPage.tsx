@@ -145,7 +145,7 @@ async function loadRunner(system: string): Promise<Runner | CliError> {
   // Updates and DLC are the emulator's to read from a folder when it has that setting (Eden's `updates.dir`).
   const [specs, files, settingsBuilds] = await Promise.all([
     choice.emulator ? cli.configSpecs(choice.emulator, null, null) : undefined,
-    runnerFiles(choice.emulator, choice.core, emulators),
+    runnerFiles(system, choice.emulator, choice.core, emulators),
     withPlatformSettings(system, choice.emulator, emulators),
   ]);
   const extrasDir = specs?.ok ? specs.data.settings.find((s) => s.key === UPDATES_DIR)?.value : undefined;
@@ -251,7 +251,13 @@ export function PlatformPage({ system, returnTo }: { system: string; returnTo?: 
         )}
         <ActionStatus actions={actions} names={names} />
         {!doctor && <Loading />}
-        <Problems fixes={fixes} emulators={state.emulators} busy={fixing || reading || choosing} onLoaded={onLoaded} />
+        <Problems
+          fixes={fixes}
+          system={system}
+          emulators={state.emulators}
+          busy={fixing || reading || choosing}
+          onLoaded={onLoaded}
+        />
         {doctor && !doctor.ok && (
           <Field focusable icon={<ToneIcon tone="warn" />} description={errorText(doctor.error, names)} />
         )}

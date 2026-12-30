@@ -195,9 +195,11 @@ class Plugin:
     async def emulators_remove(self, emulator: str) -> dict:
         return await self._cli("emulators", "remove", emulator)
 
-    async def emulators_files_list(self, emulator: str, core: str | None = None) -> dict:
-        """core: a frontend's core, for the files it reads."""
-        return await self._cli("emulators", "files", "list", emulator, *_flag("--core", core))
+    async def emulators_files_list(self, emulator: str, core: str | None = None, system: str | None = None) -> dict:
+        """core: a frontend's core, for the files it reads; system: for that one only. The CLI takes it with a core
+        alone: any other emulator's files are the same for all its systems."""
+        of_core = [*_flag("--core", core), *_flag("--system", system)] if core else []
+        return await self._cli("emulators", "files", "list", emulator, *of_core)
 
     async def emulators_files_add(self, job: str, emulator: str, key: str, path: str) -> dict:
         """A job: installing a firmware can take minutes (RPCS3 runs to install its own, downloaded first when

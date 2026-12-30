@@ -48,6 +48,7 @@ export function SystemFileRow(props: {
         file.path ? t("system.file_present") : t("system.file_missing"),
         ...(blocked ? [blocked] : []),
         ...(row.anyOfSetWorks ? [t("system.one_of_set")] : []),
+        ...(file.systems ? [t("system.only_for", { systems: file.systems.map((s) => nameOf("system", s)) })] : []),
         fileHelp(adapter, file.key, file.help),
       ])}
       childrenContainerWidth="max"

@@ -25,16 +25,21 @@ export const hasConsoleMenu = (system: string, files: readonly SystemFile[] | un
 export const optionalNotAdded = (files: readonly SystemFile[]): number =>
   files.filter((f) => !f.required && !f.path).length;
 
-// How many there were for a build and its core.
+// How many there were for a build and its core, for one system's games.
 export interface OptionalCount {
   emulator?: string;
   core?: string;
+  system: string;
   count: number;
 }
 
-// The count for this build and core: none while the last one made is another's.
-export const optionalFor = (counted: OptionalCount | undefined, emulator?: string, core?: string): number =>
-  counted?.emulator === emulator && counted?.core === core ? (counted?.count ?? 0) : 0;
+// The count for this system, build and core: none while the last one made is another's.
+export const optionalFor = (
+  counted: OptionalCount | undefined,
+  system: string,
+  emulator?: string,
+  core?: string,
+): number => (counted?.system === system && counted.emulator === emulator && counted.core === core ? counted.count : 0);
 
 // The files a problem asks for, in its order. That they are needed and not there is the problem's word, not the list's,
 // which gives what each file is, and may have looked in another build's folder. One the list lacks has no row.

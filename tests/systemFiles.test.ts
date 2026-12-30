@@ -78,13 +78,14 @@ test("the optional files not added are the ones not required and not there, not 
   assert.equal(optionalNotAdded([]), 0);
 });
 
-test("a count of optional files is of the build and the core it was made for, and no other", () => {
-  const counted = { emulator: "retroarch", core: "flycast", count: 2 };
-  assert.equal(optionalFor(counted, "retroarch", "flycast"), 2);
-  assert.equal(optionalFor(counted, "retroarch", "mgba"), 0);
-  assert.equal(optionalFor(counted, "dolphin", undefined), 0);
-  assert.equal(optionalFor({ emulator: "dolphin", count: 1 }, "dolphin", undefined), 1);
-  assert.equal(optionalFor(undefined, "dolphin", undefined), 0);
+test("a count of optional files is of the build, the core and the system it was made for, and no other", () => {
+  const counted = { emulator: "retroarch", core: "genesis_plus_gx", system: "segacd", count: 3 };
+  assert.equal(optionalFor(counted, "segacd", "retroarch", "genesis_plus_gx"), 3);
+  assert.equal(optionalFor(counted, "megadrive", "retroarch", "genesis_plus_gx"), 0);
+  assert.equal(optionalFor(counted, "segacd", "retroarch", "picodrive"), 0);
+  assert.equal(optionalFor(counted, "segacd", "dolphin"), 0);
+  assert.equal(optionalFor({ emulator: "dolphin", system: "wii", count: 1 }, "wii", "dolphin"), 1);
+  assert.equal(optionalFor(undefined, "wii", "dolphin"), 0);
 });
 
 test("the PS2's own menu opens once its emulator can boot its BIOS; no other console's does", () => {

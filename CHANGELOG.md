@@ -9,10 +9,11 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Sega Saturn: its BIOS files by name, and a missing one told as "one of" the two: either region's BIOS is enough.
-- A page for each RetroArch core: installing it, its system files (the optional ones too), its settings and its
-  platforms. RetroArch's page lists the installed ones above its settings and the others, folded, at the end.
+- A page for each RetroArch core: installing it, its system files (the optional ones too, each with its
+  platforms when not for all), its settings and its platforms. RetroArch's page lists the installed ones above its
+  settings and the others, folded, at the end.
 - A game's page links to the settings of the emulator or core that runs it. There and on a platform's page, the link
-  says how many optional system files have not been added.
+  says how many optional system files for that platform have not been added.
 
 ### Changed
 

@@ -96,7 +96,7 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | The platforms with games: how many, the emulator that runs them, what stops them; the device's problems | Steam shortcuts, CLI `doctor` |
 | The platforms without games, in a last section: the emulator that would run them, no state | CLI `doctor` |
 | A platform: the emulator that runs it, changed with a dropdown when there are several; under it, every problem `doctor` gives for it, each with its fix in place: "Install" (an emulator and its core at once), "Add" per missing system file (once its emulator is installed), else its text. A fix's progress, "Cancel" and error show in its row, on every platform's page that offers it; an install's, on the emulator's page too. Done, the focus goes to the next. An update stops nothing: it is on the emulator's page and in the notices | CLI `doctor`, `systems list`, `systems use`, `emulators install`, `files list`, `files add` |
-| "Flycast settings": the page of what runs it, its core's or its emulator's, for settings and system files. How many optional files that one could be given, in words and with no warning | CLI `emulators files list`, plugin |
+| "Flycast settings": the page of what runs it, its core's or its emulator's, for settings and system files. How many optional files it could be given for this platform, in words and with no warning | CLI `emulators files list --system`, plugin |
 | What is set for the platform alone (Wii: language, Wii Remote), under "Wii settings · Dolphin"; no section when there is nothing. Another installed emulator that keeps some for it has its own section, after that of the one that runs it, as a game may run with it: "Only for games that run with Banana Native" | CLI `config specs --system` |
 | PS2: "Console language" opens the PS2's own menu (see [PS2 language](#ps2-language)) | CLI `run --bios ps2`, plugin |
 | Its games: how many and their size, opening the list filtered; "Remove these games from the library" | plugin |
@@ -125,7 +125,7 @@ A core (`/armcade/emulators/<adapter>/cores/<core>`), in this order:
 | Feature | Source |
 |---|---|
 | Not installed: "Install", RetroArch with it when missing; its progress, "Cancel" and error in its row. When RetroArch was installed outside Armcade, it says so: its cores are installed there | CLI `emulators install --core` |
-| Every system file it reads, needed or optional, first as they are few and what a link comes for | CLI `emulators files list --core`, `files add` |
+| Every system file it reads, needed or optional, first as they are few and what a link comes for; one not for every platform it runs says for which | CLI `emulators files list --core`, `files add` |
 | Its settings, once installed: each its own or "Same as RetroArch" | CLI `config specs --core` |
 | The platforms it runs, each opening its page; then RetroArch's page | CLI `emulators list`, plugin |
 

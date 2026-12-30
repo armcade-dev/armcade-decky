@@ -103,6 +103,7 @@ export const ui: Record<UiKey, string> = {
   "system.file_present": "Instalado",
   "system.file_missing": "Ausente",
   "system.one_of_set": "Basta um destes arquivos",
+  "system.only_for": "Só para {systems}",
   "system.install_first": "Instale {emulator} primeiro",
   "system.add": "Adicionar",
   "system.adding_file": "Instalando {name}",

@@ -128,7 +128,7 @@ Routes: as today, and `/armcade/emulators/<adapter>/cores/<core>`. What runs a p
 core the CLI gives, links to its program's or its core's page.
 
 Before a release with these: a CLI with `build` in its problems (0.10.0 sends none, and a fix then takes `emulator`
-for the build): bump the pin.
+for the build) and `emulators files list --system`: bump the pin.
 
 Steps, each shipped on its own:
 
@@ -141,7 +141,7 @@ Steps, each shipped on its own:
   of the frontend's page, the others folded as builds are; the dropdown goes. A platform's and a game's page link to
   what runs them, and say how many optional files it lacks.
 - [ ] A Flatpak RetroArch, with files of its own: a section per config on a core's page.
-- [ ] CLI: a file required by a core for one of its platforms (a Mega-CD BIOS, asked of no one today as its cores
+- [x] CLI: a file required by a core for one of its platforms (a Mega-CD BIOS, asked of no one today as its cores
   run other platforms), in `doctor` and `emulators files list --system`; there the optional ones too, so that a
   platform's page counts its own and not all its core's.
 - [ ] CLI: each game's core and problems in `games list --long`, so the Games list and the import's result stop

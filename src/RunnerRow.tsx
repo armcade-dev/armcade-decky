@@ -30,23 +30,25 @@ export function RunnerRow({ build, core, emulators, optionalFiles = 0 }: Props) 
   );
 }
 
-// The system files of what runs the games. undefined for a build not installed, whose page has no files yet, and when
-// they cannot be read: that is no problem of the page with the link.
+// The system files of what runs a system's games, for that system. undefined for a build not installed,
+// whose page has no files yet, and when they cannot be read: that is no problem of the page with the link.
 export async function runnerFiles(
+  system: string,
   build: string | undefined,
   core: string | undefined,
   emulators: Emulator[],
 ): Promise<SystemFile[] | undefined> {
   if (!build || !emulators.find((e) => e.id === build)?.installed) return undefined;
-  const files = await cli.emulatorsFilesList(build, core);
+  const files = await cli.emulatorsFilesList(build, core, system);
   return files.ok ? files.data.files : undefined;
 }
 
-// How many optional files its page offers to add.
+// How many optional files it could be given for that system.
 export async function countOptionalFiles(
+  system: string,
   build: string | undefined,
   core: string | undefined,
   emulators: Emulator[],
 ): Promise<number> {
-  return optionalNotAdded((await runnerFiles(build, core, emulators)) ?? []);
+  return optionalNotAdded((await runnerFiles(system, build, core, emulators)) ?? []);
 }

@@ -173,9 +173,9 @@ export function GamePage({ appid, returnTo }: { appid: number; returnTo?: string
     take(() => setState(loaded));
     if ("code" in loaded || "code" in loaded.game) return;
     // Apart: the page is not kept waiting for a note on one of its rows.
-    const { emulator, core } = loaded.game;
-    void countOptionalFiles(emulator, core, loaded.emulators).then((count) =>
-      take(() => setCounted({ emulator, core, count })),
+    const { emulator, core, system } = loaded.game;
+    void countOptionalFiles(system, emulator, core, loaded.emulators).then((count) =>
+      take(() => setCounted({ emulator, core, system, count })),
     );
   }, fixing);
   const refresh = (path?: string) => {
@@ -413,7 +413,13 @@ function Overview(props: OverviewProps) {
           <div style={{ margin: "6px 0" }}>
             {problems.length === 0 && <State tone="ok">{t("import.ready")}</State>}
             {/* Kept with nothing to fix: it hands the focus of the last fix on to Play. */}
-            <Problems fixes={fixes} emulators={emulators} busy={busy || stale} onLoaded={onLoaded} />
+            <Problems
+              fixes={fixes}
+              system={readable ? game.system : undefined}
+              emulators={emulators}
+              busy={busy || stale}
+              onLoaded={onLoaded}
+            />
           </div>
           <Focusable flow-children="horizontal" style={{ display: "flex", gap: "8px", marginTop: "auto" }}>
             {/* Not played while something stops it: what it needs comes first. */}
@@ -527,7 +533,7 @@ function GameSettings({ state, counted, setError, refresh, fixing, choose }: Gam
       <EmulatorChoice
         game={game}
         emulators={emulators}
-        optionalFiles={optionalFor(counted, game.emulator, game.core)}
+        optionalFiles={optionalFor(counted, game.system, game.emulator, game.core)}
         setError={setError}
         refresh={refresh}
         fixing={fixing}

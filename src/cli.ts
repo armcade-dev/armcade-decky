@@ -258,6 +258,7 @@ export interface SystemFile {
   path?: string; // where the emulator has it; absent: not there
   missing: boolean; // to be added: required and not there, nor another file of its set
   accepts?: ("file" | "dir")[]; // proposed to the CLI; absent: a file
+  systems?: string[]; // the only ones of its core's it is for; absent: all, or the one asked for
 }
 
 export const systemsList = callable<[], Envelope<{ systems: SystemChoice[] }>>("systems_list");
@@ -267,10 +268,11 @@ export const systemsUse = callable<
 >("systems_use");
 export const emulatorsUpdate = callable<[job: string, emulator: string], Envelope<unknown>>("emulators_update");
 export const emulatorsRemove = callable<[emulator: string], Envelope<unknown>>("emulators_remove");
-// core: a frontend's core, for the files it reads.
-export const emulatorsFilesList = callable<[emulator: string, core?: string], Envelope<{ files: SystemFile[] }>>(
-  "emulators_files_list",
-);
+// core: a frontend's core, for the files it reads; system: for that one alone, required as its games need them.
+export const emulatorsFilesList = callable<
+  [emulator: string, core?: string, system?: string],
+  Envelope<{ files: SystemFile[] }>
+>("emulators_files_list");
 // A job: some files take minutes to install (RPCS3 runs to install its firmware).
 export const emulatorsFilesAdd = callable<
   [job: string, emulator: string, key: string, path: string],

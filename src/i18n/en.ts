@@ -101,6 +101,7 @@ export const ui = {
   "system.file_present": "Installed",
   "system.file_missing": "Missing",
   "system.one_of_set": "One of these files is enough",
+  "system.only_for": "Only for {systems}",
   "system.install_first": "Install {emulator} first",
   "system.add": "Add",
   "system.adding_file": "Installing {name}",

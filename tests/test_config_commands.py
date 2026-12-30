@@ -40,6 +40,15 @@ class ConfigCommandsTest(unittest.TestCase):
         self.assertEqual(self.args("config_options", "e", "k", "/roms/a.gbc", None), [*to, "--game", "/roms/a.gbc"])
         self.assertEqual(self.args("config_options", "e", "k", None, "snes9x"), [*to, "--core", "snes9x"])
 
+    def test_system_files_of_a_core_and_of_one_of_its_systems(self):
+        to = ["emulators", "files", "list", "e"]
+        self.assertEqual(self.args("emulators_files_list", "e"), to)
+        self.assertEqual(self.args("emulators_files_list", "e", "gpgx"), [*to, "--core", "gpgx"])
+        of_system = [*to, "--core", "gpgx", "--system", "segacd"]
+        self.assertEqual(self.args("emulators_files_list", "e", "gpgx", "segacd"), of_system)
+        # The CLI refuses a system with no core.
+        self.assertEqual(self.args("emulators_files_list", "e", None, "wii"), to)
+
 
 if __name__ == "__main__":
     unittest.main()
