@@ -401,6 +401,7 @@ export const names: Record<string, string> = {
   "setting.render_scale": "Resolution",
   "setting.console_mode": "Console mode",
   "setting.async_shaders": "Asynchronous shaders",
+  "setting.vsync": "VSync",
   "setting.precompile_shaders": "Compile shaders before playing",
   "setting.integer_scale": "Whole-number scaling",
   "setting.smoothing": "Smooth edges",
@@ -472,6 +473,8 @@ export const names: Record<string, string> = {
   "settinghelp.render_scale":
     "Internal resolution, as a multiple of the console's. Higher looks sharper but runs slower.",
   "settinghelp.async_shaders": "Builds shaders in the background, for less stutter while playing",
+  "settinghelp.vsync":
+    "Waits for the screen before showing each frame. It adds input lag, but some emulators stutter without it.",
   "settinghelp.precompile_shaders": "Builds shaders before the game starts. Slower start, less stutter.",
   "settinghelp.video_shader":
     "Draws the picture through a shader, such as a CRT's scanlines or a handheld's LCD grid. The heavier ones can slow games down.",
@@ -496,9 +499,9 @@ export const names: Record<string, string> = {
     "A PlayStation BIOS dumped from your console (SCPH-*.bin, 512 KB). Add one for each region your games use.",
   "help.psx_bios":
     "A PlayStation BIOS dumped from your console (SCPH-*.bin, 512 KB). For PCSX-ReARMed, name it scph5500.bin (Japan), scph5501.bin (USA) or scph5502.bin (Europe).",
-  "help.segacd_bios_us": "A Sega CD BIOS (USA), for Sega CD games",
-  "help.segacd_bios_eu": "A Mega-CD BIOS (Europe), for Mega-CD games",
-  "help.segacd_bios_jp": "A Mega-CD BIOS (Japan), for Mega-CD games",
+  "help.segacd_bios_us": "A Sega CD BIOS (USA; bios_CD_U.bin, 128 KB), for American Sega CD games",
+  "help.segacd_bios_eu": "A Mega-CD BIOS (Europe; bios_CD_E.bin, 128 KB), for European Mega-CD games",
+  "help.segacd_bios_jp": "A Mega-CD BIOS (Japan; bios_CD_J.bin, 128 KB), for Japanese Mega-CD games",
   "help.saturn_bios_jp": "A Saturn BIOS (Japan; sega_101.bin, 512 KB), for Japanese Saturn games",
   "help.saturn_bios_us_eu": "A Saturn BIOS (USA and Europe; mpr-17933.bin, 512 KB), for Saturn games of those regions",
   "help.dc_bios": "A Dreamcast BIOS (dc_boot.bin, 2 MB). More games work with it.",

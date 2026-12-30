@@ -397,6 +397,7 @@ export const names: Record<string, string> = {
   "setting.render_scale": "分辨率",
   "setting.console_mode": "主机模式",
   "setting.async_shaders": "异步着色器",
+  "setting.vsync": "VSync",
   "setting.precompile_shaders": "游戏前编译着色器",
   "setting.integer_scale": "整数倍缩放",
   "setting.smoothing": "平滑边缘",
@@ -426,6 +427,7 @@ export const names: Record<string, string> = {
   "settinghelp.render_scale": "内部分辨率，以主机原生分辨率的倍数表示。越高画面越清晰，但运行越慢。",
   "settinghelp.console_mode": "像 Switch 连接电视那样游玩（分辨率更高），或以掌机模式游玩",
   "settinghelp.async_shaders": "在后台准备着色器，减少游戏中的卡顿",
+  "settinghelp.vsync": "等待屏幕刷新后再显示每一帧。会增加操作延迟，但部分模拟器关闭后会卡顿。",
   "settinghelp.precompile_shaders": "在游戏开始前准备着色器。启动更慢，但卡顿更少。",
   "settinghelp.video_shader":
     "通过着色器显示画面，例如 CRT 电视的扫描线或掌机的 LCD 网格。较复杂的着色器可能会使游戏变慢。",
@@ -482,9 +484,9 @@ export const names: Record<string, string> = {
   "help.duckstation.bios": "从您的主机中提取的 PlayStation BIOS（SCPH-*.bin，512 KB）。游戏涉及的每个地区各添加一个。",
   "help.psx_bios":
     "从您的主机中提取的 PlayStation BIOS（SCPH-*.bin，512 KB）。用于 PCSX-ReARMed 时，请命名为 scph5500.bin（日本）、scph5501.bin（美国）或 scph5502.bin（欧洲）。",
-  "help.segacd_bios_us": "Sega CD BIOS（美国），用于 Sega CD 游戏",
-  "help.segacd_bios_eu": "Mega-CD BIOS（欧洲），用于 Mega-CD 游戏",
-  "help.segacd_bios_jp": "Mega-CD BIOS（日本），用于 Mega-CD 游戏",
+  "help.segacd_bios_us": "Sega CD BIOS（美国；bios_CD_U.bin，128 KB），用于美版 Sega CD 游戏",
+  "help.segacd_bios_eu": "Mega-CD BIOS（欧洲；bios_CD_E.bin，128 KB），用于欧版 Mega-CD 游戏",
+  "help.segacd_bios_jp": "Mega-CD BIOS（日本；bios_CD_J.bin，128 KB），用于日版 Mega-CD 游戏",
   "help.saturn_bios_jp": "Saturn BIOS（日本；sega_101.bin，512 KB），用于日版 Saturn 游戏",
   "help.saturn_bios_us_eu": "Saturn BIOS（美国和欧洲；mpr-17933.bin，512 KB），用于这些地区的 Saturn 游戏",
   "help.dc_bios": "Dreamcast BIOS（dc_boot.bin，2 MB）。添加后可运行更多游戏。",

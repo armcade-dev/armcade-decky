@@ -52,7 +52,7 @@ export function SystemFileRow(props: {
         fileHelp(adapter, file.key, file.help),
       ])}
       childrenContainerWidth="max"
-      inlineWrap="shift-children-below"
+      inlineWrap={accepts.length > 1 ? "shift-children-below" : "keep-inline"} // one button fits beside the text
     >
       <Focusable style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
         {accepts.includes("file") && (

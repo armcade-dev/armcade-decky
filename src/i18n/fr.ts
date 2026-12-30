@@ -405,6 +405,7 @@ export const names: Record<string, string> = {
   "setting.render_scale": "Résolution",
   "setting.console_mode": "Mode de la console",
   "setting.async_shaders": "Shaders asynchrones",
+  "setting.vsync": "VSync",
   "setting.precompile_shaders": "Compiler les shaders avant de jouer",
   "setting.integer_scale": "Échelle entière",
   "setting.smoothing": "Lisser les bords",
@@ -439,6 +440,8 @@ export const names: Record<string, string> = {
     "Résolution interne, en multiple de celle de la console. Plus elle est élevée, plus l’image est nette, mais plus le jeu est lent.",
   "settinghelp.console_mode": "Jouer comme sur une Switch en mode TV (résolution plus élevée) ou en mode portable",
   "settinghelp.async_shaders": "Prépare les shaders en arrière-plan pour réduire les saccades en jeu",
+  "settinghelp.vsync":
+    "Attend l’écran avant d’afficher chaque image. Les commandes répondent avec plus de retard, mais certains émulateurs saccadent sans elle.",
   "settinghelp.precompile_shaders": "Prépare les shaders avant le lancement : démarrage plus long, moins de saccades.",
   "settinghelp.video_shader":
     "Affiche l’image à travers un shader, comme les lignes d’un écran CRT ou la grille LCD d’une console portable. Les plus lourds peuvent ralentir les jeux.",
@@ -500,9 +503,9 @@ export const names: Record<string, string> = {
     "Un BIOS PlayStation extrait de votre console (SCPH-*.bin, 512 Ko). Ajoutez-en un pour chaque région de vos jeux.",
   "help.psx_bios":
     "Un BIOS PlayStation extrait de votre console (SCPH-*.bin, 512 Ko). Pour PCSX-ReARMed, nommez-le scph5500.bin (Japon), scph5501.bin (États-Unis) ou scph5502.bin (Europe).",
-  "help.segacd_bios_us": "Un BIOS Sega CD (États-Unis), pour les jeux Sega CD",
-  "help.segacd_bios_eu": "Un BIOS Mega-CD (Europe), pour les jeux Mega-CD",
-  "help.segacd_bios_jp": "Un BIOS Mega-CD (Japon), pour les jeux Mega-CD",
+  "help.segacd_bios_us": "Un BIOS Sega CD (États-Unis ; bios_CD_U.bin, 128 Ko), pour les jeux Sega CD américains",
+  "help.segacd_bios_eu": "Un BIOS Mega-CD (Europe ; bios_CD_E.bin, 128 Ko), pour les jeux Mega-CD européens",
+  "help.segacd_bios_jp": "Un BIOS Mega-CD (Japon ; bios_CD_J.bin, 128 Ko), pour les jeux Mega-CD japonais",
   "help.saturn_bios_jp": "Un BIOS Saturn (Japon ; sega_101.bin, 512 Ko), pour les jeux Saturn japonais",
   "help.saturn_bios_us_eu":
     "Un BIOS Saturn (États-Unis et Europe ; mpr-17933.bin, 512 Ko), pour les jeux Saturn de ces régions",

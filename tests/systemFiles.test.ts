@@ -95,3 +95,8 @@ test("the PS2's own menu opens once its emulator can boot its BIOS; no other con
   assert.ok(!hasConsoleMenu("ps2", undefined)); // its emulator is not installed, or its files cannot be read
   assert.ok(!hasConsoleMenu("psx", [added]));
 });
+
+test("a file for some of a core's platforms is not called optional in the core's own list", () => {
+  const f = file("segacd_bios_us", { required: false, missing: false, systems: ["segacd"] });
+  assert.equal(listedFile(f).optional, false);
+});

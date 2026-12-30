@@ -400,6 +400,7 @@ export const names: Record<string, string> = {
   "setting.render_scale": "Разрешение",
   "setting.console_mode": "Режим консоли",
   "setting.async_shaders": "Асинхронные шейдеры",
+  "setting.vsync": "VSync",
   "setting.precompile_shaders": "Компилировать шейдеры заранее",
   "setting.integer_scale": "Целочисленный масштаб",
   "setting.smoothing": "Сглаживать края",
@@ -473,6 +474,8 @@ export const names: Record<string, string> = {
   "settinghelp.render_scale":
     "Внутреннее разрешение, кратное разрешению консоли. Чем выше, тем чётче картинка, но медленнее игра.",
   "settinghelp.async_shaders": "Готовит шейдеры в фоне, чтобы игра меньше подтормаживала",
+  "settinghelp.vsync":
+    "Ждёт экран перед показом каждого кадра. Увеличивает задержку управления, но без неё некоторые эмуляторы дёргаются.",
   "settinghelp.precompile_shaders": "Готовит шейдеры до запуска игры. Запуск дольше, зато меньше подтормаживаний.",
   "settinghelp.video_shader":
     "Выводит изображение через шейдер: например, со строками ЭЛТ-телевизора или сеткой ЖК-экрана портативной консоли. Тяжёлые шейдеры могут замедлять игры.",
@@ -498,9 +501,9 @@ export const names: Record<string, string> = {
     "BIOS PlayStation, снятый с вашей консоли (SCPH-*.bin, 512 КБ). Добавьте по одному для каждого региона ваших игр.",
   "help.psx_bios":
     "BIOS PlayStation, снятый с вашей консоли (SCPH-*.bin, 512 КБ). Для PCSX-ReARMed назовите его scph5500.bin (Япония), scph5501.bin (США) или scph5502.bin (Европа).",
-  "help.segacd_bios_us": "BIOS Sega CD (США) для игр Sega CD",
-  "help.segacd_bios_eu": "BIOS Mega-CD (Европа) для игр Mega-CD",
-  "help.segacd_bios_jp": "BIOS Mega-CD (Япония) для игр Mega-CD",
+  "help.segacd_bios_us": "BIOS Sega CD (США; bios_CD_U.bin, 128 КБ) для американских игр Sega CD",
+  "help.segacd_bios_eu": "BIOS Mega-CD (Европа; bios_CD_E.bin, 128 КБ) для европейских игр Mega-CD",
+  "help.segacd_bios_jp": "BIOS Mega-CD (Япония; bios_CD_J.bin, 128 КБ) для японских игр Mega-CD",
   "help.saturn_bios_jp": "BIOS Saturn (Япония; sega_101.bin, 512 КБ) для японских игр Saturn",
   "help.saturn_bios_us_eu": "BIOS Saturn (США и Европа; mpr-17933.bin, 512 КБ) для игр Saturn этих регионов",
   "help.dc_bios": "BIOS Dreamcast (dc_boot.bin, 2 МБ). С ним работает больше игр.",

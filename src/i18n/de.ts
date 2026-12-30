@@ -403,6 +403,7 @@ export const names: Record<string, string> = {
   "setting.render_scale": "Auflösung",
   "setting.console_mode": "Konsolenmodus",
   "setting.async_shaders": "Asynchrone Shader",
+  "setting.vsync": "VSync",
   "setting.precompile_shaders": "Shader vor dem Spielen kompilieren",
   "setting.integer_scale": "Ganzzahlige Skalierung",
   "setting.smoothing": "Kanten glätten",
@@ -477,6 +478,8 @@ export const names: Record<string, string> = {
   "settinghelp.render_scale":
     "Interne Auflösung als Vielfaches der Konsolenauflösung. Höher ist schärfer, aber langsamer.",
   "settinghelp.async_shaders": "Erstellt Shader im Hintergrund, damit das Spiel weniger ruckelt",
+  "settinghelp.vsync":
+    "Wartet vor jedem Bild auf den Bildschirm. Erhöht die Eingabeverzögerung, aber manche Emulatoren ruckeln ohne.",
   "settinghelp.precompile_shaders": "Erstellt die Shader vor dem Spielstart. Längerer Start, weniger Ruckler.",
   "settinghelp.video_shader":
     "Zeigt das Bild mit einem Shader, etwa mit den Zeilen eines Röhrenfernsehers oder dem LCD-Raster eines Handhelds. Aufwendige können Spiele verlangsamen.",
@@ -501,9 +504,9 @@ export const names: Record<string, string> = {
     "Ein von deiner Konsole gedumptes PlayStation-BIOS (SCPH-*.bin, 512 KB). Füge eines für jede Region deiner Spiele hinzu.",
   "help.psx_bios":
     "Ein von deiner Konsole gedumptes PlayStation-BIOS (SCPH-*.bin, 512 KB). Benenne es für PCSX-ReARMed in scph5500.bin (Japan), scph5501.bin (USA) oder scph5502.bin (Europa) um.",
-  "help.segacd_bios_us": "Ein Sega-CD-BIOS (USA) für Sega-CD-Spiele",
-  "help.segacd_bios_eu": "Ein Mega-CD-BIOS (Europa) für Mega-CD-Spiele",
-  "help.segacd_bios_jp": "Ein Mega-CD-BIOS (Japan) für Mega-CD-Spiele",
+  "help.segacd_bios_us": "Ein Sega-CD-BIOS (USA; bios_CD_U.bin, 128 KB) für amerikanische Sega-CD-Spiele",
+  "help.segacd_bios_eu": "Ein Mega-CD-BIOS (Europa; bios_CD_E.bin, 128 KB) für europäische Mega-CD-Spiele",
+  "help.segacd_bios_jp": "Ein Mega-CD-BIOS (Japan; bios_CD_J.bin, 128 KB) für japanische Mega-CD-Spiele",
   "help.saturn_bios_jp": "Ein Saturn-BIOS (Japan; sega_101.bin, 512 KB) für japanische Saturn-Spiele",
   "help.saturn_bios_us_eu": "Ein Saturn-BIOS (USA und Europa; mpr-17933.bin, 512 KB) für Saturn-Spiele dieser Regionen",
   "help.dc_bios": "Ein Dreamcast-BIOS (dc_boot.bin, 2 MB). Damit laufen mehr Spiele.",

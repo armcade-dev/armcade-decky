@@ -404,6 +404,7 @@ export const names: Record<string, string> = {
   "setting.render_scale": "解像度",
   "setting.console_mode": "プレイモード",
   "setting.async_shaders": "非同期シェーダー",
+  "setting.vsync": "VSync",
   "setting.precompile_shaders": "プレイ前にシェーダーをコンパイル",
   "setting.integer_scale": "整数倍で拡大",
   "setting.smoothing": "輪郭をなめらかに",
@@ -436,6 +437,8 @@ export const names: Record<string, string> = {
   "settinghelp.render_scale": "内部解像度（本体の何倍か）。高いほど鮮明になりますが、動作は重くなります。",
   "settinghelp.console_mode": "TV に接続した Switch（高解像度）としてプレイするか、携帯モードでプレイするか",
   "settinghelp.async_shaders": "シェーダーをバックグラウンドで準備し、プレイ中のカクつきを減らします",
+  "settinghelp.vsync":
+    "画面に合わせて各フレームを表示します。入力の遅延は増えますが、オフにするとカクつくエミュレーターもあります。",
   "settinghelp.precompile_shaders": "ゲーム開始前にシェーダーを準備します。起動は遅くなりますが、カクつきが減ります。",
   "settinghelp.video_shader":
     "ブラウン管の走査線や携帯機の液晶グリッドなど、シェーダーを通して映像を表示します。重いものはゲームが遅くなることがあります。",
@@ -493,9 +496,9 @@ export const names: Record<string, string> = {
     "本体から吸い出した PlayStation の BIOS（SCPH-*.bin、512 KB）。ゲームのリージョンごとに 1 つずつ追加してください。",
   "help.psx_bios":
     "本体から吸い出した PlayStation の BIOS（SCPH-*.bin、512 KB）。PCSX-ReARMed では scph5500.bin（日本）、scph5501.bin（アメリカ）、scph5502.bin（ヨーロッパ）という名前にしてください。",
-  "help.segacd_bios_us": "SEGA CD のゲーム用の SEGA CD BIOS（アメリカ）",
-  "help.segacd_bios_eu": "MEGA-CD のゲーム用の MEGA-CD BIOS（ヨーロッパ）",
-  "help.segacd_bios_jp": "メガCD のゲーム用のメガCD BIOS（日本）",
+  "help.segacd_bios_us": "アメリカ版 SEGA CD のゲーム用の BIOS（アメリカ、bios_CD_U.bin、128 KB）",
+  "help.segacd_bios_eu": "ヨーロッパ版 MEGA-CD のゲーム用の BIOS（ヨーロッパ、bios_CD_E.bin、128 KB）",
+  "help.segacd_bios_jp": "日本版メガCD のゲーム用の BIOS（日本、bios_CD_J.bin、128 KB）",
   "help.saturn_bios_jp": "日本版セガサターンのゲーム用の BIOS（日本、sega_101.bin、512 KB）",
   "help.saturn_bios_us_eu": "アメリカ・ヨーロッパ版セガサターンのゲーム用の BIOS（mpr-17933.bin、512 KB）",
   "help.dc_bios": "ドリームキャストの BIOS（dc_boot.bin、2 MB）。あると動作するゲームが増えます。",

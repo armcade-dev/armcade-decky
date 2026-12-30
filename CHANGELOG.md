@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Sega Saturn: its BIOS files by name, and a missing one told as "one of" the two: either region's BIOS is enough.
+- VSync, on the page of each emulator that has it.
 - A page for each RetroArch core: installing it, its system files (the optional ones too, each with its
   platforms when not for all), its settings and its platforms. RetroArch's page lists the installed ones above its
   settings and the others, folded, at the end.
@@ -17,6 +18,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- A core's page no longer calls a system file optional when it is for some of the core's platforms only (the
+  Mega-CD BIOS on Genesis Plus GX's); the Mega-CD BIOS rows name their file and size; a system file's single button
+  stays beside its text on a narrow page.
 - What is set for one platform alone (the Wii's and the GameCube's language, the Wii Remote, Banana Native's console
   mode) and the PS2's "Console language" are on that platform's page, no longer on the emulator's.
 - A platform run by RetroArch links to its core's settings, not to RetroArch's.
