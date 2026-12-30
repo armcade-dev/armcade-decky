@@ -457,6 +457,7 @@ export const names: Record<string, string> = {
   "option.fps_limit.auto": "Как в игре",
   "settinghelp.fps_limit":
     "Максимальная частота кадров в игре. Более низкое ограничение делает требовательную игру стабильнее.",
+  "setting.accurate_rounding": "Точное округление",
   "setting.upscaler": "Масштабирование",
   "option.upscaler.bilinear": "Билинейное",
   "option.upscaler.cas": "AMD CAS (резкость)",
@@ -489,6 +490,8 @@ export const names: Record<string, string> = {
   "settinghelp.graphics_api": "С Vulkan нижний экран можно вывести на второй дисплей",
   "settinghelp.screen_layout":
     "Как два экрана делят дисплей. Если подключён второй дисплей, нижний экран выводится на него.",
+  "settinghelp.accurate_rounding":
+    "Округляет в шейдерах так же, как консоль. Без него некоторые игры работают быстрее, но в других ломаются 3D-модели.",
   "settinghelp.upscaler":
     "Как изображение масштабируется под экран. CAS повышает резкость, FSR увеличивает разрешение — лучше всего при низком разрешении.",
   "help.prod_keys": "Файл prod.keys, полученный с вашей Switch",

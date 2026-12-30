@@ -461,6 +461,7 @@ export const names: Record<string, string> = {
   "option.fps_limit.auto": "Wie im Spiel",
   "settinghelp.fps_limit":
     "Die höchste Bildrate, mit der ein Spiel läuft. Ein niedrigeres Limit hält ein anspruchsvolles Spiel stabil.",
+  "setting.accurate_rounding": "Exaktes Runden",
   "setting.upscaler": "Skalierung",
   "option.upscaler.bilinear": "Bilinear",
   "option.upscaler.cas": "AMD CAS (Schärfen)",
@@ -492,6 +493,8 @@ export const names: Record<string, string> = {
   "settinghelp.graphics_api": "Mit Vulkan kann der untere Bildschirm auf einem zweiten Display erscheinen",
   "settinghelp.screen_layout":
     "Wie sich die beiden Bildschirme das Display teilen. Mit einem zweiten Display erscheint dort der untere Bildschirm.",
+  "settinghelp.accurate_rounding":
+    "Rundet in Shadern wie die Konsole. Ohne laufen manche Spiele schneller, andere zeigen fehlerhafte 3D-Modelle.",
   "settinghelp.upscaler":
     "Wie das Bild auf den Bildschirm skaliert wird. CAS schärft es, FSR skaliert es hoch, am besten bei niedriger Auflösung.",
   "help.prod_keys": "Die von deiner Switch gedumpte prod.keys-Datei",

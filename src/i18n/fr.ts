@@ -464,6 +464,8 @@ export const names: Record<string, string> = {
   "file.title_keys": "title.keys",
   "file.firmware": "Firmware",
   "file.bios": "BIOS",
+  "settinghelp.accurate_rounding":
+    "Arrondit dans les shaders comme la console. Sans lui, certains jeux sont plus rapides, mais d’autres affichent des modèles 3D cassés.",
   "settinghelp.upscaler":
     "Comment l’image est adaptée à l’écran. CAS la rend plus nette, FSR l’agrandit, idéal en basse résolution.",
   "help.prod_keys": "Le fichier prod.keys extrait de votre Switch",
@@ -482,6 +484,7 @@ export const names: Record<string, string> = {
   "option.fps_limit.auto": "Celle du jeu",
   "settinghelp.fps_limit":
     "Le nombre maximal d’images par seconde d’un jeu. Une limite plus basse stabilise un jeu exigeant.",
+  "setting.accurate_rounding": "Arrondi exact",
   "setting.upscaler": "Mise à l’échelle",
   "option.upscaler.bilinear": "Bilinéaire",
   "option.upscaler.cas": "AMD CAS (netteté)",
