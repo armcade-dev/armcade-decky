@@ -18,6 +18,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- A core's page no longer calls a system file optional when it is for some of the core's platforms only (the
+  Mega-CD BIOS on Genesis Plus GX's); the Mega-CD BIOS rows name their file and size; a system file's single button
+  stays beside its text on a narrow page.
 - What is set for one platform alone (the Wii's and the GameCube's language, the Wii Remote, Banana Native's console
   mode) and the PS2's "Console language" are on that platform's page, no longer on the emulator's.
 - A platform run by RetroArch links to its core's settings, not to RetroArch's.

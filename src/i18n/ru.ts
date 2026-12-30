@@ -501,9 +501,9 @@ export const names: Record<string, string> = {
     "BIOS PlayStation, снятый с вашей консоли (SCPH-*.bin, 512 КБ). Добавьте по одному для каждого региона ваших игр.",
   "help.psx_bios":
     "BIOS PlayStation, снятый с вашей консоли (SCPH-*.bin, 512 КБ). Для PCSX-ReARMed назовите его scph5500.bin (Япония), scph5501.bin (США) или scph5502.bin (Европа).",
-  "help.segacd_bios_us": "BIOS Sega CD (США) для игр Sega CD",
-  "help.segacd_bios_eu": "BIOS Mega-CD (Европа) для игр Mega-CD",
-  "help.segacd_bios_jp": "BIOS Mega-CD (Япония) для игр Mega-CD",
+  "help.segacd_bios_us": "BIOS Sega CD (США; bios_CD_U.bin, 128 КБ) для американских игр Sega CD",
+  "help.segacd_bios_eu": "BIOS Mega-CD (Европа; bios_CD_E.bin, 128 КБ) для европейских игр Mega-CD",
+  "help.segacd_bios_jp": "BIOS Mega-CD (Япония; bios_CD_J.bin, 128 КБ) для японских игр Mega-CD",
   "help.saturn_bios_jp": "BIOS Saturn (Япония; sega_101.bin, 512 КБ) для японских игр Saturn",
   "help.saturn_bios_us_eu": "BIOS Saturn (США и Европа; mpr-17933.bin, 512 КБ) для игр Saturn этих регионов",
   "help.dc_bios": "BIOS Dreamcast (dc_boot.bin, 2 МБ). С ним работает больше игр.",

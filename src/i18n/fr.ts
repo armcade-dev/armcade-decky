@@ -503,9 +503,9 @@ export const names: Record<string, string> = {
     "Un BIOS PlayStation extrait de votre console (SCPH-*.bin, 512 Ko). Ajoutez-en un pour chaque région de vos jeux.",
   "help.psx_bios":
     "Un BIOS PlayStation extrait de votre console (SCPH-*.bin, 512 Ko). Pour PCSX-ReARMed, nommez-le scph5500.bin (Japon), scph5501.bin (États-Unis) ou scph5502.bin (Europe).",
-  "help.segacd_bios_us": "Un BIOS Sega CD (États-Unis), pour les jeux Sega CD",
-  "help.segacd_bios_eu": "Un BIOS Mega-CD (Europe), pour les jeux Mega-CD",
-  "help.segacd_bios_jp": "Un BIOS Mega-CD (Japon), pour les jeux Mega-CD",
+  "help.segacd_bios_us": "Un BIOS Sega CD (États-Unis ; bios_CD_U.bin, 128 Ko), pour les jeux Sega CD américains",
+  "help.segacd_bios_eu": "Un BIOS Mega-CD (Europe ; bios_CD_E.bin, 128 Ko), pour les jeux Mega-CD européens",
+  "help.segacd_bios_jp": "Un BIOS Mega-CD (Japon ; bios_CD_J.bin, 128 Ko), pour les jeux Mega-CD japonais",
   "help.saturn_bios_jp": "Un BIOS Saturn (Japon ; sega_101.bin, 512 Ko), pour les jeux Saturn japonais",
   "help.saturn_bios_us_eu":
     "Un BIOS Saturn (États-Unis et Europe ; mpr-17933.bin, 512 Ko), pour les jeux Saturn de ces régions",

@@ -496,9 +496,9 @@ export const names: Record<string, string> = {
     "本体から吸い出した PlayStation の BIOS（SCPH-*.bin、512 KB）。ゲームのリージョンごとに 1 つずつ追加してください。",
   "help.psx_bios":
     "本体から吸い出した PlayStation の BIOS（SCPH-*.bin、512 KB）。PCSX-ReARMed では scph5500.bin（日本）、scph5501.bin（アメリカ）、scph5502.bin（ヨーロッパ）という名前にしてください。",
-  "help.segacd_bios_us": "SEGA CD のゲーム用の SEGA CD BIOS（アメリカ）",
-  "help.segacd_bios_eu": "MEGA-CD のゲーム用の MEGA-CD BIOS（ヨーロッパ）",
-  "help.segacd_bios_jp": "メガCD のゲーム用のメガCD BIOS（日本）",
+  "help.segacd_bios_us": "アメリカ版 SEGA CD のゲーム用の BIOS（アメリカ、bios_CD_U.bin、128 KB）",
+  "help.segacd_bios_eu": "ヨーロッパ版 MEGA-CD のゲーム用の BIOS（ヨーロッパ、bios_CD_E.bin、128 KB）",
+  "help.segacd_bios_jp": "日本版メガCD のゲーム用の BIOS（日本、bios_CD_J.bin、128 KB）",
   "help.saturn_bios_jp": "日本版セガサターンのゲーム用の BIOS（日本、sega_101.bin、512 KB）",
   "help.saturn_bios_us_eu": "アメリカ・ヨーロッパ版セガサターンのゲーム用の BIOS（mpr-17933.bin、512 KB）",
   "help.dc_bios": "ドリームキャストの BIOS（dc_boot.bin、2 MB）。あると動作するゲームが増えます。",

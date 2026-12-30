@@ -8,10 +8,12 @@ export interface FileRow {
   anyOfSetWorks: boolean; // it is missing with the rest of its set, any of which serves
 }
 
-// A file as an emulator's own list shows it. One of a set another file of which is there is asked for no more.
+// A file as an emulator's own list shows it. One of a set another file of which is there is asked for no more. One
+// for some of a core's platforms is not called optional: asked with no platform, the list cannot tell whether theirs
+// need it.
 export const listedFile = (file: SystemFile): FileRow => ({
   file,
-  optional: !(file.required && (file.missing || file.path)),
+  optional: !file.systems && !(file.required && (file.missing || file.path)),
   anyOfSetWorks: file.missing && !!file.set,
 });
 
