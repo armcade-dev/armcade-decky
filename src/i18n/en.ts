@@ -401,6 +401,7 @@ export const names: Record<string, string> = {
   "setting.render_scale": "Resolution",
   "setting.console_mode": "Console mode",
   "setting.async_shaders": "Asynchronous shaders",
+  "setting.vsync": "VSync",
   "setting.precompile_shaders": "Compile shaders before playing",
   "setting.integer_scale": "Whole-number scaling",
   "setting.smoothing": "Smooth edges",
@@ -472,6 +473,8 @@ export const names: Record<string, string> = {
   "settinghelp.render_scale":
     "Internal resolution, as a multiple of the console's. Higher looks sharper but runs slower.",
   "settinghelp.async_shaders": "Builds shaders in the background, for less stutter while playing",
+  "settinghelp.vsync":
+    "Waits for the screen before showing each frame. It adds input lag, but some emulators stutter without it.",
   "settinghelp.precompile_shaders": "Builds shaders before the game starts. Slower start, less stutter.",
   "settinghelp.video_shader":
     "Draws the picture through a shader, such as a CRT's scanlines or a handheld's LCD grid. The heavier ones can slow games down.",

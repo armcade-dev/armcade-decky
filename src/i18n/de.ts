@@ -403,6 +403,7 @@ export const names: Record<string, string> = {
   "setting.render_scale": "Auflösung",
   "setting.console_mode": "Konsolenmodus",
   "setting.async_shaders": "Asynchrone Shader",
+  "setting.vsync": "VSync",
   "setting.precompile_shaders": "Shader vor dem Spielen kompilieren",
   "setting.integer_scale": "Ganzzahlige Skalierung",
   "setting.smoothing": "Kanten glätten",
@@ -477,6 +478,8 @@ export const names: Record<string, string> = {
   "settinghelp.render_scale":
     "Interne Auflösung als Vielfaches der Konsolenauflösung. Höher ist schärfer, aber langsamer.",
   "settinghelp.async_shaders": "Erstellt Shader im Hintergrund, damit das Spiel weniger ruckelt",
+  "settinghelp.vsync":
+    "Wartet vor jedem Bild auf den Bildschirm. Erhöht die Eingabeverzögerung, aber manche Emulatoren ruckeln ohne.",
   "settinghelp.precompile_shaders": "Erstellt die Shader vor dem Spielstart. Längerer Start, weniger Ruckler.",
   "settinghelp.video_shader":
     "Zeigt das Bild mit einem Shader, etwa mit den Zeilen eines Röhrenfernsehers oder dem LCD-Raster eines Handhelds. Aufwendige können Spiele verlangsamen.",

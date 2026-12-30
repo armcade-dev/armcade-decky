@@ -404,6 +404,7 @@ export const names: Record<string, string> = {
   "setting.render_scale": "解像度",
   "setting.console_mode": "プレイモード",
   "setting.async_shaders": "非同期シェーダー",
+  "setting.vsync": "VSync",
   "setting.precompile_shaders": "プレイ前にシェーダーをコンパイル",
   "setting.integer_scale": "整数倍で拡大",
   "setting.smoothing": "輪郭をなめらかに",
@@ -436,6 +437,8 @@ export const names: Record<string, string> = {
   "settinghelp.render_scale": "内部解像度（本体の何倍か）。高いほど鮮明になりますが、動作は重くなります。",
   "settinghelp.console_mode": "TV に接続した Switch（高解像度）としてプレイするか、携帯モードでプレイするか",
   "settinghelp.async_shaders": "シェーダーをバックグラウンドで準備し、プレイ中のカクつきを減らします",
+  "settinghelp.vsync":
+    "画面に合わせて各フレームを表示します。入力の遅延は増えますが、オフにするとカクつくエミュレーターもあります。",
   "settinghelp.precompile_shaders": "ゲーム開始前にシェーダーを準備します。起動は遅くなりますが、カクつきが減ります。",
   "settinghelp.video_shader":
     "ブラウン管の走査線や携帯機の液晶グリッドなど、シェーダーを通して映像を表示します。重いものはゲームが遅くなることがあります。",

@@ -402,6 +402,7 @@ export const names: Record<string, string> = {
   "setting.render_scale": "Resolución",
   "setting.console_mode": "Modo de consola",
   "setting.async_shaders": "Shaders asíncronos",
+  "setting.vsync": "VSync",
   "setting.precompile_shaders": "Compilar shaders antes de jugar",
   "setting.integer_scale": "Escala entera",
   "setting.smoothing": "Suavizar bordes",
@@ -436,6 +437,8 @@ export const names: Record<string, string> = {
     "Resolución interna, como múltiplo de la de la consola. Más alta se ve más nítida pero va más lenta.",
   "settinghelp.console_mode": "Como una Switch conectada a la tele (más resolución) o en modo portátil",
   "settinghelp.async_shaders": "Prepara los shaders en segundo plano, con menos tirones durante la partida",
+  "settinghelp.vsync":
+    "Espera a la pantalla antes de mostrar cada imagen. Añade retardo a los controles, pero sin él algunos emuladores van a tirones.",
   "settinghelp.precompile_shaders": "Prepara los shaders antes de empezar. Tarda más en arrancar y da menos tirones.",
   "settinghelp.video_shader":
     "Muestra la imagen con un shader, como las líneas de un televisor CRT o la rejilla LCD de una portátil. Los más pesados pueden ralentizar los juegos.",

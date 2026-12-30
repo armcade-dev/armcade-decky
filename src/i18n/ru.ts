@@ -400,6 +400,7 @@ export const names: Record<string, string> = {
   "setting.render_scale": "Разрешение",
   "setting.console_mode": "Режим консоли",
   "setting.async_shaders": "Асинхронные шейдеры",
+  "setting.vsync": "VSync",
   "setting.precompile_shaders": "Компилировать шейдеры заранее",
   "setting.integer_scale": "Целочисленный масштаб",
   "setting.smoothing": "Сглаживать края",
@@ -473,6 +474,8 @@ export const names: Record<string, string> = {
   "settinghelp.render_scale":
     "Внутреннее разрешение, кратное разрешению консоли. Чем выше, тем чётче картинка, но медленнее игра.",
   "settinghelp.async_shaders": "Готовит шейдеры в фоне, чтобы игра меньше подтормаживала",
+  "settinghelp.vsync":
+    "Ждёт экран перед показом каждого кадра. Увеличивает задержку управления, но без неё некоторые эмуляторы дёргаются.",
   "settinghelp.precompile_shaders": "Готовит шейдеры до запуска игры. Запуск дольше, зато меньше подтормаживаний.",
   "settinghelp.video_shader":
     "Выводит изображение через шейдер: например, со строками ЭЛТ-телевизора или сеткой ЖК-экрана портативной консоли. Тяжёлые шейдеры могут замедлять игры.",
