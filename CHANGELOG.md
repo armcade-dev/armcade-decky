@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows
 
 - Sega Saturn: its BIOS files by name, and a missing one told as "one of" the two: either region's BIOS is enough.
 - VSync, on the page of each emulator that has it.
+- Accurate rounding, on the pages of Xenia Edge and Xendroid+.
 - A page for each RetroArch core: installing it, its system files (the optional ones too, each with its
   platforms when not for all), its settings and its platforms. RetroArch's page lists the installed ones above its
   settings and the others, folded, at the end.

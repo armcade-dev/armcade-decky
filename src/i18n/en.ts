@@ -456,6 +456,7 @@ export const names: Record<string, string> = {
   "setting.fps_limit": "Frame rate limit",
   "option.fps_limit.auto": "Game default",
   "settinghelp.fps_limit": "The most frames per second a game may run at. A lower limit keeps a demanding game steady.",
+  "setting.accurate_rounding": "Accurate rounding",
   "setting.upscaler": "Upscaling",
   "option.upscaler.bilinear": "Bilinear",
   "option.upscaler.cas": "AMD CAS (sharpen)",
@@ -487,6 +488,8 @@ export const names: Record<string, string> = {
   "settinghelp.graphics_api": "Vulkan can show the bottom screen on a second display",
   "settinghelp.screen_layout":
     "How the two screens share the display. With a second display, the bottom screen goes there.",
+  "settinghelp.accurate_rounding":
+    "Rounds in shaders as the console does. Off, some games run faster, but others show broken 3D models.",
   "settinghelp.upscaler":
     "How the picture is scaled to the screen. CAS sharpens it; FSR upscales it, best at a low resolution.",
   "help.prod_keys": "The prod.keys file dumped from your Switch",

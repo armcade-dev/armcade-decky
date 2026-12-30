@@ -476,6 +476,7 @@ export const names: Record<string, string> = {
   "option.fps_limit.auto": "Padrão do jogo",
   "settinghelp.fps_limit":
     "O máximo de quadros por segundo de um jogo. Um limite mais baixo mantém estável um jogo exigente.",
+  "setting.accurate_rounding": "Arredondamento exato",
   "setting.upscaler": "Escalonamento",
   "option.upscaler.bilinear": "Bilinear",
   "option.upscaler.cas": "AMD CAS (nitidez)",
@@ -490,6 +491,8 @@ export const names: Record<string, string> = {
   "settinghelp.graphics_api": "Com Vulkan, a tela inferior pode aparecer em um segundo monitor",
   "settinghelp.screen_layout":
     "Como as duas telas dividem o monitor. Com um segundo monitor, a tela inferior vai para ele.",
+  "settinghelp.accurate_rounding":
+    "Arredonda nos shaders como o console. Sem ele, alguns jogos rodam mais rápido, mas outros mostram modelos 3D quebrados.",
   "settinghelp.upscaler":
     "Como a imagem é ajustada à tela. CAS deixa mais nítida; FSR aumenta a resolução, melhor em resolução baixa.",
   "help.prod_keys": "O arquivo prod.keys extraído do seu Switch",

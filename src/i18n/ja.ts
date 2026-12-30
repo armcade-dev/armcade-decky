@@ -472,6 +472,7 @@ export const names: Record<string, string> = {
   "setting.fps_limit": "フレームレート上限",
   "option.fps_limit.auto": "ゲームのデフォルト",
   "settinghelp.fps_limit": "ゲームが動作する最大フレームレートです。上限を下げると、負荷の高いゲームが安定します。",
+  "setting.accurate_rounding": "正確な丸め",
   "setting.upscaler": "アップスケーリング",
   "option.upscaler.bilinear": "バイリニア",
   "option.upscaler.cas": "AMD CAS（シャープ化）",
@@ -486,6 +487,8 @@ export const names: Record<string, string> = {
   "file.saturn_bios_jp": "セガサターン BIOS（日本）",
   "file.saturn_bios_us_eu": "セガサターン BIOS（アメリカ・ヨーロッパ）",
   "file.dc_bios": "ドリームキャスト BIOS",
+  "settinghelp.accurate_rounding":
+    "シェーダーの計算を実機と同じように丸めます。オフにすると速くなるゲームもありますが、3D モデルが崩れるゲームもあります。",
   "settinghelp.upscaler":
     "画面に合わせた映像の拡大方法。CAS はシャープにし、FSR は高解像度化します（低い解像度で効果的）。",
   "help.eden.firmware": "Switch のファームウェア（NCA ファイル）のフォルダー、またはその zip",

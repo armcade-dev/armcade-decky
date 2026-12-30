@@ -460,6 +460,8 @@ export const names: Record<string, string> = {
   "file.title_keys": "title.keys",
   "file.firmware": "Firmware",
   "file.bios": "BIOS",
+  "settinghelp.accurate_rounding":
+    "Redondea en los shaders como la consola. Sin él, algunos juegos van más rápido, pero en otros se rompen los modelos 3D.",
   "settinghelp.upscaler":
     "Cómo se escala la imagen a la pantalla. CAS la hace más nítida; FSR la reescala y va mejor con resolución baja.",
   "help.prod_keys": "El archivo prod.keys volcado de tu Switch",
@@ -477,6 +479,7 @@ export const names: Record<string, string> = {
   "option.fps_limit.auto": "Predeterminado del juego",
   "settinghelp.fps_limit":
     "Máximo de fotogramas por segundo de un juego. Un límite más bajo mantiene estable un juego exigente.",
+  "setting.accurate_rounding": "Redondeo exacto",
   "setting.upscaler": "Escalado",
   "option.upscaler.bilinear": "Bilineal",
   "option.upscaler.cas": "AMD CAS (nitidez)",
