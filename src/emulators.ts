@@ -20,11 +20,22 @@ export function programs(emulators: Emulator[]): Program[] {
   }));
 }
 
+// The build to install when none is: the one the program is named after.
+export const mainBuild = ({ adapter, builds }: Program): Emulator => builds.find((b) => b.id === adapter) ?? builds[0];
+
+// A frontend's (RetroArch) build that its cores are installed and read through; undefined for any other program.
+export const frontendOf = (program: Program): Emulator | undefined =>
+  program.builds.some((b) => b.cores) ? (program.builds.find((b) => b.installed) ?? mainBuild(program)) : undefined;
+
 // The icon of a program: the one any of its installed builds carries.
 export const iconOf = (builds: Emulator[]): string | undefined => builds.find((b) => b.current?.icon)?.current?.icon;
 
 export const namesOf = (emulators: Emulator[]): Record<string, string> =>
   Object.fromEntries(emulators.map((e) => [e.id, e.name]));
+
+// A core's name, as the frontend that offers it gives it.
+export const coreName = (emulators: Emulator[], core: string): string =>
+  emulators.flatMap((e) => e.cores ?? []).find((c) => c.id === core)?.name ?? core;
 
 // The installed builds of a program, by the config they read: the ones armcade or the system installed share one,
 // and each Flatpak keeps its own (`~/.var/app/<app ID>`). Each group's settings and system files are set through its
@@ -35,6 +46,36 @@ export function configs(builds: Emulator[]): Emulator[][] {
   const own = installed.filter((b) => b.install === "flatpak").map((b) => [b]);
   return shared.length > 0 ? [shared, ...own] : own;
 }
+
+// The builds a platform's own settings are asked of: one per installed config that runs it. The one that runs the
+// platform (runner) comes first; the others too, as a game may run with another emulator than its platform. No
+// frontend: what it keeps for a platform is its cores'.
+export function platformBuilds(system: string, runner: string | undefined, emulators: Emulator[]): Emulator[] {
+  const able = emulators.filter((e) => e.systems.includes(system));
+  const builds = programs(able)
+    .filter((p) => !frontendOf(p))
+    .flatMap((p) => configs(p.builds))
+    .map((group) => group.find((b) => b.id === runner) ?? group[0]);
+  const runs = (b: Emulator) => readsConfigOf(b, runner, emulators);
+  return [...builds.filter(runs), ...builds.filter((b) => !runs(b))];
+}
+
+// Whether what is set through build applies to the games that runner, a build's ID, runs: they read one config
+// (configs). A runner not installed counts too, as it will read it once it is.
+export function readsConfigOf(build: Emulator, runner: string | undefined, emulators: Emulator[]): boolean {
+  if (build.id === runner) return true;
+  const other = emulators.find((e) => e.id === runner);
+  return other?.adapter === build.adapter && other.install !== "flatpak" && build.install !== "flatpak";
+}
+
+// The build that stands for each config: the first of those that read it. One not installed stands for itself.
+export const configBuildIn =
+  (emulators: Emulator[]) =>
+  (build: string): string => {
+    const adapter = emulators.find((e) => e.id === build)?.adapter;
+    const groups = configs(emulators.filter((e) => e.adapter === adapter));
+    return groups.find((group) => group.some((e) => e.id === build))?.[0].id ?? build;
+  };
 
 // The other installed builds that read e's config: a change to its settings or system files reaches them too.
 export function sharesWith(e: Emulator, emulators: Emulator[]): Emulator[] {

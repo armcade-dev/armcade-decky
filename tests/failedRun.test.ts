@@ -64,19 +64,28 @@ test("a run is the game's by the shortcut's path or the one the CLI resolved", (
 });
 
 test("each failure is offered what solves it", () => {
-  const game = { problems: [] };
-  assert.equal(offerFor("game_not_prepared", game, false), "prepare");
-  assert.equal(offerFor("game_not_prepared", { problems: [{ code: "game_unsupported" }] }, false), "page");
-  assert.equal(offerFor("game_not_prepared", game, true), "page");
-  assert.equal(offerFor("system_files_missing", game, false), "page");
-  assert.equal(offerFor("download_failed", game, false), "page");
-  assert.equal(offerFor("prepare_busy", game, false), "close"); // another game is being prepared: only said
-  assert.equal(offerFor("something_new", game, false), "close");
-  assert.equal(offerFor("cancelled", game, false), undefined); // the user stopped it
+  const fixable = { fixable: true, preparable: false };
+  assert.equal(offerFor("system_files_missing", fixable), "page");
+  assert.equal(offerFor("download_failed", fixable), "page"); // its emulator is still to be installed
+  assert.equal(offerFor("something_new", fixable), "page"); // the game has another problem, with a fix
 });
 
-test("a game the CLI did not show is not offered to be prepared: nothing says its build can run it", () => {
-  assert.equal(offerFor("game_not_prepared", undefined, false), "page");
+test("a failure with nothing to press on the game's page is only told", () => {
+  const nothing = { fixable: false, preparable: false };
+  for (const code of ["disk_low", "game_unsupported", "prepare_busy", "something_new"])
+    assert.equal(offerFor(code, nothing), "close", code);
+});
+
+test("a game not prepared is prepared from the dialog, or on its page when it cannot be right now", () => {
+  assert.equal(offerFor("game_not_prepared", { fixable: true, preparable: true }), "prepare");
+  assert.equal(offerFor("game_not_prepared", { fixable: true, preparable: false }), "page");
+  assert.equal(offerFor("game_not_prepared", { fixable: false, preparable: false }), "close");
+  // It failed of something else: that is what the dialog tells, and its page has the rest.
+  assert.equal(offerFor("system_files_missing", { fixable: true, preparable: true }), "page");
+});
+
+test("a launch the user stopped is not told", () => {
+  assert.equal(offerFor("cancelled", { fixable: true, preparable: true }), undefined);
 });
 
 test("a failure is told once, and the next one of the same game again", () => {

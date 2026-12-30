@@ -1,4 +1,4 @@
-import type { CliError, SystemStatus } from "./cli";
+import type { CliError, CoreStatus, SystemStatus } from "./cli";
 
 // Where the plugin keeps the games it manages: `<root>/ROMs/<system>`, the folder names ES-DE uses. The CLI knows
 // nothing of this layout: it lists, copies and moves in the folders it is given.
@@ -106,6 +106,30 @@ export function toInstall(
     if (emulator && !out.has(emulator) && problems.some((p) => p.code === "emulator_missing")) out.set(emulator, []);
   }
   return out;
+}
+
+// Whether a build, or one of these cores of it, is not installed, as `emulators list` says it.
+export function lacks(
+  emulators: { id: string; installed: boolean; cores?: CoreStatus[] }[],
+  build: string,
+  cores: string[],
+): boolean {
+  const found = emulators.find((e) => e.id === build);
+  return !found?.installed || cores.some((id) => !found.cores?.find((c) => c.id === id)?.installed);
+}
+
+// The emulators whose install was cancelled and that are still missing, as `emulators list` says it, less the ones
+// `told` already names: doctor tells of a platform's emulator, not of one a game has of its own.
+export function untoldMissing(
+  cancelled: string[],
+  told: CliError[],
+  emulators: { id: string; problems: CliError[] }[],
+): CliError[] {
+  const buildOf = (p: CliError) => p.params?.build ?? p.params?.emulator;
+  const isTold = (id: string) => told.some((p) => p.code === "emulator_missing" && buildOf(p) === id);
+  return emulators
+    .filter((e) => cancelled.includes(e.id) && !isTold(e.id))
+    .flatMap((e) => e.problems.filter((p) => p.code === "emulator_missing"));
 }
 
 // The candidates worth recognising: not a game of the library, nor one the CLI already said is not a game.

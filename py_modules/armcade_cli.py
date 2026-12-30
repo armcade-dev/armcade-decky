@@ -381,12 +381,14 @@ class Preparation:
     def __init__(self):
         self.current: dict | None = None
 
-    async def run(self, job: str, path: str, work: Callable[[], Awaitable[dict]]) -> dict:
-        """Runs work, the preparation of path, unless one is running: then it answers `prepare_busy`, as armcade
-        does."""
+    async def run(self, job: str, path: str, build: str, work: Callable[[], Awaitable[dict]]) -> dict:
+        """Runs work, the preparation of path with build's files, unless one is running: then it answers
+        `prepare_busy`, as armcade does."""
         if self.current is not None and self.current["result"] is None:
             return error("prepare_busy", {}, "another game is being prepared")
-        current = self.current = {"job": job, "path": path, "result": None, "ended": asyncio.Event()}
+        current = self.current = {
+            "job": job, "path": path, "build": build, "result": None, "ended": asyncio.Event(),
+        }
         result = error("internal", {}, "the preparation ended without a result")
         try:
             result = await work()
@@ -396,14 +398,14 @@ class Preparation:
         return result
 
     def state(self, last: Callable[[str], dict | None]) -> dict | None:
-        """The preparation's job and path with its last event (from `last`) while it runs, or its result, until
+        """The preparation's job, path and build with its last event (from `last`) while it runs, or its result, until
         the frontend says it showed it (`told`): asking forgets nothing, as two pages may ask at once, and one that
         asked may be gone before it shows anything. None when there is nothing to tell."""
         current = self.current
         if current is None:
             return None
-        return {"job": current["job"], "path": current["path"], "event": last(current["job"]),
-                "result": current["result"]}
+        return {"job": current["job"], "path": current["path"], "build": current["build"],
+                "event": last(current["job"]), "result": current["result"]}
 
     def told(self, job: str) -> None:
         """The frontend showed how the preparation job ended: it is not told again."""

@@ -8,11 +8,13 @@ import {
   kept,
   libraryRoots,
   mayLeave,
+  lacks,
   needed,
   notGames,
   remaining,
   rootOf,
   toInstall,
+  untoldMissing,
   unknown,
   updatesDest,
 } from "../src/install.ts";
@@ -183,4 +185,40 @@ test("a game another emulator than its platform's runs has that one installed, n
     ],
   );
   assert.deepEqual([...toInstall(systems, [{ system: "switch", emulator: "eden-nightly" }], emulators)], []);
+});
+
+test("an emulator whose install was cancelled is told of when no platform tells it", () => {
+  const missing = (id: string) => ({ code: "emulator_missing", params: { emulator: id, build: id }, message: "" });
+  const old = { code: "emulator_missing", params: { emulator: "dolphin" }, message: "" }; // a CLI without `build`
+  const list = [
+    { id: "eden", problems: [missing("eden")] },
+    { id: "dolphin", problems: [old] },
+    { id: "eden-nightly", problems: [missing("eden-nightly")] },
+    { id: "rpcs3", problems: [] }, // installed after all, before the cancel
+  ];
+  const told = [missing("eden"), old];
+  assert.deepEqual(untoldMissing(["eden", "dolphin", "eden-nightly", "rpcs3", "gone"], told, list), [
+    missing("eden-nightly"),
+  ]);
+  assert.deepEqual(untoldMissing([], told, list), []);
+});
+
+test("a build lacks something while it is not installed, or one of the cores asked for is not", () => {
+  const list = [
+    { id: "eden", installed: true },
+    { id: "dolphin", installed: false },
+    {
+      id: "retroarch",
+      installed: true,
+      cores: [
+        { id: "mgba", name: "mGBA", installed: "1" },
+        { id: "mesen", name: "Mesen" },
+      ],
+    },
+  ];
+  assert.equal(lacks(list, "eden", []), false);
+  assert.equal(lacks(list, "dolphin", []), true);
+  assert.equal(lacks(list, "retroarch", ["mgba"]), false);
+  assert.equal(lacks(list, "retroarch", ["mgba", "mesen"]), true);
+  assert.equal(lacks(list, "unknown", []), true);
 });

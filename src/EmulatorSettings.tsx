@@ -13,17 +13,11 @@ import * as cli from "./cli";
 import { Loading } from "./common";
 import type { CliError, Emulator, SettingLevel, SettingSpec } from "./cli";
 import { sharesWith } from "./emulators";
-import { follows, isOwn } from "./levels";
+import { follows, isOwn, settingsAt } from "./levels";
 import { pickPath } from "./Picker";
 import { PresetPicker } from "./PresetPicker";
 import { OFF, presetName } from "./presets";
 import { errorText, nameOf, optionLabel, settingHelp, settingLabel, t } from "./i18n";
-
-// `controller` is set by the CLI on install; showing it comes in a later phase (ux.md, "Out for now").
-const LATER = new Set(["controller"]);
-
-// The kinds with a control here: a setting of another one, from a newer CLI, is not shown.
-const KINDS = new Set<string>(["enum", "dir", "preset"]);
 
 interface Props {
   emulator: Emulator;
@@ -31,13 +25,13 @@ interface Props {
   system?: string; // one of the emulator's systems: what it keeps for that one alone
   core?: { id: string; name: string; systems?: string[] }; // a frontend's core: its settings, or the one game runs on
   game?: string; // a game's path: its own
-  version?: number; // read again when it changes: a wider level's settings did
-  onChange?: () => void;
+  note?: string; // a line under the heading: whose games they are for
+  onLoaded?: () => void; // they are drawn
 }
 
 // The settings of one level: the emulator's, one of its systems', a core's or a game's. The first option of
 // each says whose value applies when it is another level's.
-export function EmulatorSettings({ emulator, emulators, system, core, game, version, onChange }: Props) {
+export function EmulatorSettings({ emulator, emulators, system, core, game, note, onLoaded }: Props) {
   const [specs, setSpecs] = useState<SettingSpec[] | CliError | undefined>();
   const [error, setError] = useState<CliError | undefined>();
   const names = Object.fromEntries(emulators.map((e) => [e.id, e.name]));
@@ -50,16 +44,41 @@ export function EmulatorSettings({ emulator, emulators, system, core, game, vers
   const refresh = async () => {
     const turn = ++asked.current;
     const result = await cli.configSpecs(emulator.id, onSystem, game ?? null, onCore);
-    if (turn === asked.current) setSpecs(result.ok ? result.data.settings : result.error);
+    if (turn !== asked.current) return;
+    setSpecs(result.ok ? result.data.settings : result.error);
+    onLoaded?.();
   };
   useEffect(() => {
     refresh();
-  }, [emulator.id, system, game, core?.id, version]);
+  }, [emulator.id, system, game, core?.id]);
 
   if (specs === undefined) return <Loading />;
-  if ("code" in specs) return <Field focusable description={errorText(specs, names)} />;
 
-  const shown = specs.filter((s) => !LATER.has(s.key) && KINDS.has(s.kind) && s.scopes.includes(level));
+  // A level as the user knows it: the emulator, the platform or the core by its name.
+  const nameOfLevel = (l: SettingLevel) =>
+    (l === "core" && core?.name) ||
+    (l === "system" && nameOf("system", system ?? emulator.systems[0])) ||
+    emulator.name;
+  const heading = (
+    <DialogControlsSectionHeader>
+      {level === "system"
+        ? t("settings.platform_title", { platform: nameOfLevel(level), emulator: emulator.name })
+        : t(game ? "settings.game_title" : "settings.title", {
+            emulator: game ? emulator.name : nameOfLevel(level),
+          })}
+    </DialogControlsSectionHeader>
+  );
+
+  if ("code" in specs) {
+    return (
+      <DialogControlsSection>
+        {heading}
+        <Field focusable description={errorText(specs, names)} />
+      </DialogControlsSection>
+    );
+  }
+
+  const shown = settingsAt(specs, level);
   if (shown.length === 0) return null;
 
   const change = async (spec: SettingSpec, value: string | null) => {
@@ -70,14 +89,7 @@ export function EmulatorSettings({ emulator, emulators, system, core, game, vers
         : await cli.configSet(emulator.id, spec.key, value, onSystem, game ?? null, onCore);
     if (!result.ok) setError(result.error);
     await refresh();
-    onChange?.();
   };
-
-  // A level as the user knows it: the emulator, the platform or the core by its name.
-  const nameOfLevel = (l: SettingLevel) =>
-    (l === "core" && core?.name) ||
-    (l === "system" && nameOf("system", system ?? emulator.systems[0])) ||
-    emulator.name;
 
   // Where a change reaches: every system of the emulator, or of the core, and the builds sharing its config.
   const systems = (core ?? emulator).systems ?? [];
@@ -86,11 +98,8 @@ export function EmulatorSettings({ emulator, emulators, system, core, game, vers
 
   return (
     <DialogControlsSection>
-      <DialogControlsSectionHeader>
-        {t(game ? "settings.game_title" : "settings.title", {
-          emulator: game ? emulator.name : nameOfLevel(level),
-        })}
-      </DialogControlsSectionHeader>
+      {heading}
+      {note && <Field focusable description={note} />}
       {sharing.length > 0 && <Field focusable description={t("settings.shared", { emulators: sharing })} />}
       {error && <Field focusable description={errorText(error, names)} />}
       {shown.map((spec) => {

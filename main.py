@@ -153,10 +153,11 @@ class Plugin:
         args = armcade_cli.remove_args(path, extras, keep_generated)
         return await self.jobs.in_turn(None, lambda: self._cli(*args))
 
-    async def games_prepare(self, job: str, path: str) -> dict:
+    async def games_prepare(self, job: str, path: str, build: str) -> dict:
         """Prepares a game for its emulator (it rewrites its code, for minutes), one at a time: a job whose steps
-        are `tools`, `code`, `extract` and `shaders`. Cancelled like any job."""
-        return await self.preparation.run(job, path, lambda: self._cli("games", "prepare", path, job=job))
+        are `tools`, `code`, `extract` and `shaders`. Cancelled like any job. build: the emulator's, which the CLI
+        picks itself; kept for a frontend that loads meanwhile."""
+        return await self.preparation.run(job, path, build, lambda: self._cli("games", "prepare", path, job=job))
 
     async def games_prepare_state(self) -> dict | None:
         """The preparation running, with its last event, or how the last one ended (until `games_prepare_told`):
@@ -194,9 +195,11 @@ class Plugin:
     async def emulators_remove(self, emulator: str) -> dict:
         return await self._cli("emulators", "remove", emulator)
 
-    async def emulators_files_list(self, emulator: str, core: str | None = None) -> dict:
-        """core: a frontend's core, for the files it reads."""
-        return await self._cli("emulators", "files", "list", emulator, *_flag("--core", core))
+    async def emulators_files_list(self, emulator: str, core: str | None = None, system: str | None = None) -> dict:
+        """core: a frontend's core, for the files it reads; system: for that one only. The CLI takes it with a core
+        alone: any other emulator's files are the same for all its systems."""
+        of_core = [*_flag("--core", core), *_flag("--system", system)] if core else []
+        return await self._cli("emulators", "files", "list", emulator, *of_core)
 
     async def emulators_files_add(self, job: str, emulator: str, key: str, path: str) -> dict:
         """A job: installing a firmware can take minutes (RPCS3 runs to install its own, downloaded first when

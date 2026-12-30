@@ -35,35 +35,21 @@ export function failedRun(answer: unknown, now: number): FailedRun | undefined {
 export const ofGame = (run: FailedRun, shortcut: string, shown?: string): boolean =>
   run.path === shortcut || (shown !== undefined && run.path === shown);
 
-// What the dialog offers besides the reason: to prepare the game, to open its page in Armcade (which shows what is
-// wrong and solves it), or only to close.
+// What the dialog offers besides the reason: to prepare the game, to open its page in Armcade, where it is fixed, or
+// only to close.
 export type Offer = "prepare" | "page" | "close";
 
-// Failures the game's page solves, or says more of.
-const ON_PAGE = new Set([
-  "system_files_missing",
-  "game_unsupported",
-  "download_failed",
-  "build_unavailable",
-  "disk_low",
-  "invalid_file",
-  "emulator_unsupported",
-]);
+// What can be done about a failure and the rest of the game's problems, which fixes.ts and what is running say.
+export interface Remedy {
+  fixable: boolean; // the game's page has something to press
+  preparable: boolean; // the game can be prepared right now
+}
 
 // What to offer for a failure, or undefined to say nothing: a launch the user stopped is no failure to them.
-// `game`: as `games show` gives it, if it did. Preparing one the installed build cannot run, or that nothing says it
-// can, would take minutes for nothing. `preparing`: a game is being prepared, and there is one at a time.
-export function offerFor(
-  code: string,
-  game: { problems?: readonly { code: string }[] } | undefined,
-  preparing: boolean,
-): Offer | undefined {
+export function offerFor(code: string, { fixable, preparable }: Remedy): Offer | undefined {
   if (code === "cancelled") return undefined;
-  if (code === "game_not_prepared") {
-    const runs = game !== undefined && !game.problems?.some((p) => p.code === "game_unsupported");
-    return runs && !preparing ? "prepare" : "page";
-  }
-  return ON_PAGE.has(code) ? "page" : "close";
+  if (code === "game_not_prepared" && preparable) return "prepare";
+  return fixable ? "page" : "close";
 }
 
 // The failures told already: Steam may say twice that a game stopped, and each is told once.

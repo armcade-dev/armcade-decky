@@ -9,11 +9,41 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - Sega Saturn: its BIOS files by name, and a missing one told as "one of" the two: either region's BIOS is enough.
+- A page for each RetroArch core: installing it, its system files (the optional ones too, each with its
+  platforms when not for all), its settings and its platforms. RetroArch's page lists the installed ones above its
+  settings and the others, folded, at the end.
+- A game's page links to the settings of the emulator or core that runs it. There and on a platform's page, the link
+  says how many optional system files for that platform have not been added.
+
+### Changed
+
+- What is set for one platform alone (the Wii's and the GameCube's language, the Wii Remote, Banana Native's console
+  mode) and the PS2's "Console language" are on that platform's page, no longer on the emulator's.
+- A platform run by RetroArch links to its core's settings, not to RetroArch's.
+- Back returns to the row a page was opened from, on the Platforms and Emulators lists and on the page of a platform, a
+  game, an emulator or a core, as it did on the Games list.
+- A platform's page shows an install's or a file's progress, "Cancel" and error next to the button pressed, and any
+  other page that needs the same shows it too: another platform's, the emulator's, a game's.
+- A game's page fixes each of its problems in place, system files included; "Fix" and "Set up its platform", which led
+  to the platform's page, are gone.
+- The dialog of a game that failed to start offers its page only when there is something to press there: also for a
+  missing emulator or core, no longer for a full disk or a game the emulator cannot run. After an import, "Fix" is
+  likewise shown only for a platform with something to press.
+- "Update to X" is no longer on a platform's page: an update stops no game. It stays on the emulator's page and in the
+  quick access panel.
 
 ### Fixed
 
+- A game with an emulator or a core of its own is fixed as such: before, "Fix" led to its platform, which showed the
+  state of another emulator.
+- An emulator is no longer installed twice at once from two pages, an import or a game being prepared, which broke the
+  first download.
+- The emulator a game is being prepared with can no longer be updated or uninstalled until that ends.
+- A platform's page shows every problem that stops its games, each with its fix: PlayStation 3 without RPCS3 nor its
+  firmware said only that RPCS3 was missing. The files can be added once the emulator is installed.
 - A platform run by a RetroArch core shows the system files that core lacks, with "Add": before, a missing BIOS
   (SwanStation's, a Saturn core's) stopped the games and the platform's page said nothing.
+- A system file just added to a RetroArch core no longer shows as missing for a moment.
 
 ## [0.9.0] - 2026-12-29
 

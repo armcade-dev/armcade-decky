@@ -63,7 +63,7 @@ are removed several at once. Renaming a shortcut to the CLI's title went with it
 ## 8. A game fails
 
 - [x] On a game stopping, `run --last`; a dialog with that game's failed run, translated, offering to prepare the
-  game or to open its page.
+  game, or to open its page when it has something to press for it.
 - [ ] An emulator that starts and then crashes: the CLI records it as started, so nothing is said.
 - [ ] CLI: goldens for `run --last` with a result (`started`, `failed`).
 
@@ -127,26 +127,32 @@ Rules:
 Routes: as today, and `/armcade/emulators/<adapter>/cores/<core>`. What runs a platform or a game, the build and
 core the CLI gives, links to its program's or its core's page.
 
+Before a release with these: a CLI with `build` in its problems (0.10.0 sends none, and a fix then takes `emulator`
+for the build) and `emulators files list --system`: bump the pin.
+
 Steps, each shipped on its own:
 
-- [ ] The function of rule 2, tested; the failed run's dialog takes its offers from it.
-- [ ] The component on a platform's page, fed by `doctor`: the rows that install an emulator or a core and add a
+- [x] The function of rule 2, tested.
+- [x] The component on a platform's page, fed by `doctor`: the rows that install an emulator or a core and add a
   file give way to it.
-- [ ] The same component on a game's page; "Fix" and its jump to the platform go. A game with its own emulator or
-  core is fixed as itself.
-- [ ] A core's page: installing it, its settings, all its system files, its platforms. The cores installed are rows
-  of the frontend's page, the others folded as builds are; the dropdown goes.
-- [ ] CLI: a file required by a core for one of its platforms (a Mega-CD BIOS, asked of no one today as its cores
-  run other platforms), in `doctor` and `emulators files list --system`.
+- [x] The same component on a game's page; "Fix" and its jump to the platform go. A game with its own emulator or
+  core is fixed as itself. The failed run's dialog takes its offers from the function too.
+- [x] A core's page: installing it, its settings, all its system files, its platforms. The cores installed are rows
+  of the frontend's page, the others folded as builds are; the dropdown goes. A platform's and a game's page link to
+  what runs them, and say how many optional files it lacks.
+- [ ] A Flatpak RetroArch, with files of its own: a section per config on a core's page.
+- [x] CLI: a file required by a core for one of its platforms (a Mega-CD BIOS, asked of no one today as its cores
+  run other platforms), in `doctor` and `emulators files list --system`; there the optional ones too, so that a
+  platform's page counts its own and not all its core's.
 - [ ] CLI: each game's core and problems in `games list --long`, so the Games list and the import's result stop
   joining `doctor` and the listing themselves; the import's result by what is missing, with how many games it stops.
-- [ ] A platform's own settings (Wii's language, the PS2's menu) on its page.
+- [x] A platform's own settings (Wii's language, the PS2's menu) on its page.
 - [ ] CLI: what a game needs of its own (the BIOS of its region, an arcade game's) among `games show`'s problems.
 - [ ] `ux.md`: principle 6 and the screens, as each step lands.
 
-To decide: whether a platform's page says anything of its core's optional files; whether "Update to X" leaves it
-for the program's page and the notices; whether a Flatpak RetroArch, with files of its own, is worth a section per
-config on a core's page.
+To decide: whether the failed run's dialog and the game's page point at "Advanced", to choose another emulator, for
+`game_unsupported`, `emulator_unsupported` and `build_unavailable` (today the dialog only closes for them when nothing
+else can be fixed).
 
 ## Later
 

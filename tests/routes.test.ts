@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Emulator } from "../src/cli.ts";
 import {
   achievementsRoute,
   artworkRoute,
+  coreRoute,
   emulatorRoute,
   extrasRoute,
   gameRoute,
-  GAMES,
-  PLATFORMS,
   platformRoute,
-  returnedFrom,
+  runnerRoute,
   subPage,
 } from "../src/routes.ts";
 
@@ -46,6 +46,11 @@ test("the pages under a section are told from their path", () => {
     section: "/armcade/emulators",
     sub: { kind: "emulator", adapter: "dolphin" },
   });
+  assert.equal(coreRoute("retroarch", "mesen-s"), "/armcade/emulators/retroarch/cores/mesen-s");
+  assert.deepEqual(subPage(coreRoute("retroarch", "mesen-s")), {
+    section: "/armcade/emulators",
+    sub: { kind: "core", adapter: "retroarch", core: "mesen-s" },
+  });
 });
 
 test("a path that is none of them is left alone", () => {
@@ -55,18 +60,28 @@ test("a path that is none of them is left alone", () => {
     "/armcade/games/review",
     "/armcade/storage/x",
     "/armcade/add/x",
+    "/armcade/emulators/retroarch/cores",
+    "/armcade/emulators/retroarch/other/flycast",
+    "/armcade/emulators/retroarch/cores/flycast/x",
+    "/armcade/platforms/retroarch/cores/flycast",
   ]) {
     assert.equal(subPage(path), undefined, path);
   }
 });
 
-test("the Games list is back from a game's page only when it comes straight from it", () => {
-  assert.equal(returnedFrom(gameRoute(42), GAMES), 42);
-  assert.equal(returnedFrom(gameRoute(42), `${GAMES}/`), 42);
-  assert.equal(returnedFrom(achievementsRoute(42), GAMES), 42);
-  assert.equal(returnedFrom(platformRoute("gc"), GAMES), undefined); // its platform's "See games"
-  assert.equal(returnedFrom(PLATFORMS, GAMES), undefined); // the sidebar
-  assert.equal(returnedFrom(GAMES, GAMES), undefined);
-  assert.equal(returnedFrom(gameRoute(42), PLATFORMS), undefined);
-  assert.equal(returnedFrom(gameRoute(42), "/library/app/42"), undefined);
+test("what runs games is the core's page when there is a core, else its program's, whatever its build", () => {
+  const build = (id: string, adapter: string): Emulator => ({
+    id,
+    name: id,
+    adapter,
+    install: "appimage",
+    systems: [],
+    installed: true,
+    problems: [],
+  });
+  const emulators = [build("eden-nightly", "eden"), build("retroarch-flatpak", "retroarch")];
+  assert.equal(runnerRoute("eden-nightly", undefined, emulators), emulatorRoute("eden"));
+  assert.equal(runnerRoute("retroarch-flatpak", "flycast", emulators), coreRoute("retroarch", "flycast"));
+  assert.equal(runnerRoute("dolphin", undefined, emulators), undefined);
+  assert.equal(runnerRoute(undefined, "flycast", emulators), undefined);
 });

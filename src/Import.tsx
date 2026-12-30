@@ -43,6 +43,7 @@ import {
   defaultDest,
   installDir,
   kept,
+  lacks,
   libraryDir,
   libraryRoots,
   mayLeave,
@@ -51,12 +52,16 @@ import {
   remaining,
   toInstall,
   unknown,
+  untoldMissing,
 } from "./install";
+import { installLacking } from "./installLacking";
 import { withPlatform } from "./filter";
+import { canFix, fixesFor, installJob } from "./fixes";
 import { inPlatformOrder } from "./platforms";
 import { countFound, platforms, toggleAll, toggleOne } from "./review";
 import type { Check, Platform } from "./review";
 import { sizeText } from "./size";
+import { runJob, whenFree, whenInstalled } from "./running";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
 import { showAsNew } from "./newGames";
@@ -355,19 +360,47 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     if (!platforms.ok) pending.push(platforms.error);
     // Each game's emulator, which may not be its platform's.
     const lacking = platforms.ok ? toInstall(platforms.data.systems, here, known.ok ? known.data.emulators : []) : [];
+    const cancelled: string[] = []; // the user stopped their install, here or on another page that showed it
     for (const [emulator, cores] of lacking) {
-      const installing = { kind: "installing" as const, emulator, started: Date.now() };
-      setStep({ ...installing, progress: 0 });
-      const result = await withProgress(
-        (job) => cli.emulatorsInstall(job, emulator, cores),
-        (progress) => setStep({ ...installing, progress }),
-      );
-      if (!result.ok) pending.push(result.error);
+      // Each install shows its own pace: the time left is told from when it started.
+      const showInstall = () => {
+        const started = Date.now();
+        const show = (progress: number) => setStep({ kind: "installing", emulator, progress, started });
+        show(0);
+        return show;
+      };
+      const keys = installJob({ build: emulator, buildMissing: true, cores });
+      const text = t("import.installing", { emulator: emulators[emulator] ?? emulator });
+      const result = await installLacking({
+        whenInstalled: () => whenInstalled(keys, showInstall()),
+        whenFree: () => {
+          showInstall(); // how far a preparation is says nothing of the install
+          return whenFree(keys);
+        },
+        lacks: async () => {
+          const now = await cli.emulatorsList();
+          return !now.ok || lacks(now.data.emulators, emulator, cores);
+        },
+        install: () => runJob(keys, text, (job) => cli.emulatorsInstall(job, emulator, cores), showInstall()),
+      });
+      if (result.ok) continue;
+      if (result.error.code === "cancelled") cancelled.push(emulator);
+      else pending.push(result.error);
     }
     forgetLibrary(); // the emulators just installed take their games' problems away
     // Asked once the emulators are in: a platform whose emulator was missing only now tells what else it needs.
     const doctor = await cli.doctor();
-    const blocked = doctor.ok ? blockedPlatforms(doctor.data, systems, (p) => errorText(p, emulators)) : [];
+    const stopped = doctor.ok ? blockedPlatforms(doctor.data, systems, (p) => p) : [];
+    if (cancelled.length > 0) {
+      const now = await cli.emulatorsList();
+      const told = stopped.flatMap((b) => b.problems);
+      pending.push(...(now.ok ? untoldMissing(cancelled, told, now.data.emulators) : [now.error]));
+    }
+    const blocked = stopped.map((b) => ({
+      system: b.system,
+      problems: b.problems.map((p) => errorText(p, emulators)),
+      fixable: canFix(fixesFor(b.problems, known.ok ? known.data.emulators : [])),
+    }));
     if (doctor.ok) pending.push(...doctor.data.device);
     else pending.push(doctor.error);
     const texts = [...new Set(pending.map((p) => errorText(p, emulators)))];
@@ -673,13 +706,16 @@ function body(
           {step.blocked.map((b) => (
             <Field
               key={b.system}
+              focusable={b.fixable ? undefined : true}
               icon={<ToneIcon tone="warn" />}
               label={nameOf("system", b.system)}
               description={lines(b.problems)}
             >
-              <DialogButton onClick={() => Navigation.Navigate(platformRoute(b.system))}>
-                {t("game.fix_button")}
-              </DialogButton>
+              {b.fixable && (
+                <DialogButton onClick={() => Navigation.Navigate(platformRoute(b.system))}>
+                  {t("game.fix_button")}
+                </DialogButton>
+              )}
             </Field>
           ))}
           {step.pending.length > 0 && <Field focusable description={lines(step.pending)} />}
@@ -865,6 +901,7 @@ function Review({ step, fresh, known, emulators, add, setStep }: ReviewProps) {
 interface Blocked {
   system: string;
   problems: string[];
+  fixable: boolean; // its page has something to press for them
 }
 
 export function rootLabel(root: Root): string {

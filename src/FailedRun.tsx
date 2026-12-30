@@ -6,7 +6,10 @@ import { namesOf } from "./emulators";
 import { createTold, failedRun, type FailedRun, offerFor, ofGame } from "./failedRun";
 import { errorText, t } from "./i18n";
 import { gameRoute, open } from "./navigation";
+import { canFix, fixesFor, installJob } from "./fixes";
+import type { PrepareFix } from "./fixes";
 import { isPreparing, prepare } from "./PrepareStatus";
+import { runningJob } from "./running";
 import { armcadeGame, type Shortcut } from "./steam";
 
 // How long Steam and the CLI are given to answer: past it, nothing is said.
@@ -16,8 +19,19 @@ const report = (e: unknown) => console.error("Armcade: failed run", e);
 const within = <T,>(answer: Promise<T>) =>
   Promise.race([answer, new Promise<undefined>((r) => setTimeout(r, ANSWER_TIMEOUT))]);
 
-function tell(game: Shortcut, run: FailedRun, detail: cli.GameDetail | undefined, names: Record<string, string>) {
-  const offer = offerFor(run.error.code, detail, isPreparing());
+function tell(game: Shortcut, run: FailedRun, detail: cli.GameDetail | undefined, emulators: cli.Emulator[]) {
+  const names = namesOf(emulators);
+  const fixes = fixesFor([run.error, ...(detail?.problems ?? [])], emulators);
+  const prepareFix = fixes.map(({ fix }) => fix).find((fix): fix is PrepareFix => fix.kind === "prepare");
+  const offer = offerFor(run.error.code, {
+    fixable: canFix(fixes),
+    // Not a game the CLI did not show: nothing says its build can run it, and it would take minutes for nothing.
+    preparable:
+      !!detail &&
+      !!prepareFix &&
+      !isPreparing() &&
+      !runningJob(installJob({ build: prepareFix.build, buildMissing: true, cores: [] })),
+  });
   if (!offer) return;
   const toPage = () => open(gameRoute(game.appid));
   showModal(
@@ -28,7 +42,7 @@ function tell(game: Shortcut, run: FailedRun, detail: cli.GameDetail | undefined
       strOKButtonText={offer === "prepare" ? t("game.prepare") : offer === "page" ? t("failed_run.open") : undefined}
       onOK={() => {
         if (offer === "close") return;
-        if (offer === "prepare") void prepare(detail?.path ?? game.path); // the path its page knows it by, which shows it
+        if (offer === "prepare" && prepareFix) void prepare(detail?.path ?? game.path, prepareFix.build); // the path its page knows it by
         toPage();
       }}
     />,
@@ -50,14 +64,14 @@ export function startFailedRunDialog(): () => void {
       if (!game) return; // not one of Armcade's games (nor a BIOS's or an emulator's own shortcut)
       const run = failedRun(await within(cli.runLast()), Date.now());
       if (!run) return;
-      // Only now: a game that failed is rare. The names of the emulators are for the text, which does without.
+      // Only now: a game that failed is rare. Without the emulators there are no names, nor installs to offer.
       const [shown, list] = await Promise.all([
         within(cli.gamesShow(game.path)),
         within(cli.emulatorsList()).catch(() => undefined),
       ]);
       const detail = shown?.ok ? shown.data : undefined;
       if (!ofGame(run, game.path, detail?.path) || !told(run)) return;
-      tell(game, run, detail, list?.ok ? namesOf(list.data.emulators) : {});
+      tell(game, run, detail, list?.ok ? list.data.emulators : []);
     };
     const registration = sessions.RegisterForAppLifetimeNotifications((n) => {
       try {

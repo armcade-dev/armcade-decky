@@ -350,7 +350,7 @@ class PreparationTest(unittest.TestCase):
             async def work():
                 return self.PREPARED
 
-            await preparation.run("job-1", "/r/a.nup", work)
+            await preparation.run("job-1", "/r/a.nup", "banana-native", work)
             preparation.told("job-2")  # not this one's
             still = preparation.current is not None
             preparation.told("job-1")
@@ -369,9 +369,9 @@ class PreparationTest(unittest.TestCase):
                 return self.PREPARED
 
             self.assertIsNone(preparation.state(last.get))
-            first = asyncio.ensure_future(preparation.run("job-1", "/r/a.nup", work))
+            first = asyncio.ensure_future(preparation.run("job-1", "/r/a.nup", "banana-native", work))
             await asyncio.sleep(0)
-            busy = await preparation.run("job-2", "/r/b.nup", work)
+            busy = await preparation.run("job-2", "/r/b.nup", "banana-native", work)
             running = preparation.state(last.get)
             waiting = asyncio.ensure_future(preparation.wait("job-1"))
             other = await preparation.wait("job-2")
@@ -382,7 +382,13 @@ class PreparationTest(unittest.TestCase):
         self.assertEqual(busy["error"]["code"], "prepare_busy")
         self.assertEqual(
             running,
-            {"job": "job-1", "path": "/r/a.nup", "event": {"step": "shaders", "progress": 0.4, "seq": 3}, "result": None},
+            {
+                "job": "job-1",
+                "path": "/r/a.nup",
+                "build": "banana-native",  # what a frontend that did not start it cannot know otherwise
+                "event": {"step": "shaders", "progress": 0.4, "seq": 3},
+                "result": None,
+            },
         )
         self.assertEqual(first, self.PREPARED)
         self.assertEqual(waited, self.PREPARED)  # a frontend that did not start it gets the same result
@@ -399,17 +405,19 @@ class PreparationTest(unittest.TestCase):
             async def work():
                 return self.PREPARED
 
-            await preparation.run("job-1", "/r/a.nup", fail)
+            await preparation.run("job-1", "/r/a.nup", "banana-native", fail)
             told = preparation.state(lambda job: None)
             asked_again = preparation.state(lambda job: None)  # two pages may ask at once: neither takes it away
             waited = await preparation.wait("job-1")
             preparation.told("job-1")
             shown = preparation.state(lambda job: None)
-            second = await preparation.run("job-2", "/r/a.nup", work)
+            second = await preparation.run("job-2", "/r/a.nup", "banana-native", work)
             return failed, told, asked_again, waited, shown, second
 
         failed, told, asked_again, waited, shown, second = asyncio.run(scenario())
-        self.assertEqual(told, {"job": "job-1", "path": "/r/a.nup", "event": None, "result": failed})
+        self.assertEqual(
+            told, {"job": "job-1", "path": "/r/a.nup", "build": "banana-native", "event": None, "result": failed}
+        )
         self.assertEqual(asked_again, told)
         self.assertEqual(waited, failed)
         self.assertIsNone(shown)
@@ -422,8 +430,8 @@ class PreparationTest(unittest.TestCase):
             async def work():
                 return self.PREPARED
 
-            await preparation.run("job-1", "/r/a.nup", work)
-            return await preparation.run("job-2", "/r/b.nup", work), preparation.state(lambda job: None)["job"]
+            await preparation.run("job-1", "/r/a.nup", "banana-native", work)
+            return await preparation.run("job-2", "/r/b.nup", "banana-native", work), preparation.state(lambda job: None)["job"]
 
         self.assertEqual(asyncio.run(scenario()), (self.PREPARED, "job-2"))
 
@@ -435,7 +443,7 @@ class PreparationTest(unittest.TestCase):
                 raise OSError("gone")
 
             with self.assertRaises(OSError):
-                await preparation.run("job-1", "/r/a.nup", work)
+                await preparation.run("job-1", "/r/a.nup", "banana-native", work)
             return preparation.state(lambda job: None)
 
         self.assertEqual(asyncio.run(scenario())["result"]["error"]["code"], "internal")
