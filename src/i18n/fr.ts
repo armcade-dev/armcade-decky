@@ -441,7 +441,7 @@ export const names: Record<string, string> = {
   "settinghelp.console_mode": "Jouer comme sur une Switch en mode TV (résolution plus élevée) ou en mode portable",
   "settinghelp.async_shaders": "Prépare les shaders en arrière-plan pour réduire les saccades en jeu",
   "settinghelp.vsync":
-    "Attend l’écran avant d’afficher chaque image. Les commandes répondent avec plus de retard, mais certains émulateurs saccadent sans elle.",
+    "Attend l’écran avant d’afficher chaque image. Les commandes répondent avec plus de retard, mais certains émulateurs saccadent sans VSync.",
   "settinghelp.precompile_shaders": "Prépare les shaders avant le lancement : démarrage plus long, moins de saccades.",
   "settinghelp.video_shader":
     "Affiche l’image à travers un shader, comme les lignes d’un écran CRT ou la grille LCD d’une console portable. Les plus lourds peuvent ralentir les jeux.",
