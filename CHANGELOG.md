@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-31
+
+- Bundles armcade 0.11.0: Sega Saturn, Xendroid+ for Xbox 360 games on ARM, and Xbox 360 games that no longer hang the
+  GPU of Adreno 8xx handhelds.
+
 ### Added
 
 - Sega Saturn: its BIOS files by name, and a missing one told as "one of" the two: either region's BIOS is enough.
