@@ -489,6 +489,16 @@ export const names: Record<string, string> = {
   "option.upscaler.bilinear": "Bilinéaire",
   "option.upscaler.cas": "AMD CAS (netteté)",
   "option.upscaler.fsr": "AMD FSR (agrandissement)",
+  "setting.antialiasing": "Anticrénelage",
+  "option.antialiasing.fxaa": "FXAA",
+  "option.antialiasing.fxaa_extreme": "FXAA renforcé",
+  "settinghelp.antialiasing": "Lisse les bords crénelés en adoucissant un peu l’image.",
+  "setting.anisotropic_filtering": "Filtrage anisotrope",
+  "option.anisotropic_filtering.auto": "Celui du jeu",
+  "settinghelp.anisotropic_filtering":
+    "Garde nettes les textures vues de biais, comme celles d’une route. Provoque des défauts dans quelques jeux.",
+  "setting.frame_rate": "Images par seconde",
+  "settinghelp.frame_rate": "À 60, un jeu conçu pour 30 est plus fluide, mais sollicite davantage le GPU.",
   "settinghelp.screen_layout":
     "Répartition des deux écrans sur l’affichage. Avec un second écran, l’écran inférieur s’y affiche.",
   "file.psx_bios": "BIOS PlayStation",
