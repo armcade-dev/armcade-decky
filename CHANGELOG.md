@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-31
+
+- Bundles armcade 0.11.1: on ARM, Xbox 360 games run with Xendroid+ unless you chose another emulator. It is downloaded
+  the first time; saves are shared with Xenia Edge, settings are not. To go back, pick Xenia Edge on the Xbox 360's
+  page or on a game's.
+
 ## [0.10.0] - 2026-12-31
 
 - Bundles armcade 0.11.0: Sega Saturn, Xendroid+ for Xbox 360 games on ARM, and Xbox 360 games that no longer hang the
