@@ -79,6 +79,8 @@ export function optionLabel(key: string, value: string): string {
   }
   if (key === "render_scale") return `${value}×`;
   if (key === "fps_limit" && value !== "auto") return `${value} fps`;
+  if (key === "frame_rate") return `${value} fps`;
+  if (key === "anisotropic_filtering" && /^\d+$/.test(value)) return `${value}×`;
   return named(`option.${key}.${value}`) ?? named(`option.${value}`) ?? value;
 }
 

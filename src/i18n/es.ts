@@ -484,6 +484,16 @@ export const names: Record<string, string> = {
   "option.upscaler.bilinear": "Bilineal",
   "option.upscaler.cas": "AMD CAS (nitidez)",
   "option.upscaler.fsr": "AMD FSR (reescalado)",
+  "setting.antialiasing": "Suavizado de bordes",
+  "option.antialiasing.fxaa": "FXAA",
+  "option.antialiasing.fxaa_extreme": "FXAA más intenso",
+  "settinghelp.antialiasing": "Suaviza los bordes dentados y difumina un poco la imagen.",
+  "setting.anisotropic_filtering": "Filtro anisotrópico",
+  "option.anisotropic_filtering.auto": "Predeterminado del juego",
+  "settinghelp.anisotropic_filtering":
+    "Mantiene nítidas las texturas vistas en ángulo, como las de la carretera. En algunos juegos causa fallos gráficos.",
+  "setting.frame_rate": "Fotogramas por segundo",
+  "settinghelp.frame_rate": "Con 60, un juego hecho para 30 va más fluido, pero exige más a la GPU.",
   "settinghelp.graphics_api": "Con Vulkan, la pantalla inferior puede mostrarse en una segunda pantalla",
   "settinghelp.screen_layout":
     "Cómo se reparten la imagen las dos pantallas. Con una segunda pantalla, la inferior se muestra en ella.",

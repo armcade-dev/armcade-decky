@@ -477,6 +477,16 @@ export const names: Record<string, string> = {
   "option.upscaler.bilinear": "バイリニア",
   "option.upscaler.cas": "AMD CAS（シャープ化）",
   "option.upscaler.fsr": "AMD FSR（アップスケール）",
+  "setting.antialiasing": "アンチエイリアス",
+  "option.antialiasing.fxaa": "FXAA",
+  "option.antialiasing.fxaa_extreme": "FXAA（強）",
+  "settinghelp.antialiasing": "輪郭のギザギザを滑らかにします。映像は少し柔らかくなります。",
+  "setting.anisotropic_filtering": "異方性フィルタリング",
+  "option.anisotropic_filtering.auto": "ゲームのデフォルト",
+  "settinghelp.anisotropic_filtering":
+    "道路など、斜めから見たテクスチャを鮮明に保ちます。一部のゲームでは表示が乱れます。",
+  "setting.frame_rate": "フレームレート",
+  "settinghelp.frame_rate": "60 にすると、30 fps 用のゲームが滑らかになりますが、GPU の負荷が増えます。",
   "settinghelp.graphics_api": "Vulkan では下画面を 2 台目のディスプレイに表示できます",
   "settinghelp.screen_layout":
     "2 つの画面をディスプレイにどう並べるか。2 台目のディスプレイがあると、下画面はそちらに表示されます。",
