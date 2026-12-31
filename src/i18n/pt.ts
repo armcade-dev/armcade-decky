@@ -440,7 +440,7 @@ export const names: Record<string, string> = {
   "settinghelp.console_mode": "Jogue como em um Switch conectado à TV (mais resolução) ou no modo portátil",
   "settinghelp.async_shaders": "Prepara os shaders em segundo plano, com menos travadas durante o jogo",
   "settinghelp.vsync":
-    "Espera a tela antes de mostrar cada quadro. Aumenta o atraso dos controles, mas alguns emuladores travam sem ela.",
+    "Espera a tela antes de mostrar cada quadro. Aumenta o atraso dos controles, mas alguns emuladores dão travadas sem VSync.",
   "settinghelp.precompile_shaders":
     "Prepara os shaders antes de o jogo começar. Demora mais para iniciar, mas trava menos.",
   "settinghelp.video_shader":
