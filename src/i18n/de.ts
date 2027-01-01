@@ -458,6 +458,9 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Großer Bildschirm",
   "option.screen_layout.side": "Nebeneinander",
   "option.screen_layout.hybrid": "Hybrid",
+  "setting.fix_flashing": "Bildblitze beheben",
+  "settinghelp.fix_flashing":
+    "Für ein Spiel, dessen Bild weiß, schwarz oder grün aufblitzt. Langsamer: nur für dieses Spiel einschalten.",
   "setting.fps_limit": "Bildratenlimit",
   "option.fps_limit.auto": "Wie im Spiel",
   "settinghelp.fps_limit":

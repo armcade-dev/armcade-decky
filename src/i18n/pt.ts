@@ -473,6 +473,9 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Tela grande",
   "option.screen_layout.side": "Lado a lado",
   "option.screen_layout.hybrid": "Híbrido",
+  "setting.fix_flashing": "Corrigir clarões",
+  "settinghelp.fix_flashing":
+    "Para um jogo cuja imagem pisca em branco, preto ou verde. Mais lento: ative só nesse jogo.",
   "setting.fps_limit": "Limite de FPS",
   "option.fps_limit.auto": "Padrão do jogo",
   "settinghelp.fps_limit":

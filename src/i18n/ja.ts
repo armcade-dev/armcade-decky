@@ -470,6 +470,9 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "大画面",
   "option.screen_layout.side": "左右に並べる",
   "option.screen_layout.hybrid": "ハイブリッド",
+  "setting.fix_flashing": "画面の点滅を修正",
+  "settinghelp.fix_flashing":
+    "画面が白、黒、緑に点滅するゲーム用です。動作が遅くなるため、そのゲームだけでオンにしてください。",
   "setting.fps_limit": "フレームレート上限",
   "option.fps_limit.auto": "ゲームのデフォルト",
   "settinghelp.fps_limit": "ゲームが動作する最大フレームレートです。上限を下げると、負荷の高いゲームが安定します。",

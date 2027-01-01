@@ -466,6 +466,8 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "大屏",
   "option.screen_layout.side": "左右并排",
   "option.screen_layout.hybrid": "混合",
+  "setting.fix_flashing": "修复画面闪烁",
+  "settinghelp.fix_flashing": "适用于画面闪白、闪黑或闪绿的游戏。会降低速度，请只为该游戏开启。",
   "setting.fps_limit": "帧率上限",
   "option.fps_limit.auto": "游戏默认",
   "settinghelp.fps_limit": "游戏运行的最高帧率。较低的上限能让要求高的游戏保持稳定。",

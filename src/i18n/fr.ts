@@ -481,6 +481,9 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Grand écran",
   "option.screen_layout.side": "Côte à côte",
   "option.screen_layout.hybrid": "Hybride",
+  "setting.fix_flashing": "Corriger les flashs",
+  "settinghelp.fix_flashing":
+    "Pour un jeu dont l’image clignote en blanc, noir ou vert. Plus lent : à activer pour ce jeu seulement.",
   "setting.fps_limit": "Limite d’images par seconde",
   "option.fps_limit.auto": "Celle du jeu",
   "settinghelp.fps_limit":
