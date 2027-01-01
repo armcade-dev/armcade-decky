@@ -191,6 +191,7 @@ export const ui = {
   "game.delete_unplugged": "Its drive is not connected. Connect it to delete the game.",
   "game.emulator": "Advanced",
   "game.emulator_help": "Play with a different emulator than its platform's",
+  "game.unsupported_by": "{emulator} does not run this game, so another emulator does",
   "game.system_emulator": "Platform default",
   "game.system_core": "Platform default",
   "core.title": "Core",

@@ -194,6 +194,7 @@ export const ui: Record<UiKey, string> = {
   "game.delete_unplugged": "Son support n’est pas connecté. Connectez-le pour supprimer le jeu.",
   "game.emulator": "Avancé",
   "game.emulator_help": "Jouer avec un autre émulateur que celui de sa plateforme",
+  "game.unsupported_by": "{emulator} ne prend pas en charge ce jeu : un autre émulateur est utilisé",
   "game.system_emulator": "Par défaut (plateforme)",
   "game.system_core": "Par défaut (plateforme)",
   "core.title": "Cœur",

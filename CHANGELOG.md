@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
   added for Eden serve it too.
 - Peanuts Native's settings include asynchronous shaders and a fix for games whose picture flashes.
 
+### Changed
+
+- A game your platform's emulator does not run now plays with the next one that does, and its page says so.
+
 ## [0.10.1] - 2026-12-31
 
 - Bundles armcade 0.11.1: on ARM, Xbox 360 games run with Xendroid+ unless you chose another emulator. It is downloaded
