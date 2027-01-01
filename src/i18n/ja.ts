@@ -152,6 +152,7 @@ export const ui: Record<UiKey, string> = {
   "prepare.starting": "準備中…",
   "prepare.download": "エミュレーターをインストール中… {percent}%",
   "prepare.tools": "ツールをダウンロード中…",
+  "prepare.import": "ゲームをインポート中… {percent}%",
   "prepare.code": "ゲームコードを書き換え中…",
   "prepare.extract": "ゲームのシェーダーを検索中… {percent}%",
   "prepare.shaders": "シェーダーを変換中… {percent}%",
@@ -559,6 +560,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   game_unsupported: [
     "この {emulator} のビルドにはこのゲームが含まれていません",
     "インストールされているエミュレーターのビルドにはこのゲームが含まれていません",
+  ],
+  game_version_unsupported: [
+    "{emulator} はこのバージョンのゲームを実行できません。対応バージョン：{versions}。そのアップデートを追加するか、それを含むファイルを使用してください。",
+    "エミュレーターはこのバージョンのゲームを実行できません",
   ],
   game_running: [
     "{emulator} でゲームが実行中です。終了してからもう一度お試しください。",

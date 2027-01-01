@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Peanuts Native (experimental, on ARM): another way to play Switch games, chosen on a game's page. It prepares each game
+  once, from the same file Eden runs, and says which version of the game it needs when yours is another. Updates and DLC
+  added for Eden serve it too.
+
 ## [0.10.1] - 2026-12-31
 
 - Bundles armcade 0.11.1: on ARM, Xbox 360 games run with Xendroid+ unless you chose another emulator. It is downloaded

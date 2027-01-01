@@ -152,6 +152,7 @@ export const ui: Record<UiKey, string> = {
   "prepare.starting": "Préparation…",
   "prepare.download": "Installation de l’émulateur… {percent} %",
   "prepare.tools": "Téléchargement des outils…",
+  "prepare.import": "Importation du jeu… {percent} %",
   "prepare.code": "Réécriture du code du jeu…",
   "prepare.extract": "Recherche des shaders du jeu… {percent} %",
   "prepare.shaders": "Traduction des shaders… {percent} %",
@@ -561,6 +562,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   game_unsupported: [
     "Cette version de {emulator} n’inclut pas ce jeu",
     "La version installée de son émulateur n’inclut pas ce jeu",
+  ],
+  game_version_unsupported: [
+    "{emulator} ne peut pas lancer cette version du jeu. Versions compatibles : {versions}. Ajoutez cette mise à jour ou utilisez un fichier qui l’inclut.",
+    "Son émulateur ne peut pas lancer cette version du jeu",
   ],
   game_running: [
     "Un jeu est en cours sur {emulator}. Fermez-le et réessayez.",

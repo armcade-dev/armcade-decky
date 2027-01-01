@@ -150,6 +150,7 @@ export const ui: Record<UiKey, string> = {
   "prepare.starting": "正在准备…",
   "prepare.download": "正在安装模拟器… {percent}%",
   "prepare.tools": "正在下载工具…",
+  "prepare.import": "正在导入游戏… {percent}%",
   "prepare.code": "正在重写游戏代码…",
   "prepare.extract": "正在查找游戏的着色器… {percent}%",
   "prepare.shaders": "正在转换着色器… {percent}%",
@@ -526,6 +527,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   format_unsupported: ["{emulator} 无法读取 .{format} 文件", "此设备上没有可读取 .{format} 文件的模拟器"],
   game_not_prepared: ["此游戏需要先为 {emulator} 准备一次才能游玩", "此游戏需要先准备一次才能游玩"],
   game_unsupported: ["此 {emulator} 版本不包含这款游戏", "已安装的模拟器版本不包含这款游戏"],
+  game_version_unsupported: [
+    "{emulator} 无法运行此版本的游戏。支持的版本：{versions}。请添加该更新，或使用包含它的文件。",
+    "模拟器无法运行此版本的游戏",
+  ],
   game_running: ["{emulator} 正在运行游戏。请关闭后重试。", "有游戏正在运行。请关闭后重试。"],
   prepare_busy: "正在准备另一款游戏。请在完成后重试。",
   prepare_failed: ["无法准备此游戏。日志保存在设备上：{log}", "无法准备此游戏"],

@@ -152,6 +152,7 @@ export const ui: Record<UiKey, string> = {
   "prepare.starting": "Подготовка…",
   "prepare.download": "Установка эмулятора… {percent}%",
   "prepare.tools": "Загрузка инструментов…",
+  "prepare.import": "Импорт игры… {percent} %",
   "prepare.code": "Перезапись кода игры…",
   "prepare.extract": "Поиск шейдеров игры… {percent} %",
   "prepare.shaders": "Перевод шейдеров… {percent} %",
@@ -556,6 +557,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   game_unsupported: [
     "Эта сборка {emulator} не включает эту игру",
     "Установленная сборка эмулятора не включает эту игру",
+  ],
+  game_version_unsupported: [
+    "{emulator} не запускает эту версию игры. Поддерживаются: {versions}. Добавьте это обновление или используйте файл, который его содержит.",
+    "Эмулятор не запускает эту версию игры",
   ],
   game_running: [
     "В {emulator} запущена игра. Закройте её и повторите попытку.",

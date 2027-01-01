@@ -190,6 +190,15 @@ test("a game its emulator's build cannot run is not prepared: a missing emulator
   ]);
 });
 
+test("a version of the game its emulator cannot run is not prepared", () => {
+  const version = problem("game_version_unsupported", { path: "/roms/a.nup", version: 0, versions: ["2.1.0"] });
+  assert.deepEqual(fixesFor([version], emulators), [{ problems: [version], fix: text }]);
+  assert.deepEqual(
+    fixesFor([version, notPrepared], emulators).map((f) => f.fix.kind),
+    ["text", "text"],
+  );
+});
+
 test("another game being prepared is shown as text, and Prepare is still offered", () => {
   const busy = problem("prepare_busy", { emulator: "banana-native" });
   assert.deepEqual(fixesFor([busy, notPrepared], emulators), [

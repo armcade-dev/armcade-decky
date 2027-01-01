@@ -151,6 +151,7 @@ export const ui = {
   "prepare.starting": "Preparing…",
   "prepare.download": "Installing the emulator… {percent}%",
   "prepare.tools": "Getting the tools…",
+  "prepare.import": "Importing the game… {percent}%",
   "prepare.code": "Rewriting the game code…",
   "prepare.extract": "Finding the game's shaders… {percent}%",
   "prepare.shaders": "Translating shaders… {percent}%",
@@ -551,6 +552,10 @@ export const errors: Record<ErrorCode, string | string[]> = {
   game_unsupported: [
     "This build of {emulator} does not include this game",
     "The installed build of its emulator does not include this game",
+  ],
+  game_version_unsupported: [
+    "{emulator} cannot run this version of the game. It runs: {versions}. Add that update, or use a file with it.",
+    "Its emulator cannot run this version of the game",
   ],
   game_running: [
     "A game is running on {emulator}. Close it and try again.",
