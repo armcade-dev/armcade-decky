@@ -572,6 +572,7 @@ interface ChoiceProps {
 function EmulatorChoice(props: ChoiceProps) {
   const { game, emulators, optionalFiles, setError, refresh, fixing, choose } = props;
   const choices = choicesFor(game, emulators);
+  const passedOver = emulators.find((e) => e.id === game.unsupported_by);
   const choosesCore = !!emulatorOf(game, emulators)?.cores && !!game.core;
   const chooses = choices.length > 1 || choosesCore;
   if (!chooses && !emulatorOf(game, emulators)) return null;
@@ -592,7 +593,7 @@ function EmulatorChoice(props: ChoiceProps) {
         <DropdownItem
           label={t("system.emulator")}
           menuLabel={t("system.emulator")}
-          description={t("game.emulator_help")}
+          description={passedOver ? t("game.unsupported_by", { emulator: passedOver.name }) : t("game.emulator_help")}
           disabled={fixing}
           rgOptions={[
             { data: null, label: t("game.system_emulator") },

@@ -212,6 +212,7 @@ export const ui: Record<UiKey, string> = {
   "game.delete_unplugged": "ドライブが接続されていません。ゲームを削除するにはドライブを接続してください。",
   "game.emulator": "詳細設定",
   "game.emulator_help": "プラットフォームとは別のエミュレーターでプレイします",
+  "game.unsupported_by": "{emulator}はこのゲームに対応していないため、別のエミュレーターを使用します",
   "game.system_emulator": "プラットフォームのデフォルト",
   "game.system_core": "プラットフォームのデフォルト",
   "core.title": "コア",

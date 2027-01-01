@@ -193,6 +193,7 @@ export const ui: Record<UiKey, string> = {
   "game.delete_unplugged": "Накопитель с игрой не подключён. Подключите его, чтобы удалить игру.",
   "game.emulator": "Дополнительно",
   "game.emulator_help": "Запускать игру другим эмулятором, а не тем, что задан для платформы",
+  "game.unsupported_by": "{emulator} не поддерживает эту игру, поэтому используется другой эмулятор",
   "game.system_emulator": "Как у платформы",
   "game.system_core": "Как у платформы",
   "core.title": "Ядро",

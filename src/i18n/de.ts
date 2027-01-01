@@ -196,6 +196,7 @@ export const ui: Record<UiKey, string> = {
   "game.delete_unplugged": "Das Laufwerk des Spiels ist nicht angeschlossen. Schließe es an, um das Spiel zu löschen.",
   "game.emulator": "Erweitert",
   "game.emulator_help": "Mit einem anderen Emulator als dem der Plattform spielen",
+  "game.unsupported_by": "{emulator} unterstützt dieses Spiel nicht, daher läuft es mit einem anderen Emulator",
   "game.system_emulator": "Plattform-Standard",
   "game.system_core": "Plattform-Standard",
   "core.title": "Core",

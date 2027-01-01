@@ -192,6 +192,7 @@ export const ui: Record<UiKey, string> = {
   "game.delete_unplugged": "Su unidad no está conectada. Conéctala para borrar el juego.",
   "game.emulator": "Avanzado",
   "game.emulator_help": "Jugar con un emulador distinto al de su plataforma",
+  "game.unsupported_by": "{emulator} no es compatible con este juego, así que se usa otro emulador",
   "game.system_emulator": "Predeterminado de la plataforma",
   "game.system_core": "Predeterminado de la plataforma",
   "core.title": "Núcleo",

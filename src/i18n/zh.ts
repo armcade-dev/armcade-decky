@@ -190,6 +190,7 @@ export const ui: Record<UiKey, string> = {
   "game.delete_unplugged": "游戏所在驱动器未连接。请连接后再删除。",
   "game.emulator": "高级",
   "game.emulator_help": "使用与所属平台不同的模拟器运行",
+  "game.unsupported_by": "{emulator} 不支持此游戏，因此使用其他模拟器",
   "game.system_emulator": "平台默认",
   "game.system_core": "平台默认",
   "core.title": "核心",

@@ -132,6 +132,7 @@ export interface Game {
   own?: boolean; // it has an emulator or settings of its own
   emulator?: string; // what runs it on this device, which may not be its system's (a newer CLI gives it)
   emulator_choice?: "game" | "system" | "default";
+  unsupported_by?: string; // the emulator passed over, as it does not run this game (a newer CLI gives it)
   extras_from?: string[]; // the programs whose updates folder it reads, when not its emulator's own (a newer CLI)
   discs?: Disc[]; // a disc set's, in order: a multi-disc game listed as one
 }
