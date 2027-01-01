@@ -64,6 +64,7 @@ const FIX_KIND_BY_CODE: Record<ErrorCode, CodeFixKind> = {
   emulator_unsupported: "text",
   format_unsupported: "text",
   game_unsupported: "text",
+  game_version_unsupported: "text",
   game_running: "text",
   prepare_busy: "text",
   prepare_failed: "text",
@@ -175,8 +176,8 @@ function fixKindOf(code: string): CodeFixKind | undefined {
 
 // How the game is prepared, if it can be: preparing one the installed build cannot run would take minutes for nothing.
 function findPrepareFix(problems: readonly CliError[]): PrepareFix | undefined {
-  // Checked by name: the table says how a code is fixed, and this one only rules out another code's fix.
-  if (problems.some((p) => p.code === "game_unsupported")) return undefined;
+  // Checked by name: the table says how a code is fixed, and these only rule out another code's fix.
+  if (problems.some((p) => p.code === "game_unsupported" || p.code === "game_version_unsupported")) return undefined;
   const params = problems.find((p) => fixKindOf(p.code) === "prepare")?.params ?? {};
   const path = stringParam(params.path);
   const build = buildOf(params);

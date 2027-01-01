@@ -32,16 +32,17 @@ export interface GameExtras {
 }
 
 // Whether a game reads the updates and DLC copied to an emulator's folder: it runs with a build of that program
-// (builds share their folder). A game another emulator runs (a .nup, with Banana Native) would never see them. A CLI
-// that does not say what runs a game: as before, every game does.
+// (builds share their folder), or with one that takes them from there (`extras_from`: a package Peanuts Native prepares).
+// A game another emulator runs (a .nup, with Banana Native) would never see them. A CLI that does not say what runs a
+// game: as before, every game does.
 export function readsExtras(
-  game: { emulator?: string },
+  game: { emulator?: string; extras_from?: string[] },
   emulator: string,
   emulators: { id: string; adapter: string }[],
 ): boolean {
   if (!game.emulator) return true;
   const program = (id: string) => emulators.find((e) => e.id === id)?.adapter ?? id;
-  return program(game.emulator) === program(emulator);
+  return program(game.emulator) === program(emulator) || !!game.extras_from?.includes(program(emulator));
 }
 
 // The release number of an update, the one players know it by: its version counts 65536 per release, so v1507328

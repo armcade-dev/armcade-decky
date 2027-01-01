@@ -72,6 +72,7 @@ export function usePreparation(path: string | undefined): { own?: Preparation; b
 const steps: Record<string, UiKey> = {
   download: "prepare.download", // its emulator is installed first, when missing
   tools: "prepare.tools",
+  import: "prepare.import",
   code: "prepare.code",
   extract: "prepare.extract",
   shaders: "prepare.shaders",

@@ -48,6 +48,15 @@ test("a game that is not prepared, or not in the build, has a text in every lang
   }
 });
 
+test("a version of a game that cannot run says, in every language, the ones that can", () => {
+  for (const errors of [en, es, fr, de, pt, ru, zh, ja]) {
+    const params = { emulator: "Peanuts Native", version: 0, versions: ["1.3.0", "1.4.1"] };
+    const named = fitting(errors.game_version_unsupported, params);
+    assert.ok(named && format(named, params).includes("1.3.0, 1.4.1"));
+    assert.ok(fitting(errors.game_version_unsupported, {}));
+  }
+});
+
 test("a format nothing reads has a text in every language, for one emulator or for the device", () => {
   for (const errors of [en, es, fr, de, pt, ru, zh, ja]) {
     const one = fitting(errors.format_unsupported, { emulator: "Eden", format: "nup", system: "switch" });

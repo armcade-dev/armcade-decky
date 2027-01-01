@@ -152,10 +152,14 @@ test("only the games an emulator's builds run read the updates copied to its fol
     { id: "eden", adapter: "eden" },
     { id: "eden-nightly", adapter: "eden" },
     { id: "banana-native", adapter: "banana-native" },
+    { id: "peanuts-native", adapter: "peanuts-native" },
   ];
   assert.equal(readsExtras({ emulator: "eden" }, "eden", emulators), true);
   assert.equal(readsExtras({ emulator: "eden-nightly" }, "eden", emulators), true);
   assert.equal(readsExtras({ emulator: "banana-native" }, "eden", emulators), false); // a .nup
+  const peanuts = { emulator: "peanuts-native" };
+  assert.equal(readsExtras(peanuts, "eden", emulators), false); // a .nup
+  assert.equal(readsExtras({ ...peanuts, extras_from: ["eden"] }, "eden-nightly", emulators), true); // a package
   assert.equal(readsExtras({}, "eden", emulators), true); // a CLI that does not say what runs it
 });
 

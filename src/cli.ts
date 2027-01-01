@@ -22,6 +22,7 @@ export type ErrorCode =
   | "format_unsupported"
   | "game_not_prepared"
   | "game_unsupported"
+  | "game_version_unsupported"
   | "game_running"
   | "prepare_busy"
   | "prepare_failed"
@@ -131,6 +132,7 @@ export interface Game {
   own?: boolean; // it has an emulator or settings of its own
   emulator?: string; // what runs it on this device, which may not be its system's (a newer CLI gives it)
   emulator_choice?: "game" | "system" | "default";
+  extras_from?: string[]; // the programs whose updates folder it reads, when not its emulator's own (a newer CLI)
   discs?: Disc[]; // a disc set's, in order: a multi-disc game listed as one
 }
 
