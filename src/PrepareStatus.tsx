@@ -1,5 +1,5 @@
 import { toaster } from "@decky/api";
-import { DialogButton, Field, ProgressBarWithInfo } from "@decky/ui";
+import { Field, ProgressBarWithInfo } from "@decky/ui";
 import { useEffect } from "react";
 import * as cli from "./cli";
 import type { CliError } from "./cli";
@@ -45,6 +45,7 @@ const preparations = createPreparations(preparation, {
 
 // build: the emulator it is prepared for, which is neither updated nor uninstalled meanwhile.
 export const prepare = (path: string, build: string) => preparations.start(path, build);
+export const cancelPreparation = () => preparations.cancel();
 // Whether a game is being prepared, of which there is one at a time.
 export const isPreparing = () => preparing(preparation.get());
 
@@ -81,21 +82,20 @@ const steps: Record<string, UiKey> = {
 export const stepText = (p: Preparation) =>
   t(steps[p.step ?? ""] ?? "prepare.starting", { percent: Math.round(100 * p.progress) });
 
-// A game's preparation: its step in words with a bar and a way to stop it, or why the last one failed.
+// A game's preparation: its step in words with a bar, or why the last one failed. The page has the way to
+// stop it.
 export function PrepareStatus({ own, names }: { own?: Preparation; names: Record<string, string> }) {
   if (!own) return null;
   if (own.ended) return own.error ? <Field focusable description={errorText(own.error, names)} /> : null;
   const text = stepText(own);
   return (
-    <>
-      <ProgressBarWithInfo
-        focusable
-        nProgress={100 * own.progress}
-        indeterminate={!measured(own)}
-        sOperationText={text}
-      />
-      <div style={{ opacity: 0.7, marginBottom: "8px" }}>{t("prepare.awake")}</div>
-      <DialogButton onClick={() => preparations.cancel()}>{t("import.cancel")}</DialogButton>
-    </>
+    <ProgressBarWithInfo
+      focusable
+      label={t("prepare.title", { emulator: names[own.build] ?? own.build })}
+      description={t("prepare.awake")}
+      nProgress={100 * own.progress}
+      indeterminate={!measured(own)}
+      sOperationText={text}
+    />
   );
 }

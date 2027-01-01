@@ -150,6 +150,7 @@ export const ui: Record<UiKey, string> = {
   "game.fix_button": "解決",
   "game.prepare": "準備",
   "failed_run.open": "Armcadeで開く",
+  "prepare.title": "{emulator} 用に準備中",
   "prepare.starting": "準備中…",
   "prepare.download": "エミュレーターをインストール中… {percent}%",
   "prepare.tools": "ツールをダウンロード中…",

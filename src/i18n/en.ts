@@ -149,6 +149,7 @@ export const ui = {
   "game.fix_button": "Fix",
   "game.prepare": "Prepare",
   "failed_run.open": "Open in Armcade",
+  "prepare.title": "Preparing for {emulator}",
   "prepare.starting": "Preparing…",
   "prepare.download": "Installing the emulator… {percent}%",
   "prepare.tools": "Getting the tools…",

@@ -152,7 +152,7 @@ export function ActionStatus({ actions, names }: { actions: Actions; names: Reco
           focusable
           nProgress={100 * job.progress}
           indeterminate={job.progress === 0}
-          sOperationText={job.text}
+          label={job.text}
         />
       )}
       {job && <DialogButton onClick={() => cli.jobCancel(job.id)}>{t("import.cancel")}</DialogButton>}

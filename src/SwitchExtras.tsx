@@ -115,7 +115,7 @@ function body(step: Step, place: Place, where: string, on: Actions) {
           <ProgressBarWithInfo
             focusable
             nProgress={(100 * (step.done + step.progress)) / step.total}
-            sOperationText={t("extras.copying", { done: step.done + 1, total: step.total, title: step.extra.title })}
+            label={t("extras.copying", { done: step.done + 1, total: step.total, title: step.extra.title })}
           />
           <DialogButton onClick={() => cli.jobCancel(step.job)}>{t("import.cancel")}</DialogButton>
         </>
