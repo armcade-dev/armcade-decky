@@ -454,6 +454,9 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Большой экран",
   "option.screen_layout.side": "Рядом",
   "option.screen_layout.hybrid": "Гибридное",
+  "setting.fix_flashing": "Исправить вспышки",
+  "settinghelp.fix_flashing":
+    "Для игры, где картинка мигает белым, чёрным или зелёным. Медленнее: включайте только для этой игры.",
   "setting.fps_limit": "Ограничение частоты кадров",
   "option.fps_limit.auto": "Как в игре",
   "settinghelp.fps_limit":

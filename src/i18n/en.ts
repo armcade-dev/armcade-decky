@@ -454,6 +454,9 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Large screen",
   "option.screen_layout.side": "Side by side",
   "option.screen_layout.hybrid": "Hybrid",
+  "setting.fix_flashing": "Fix flashing",
+  "settinghelp.fix_flashing":
+    "For a game whose picture flashes white, black or green. Slower: turn it on for that game alone.",
   "setting.fps_limit": "Frame rate limit",
   "option.fps_limit.auto": "Game default",
   "settinghelp.fps_limit": "The most frames per second a game may run at. A lower limit keeps a demanding game steady.",

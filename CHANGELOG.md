@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - Peanuts Native (experimental, on ARM): another way to play Switch games, chosen on a game's page. It prepares each game
   once, from the same file Eden runs, and says which version of the game it needs when yours is another. Updates and DLC
   added for Eden serve it too.
+- Peanuts Native's settings include asynchronous shaders and a fix for games whose picture flashes.
 
 ## [0.10.1] - 2026-12-31
 

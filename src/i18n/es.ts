@@ -476,6 +476,9 @@ export const names: Record<string, string> = {
   "option.screen_layout.large": "Pantalla grande",
   "option.screen_layout.side": "Una al lado de otra",
   "option.screen_layout.hybrid": "Híbrida",
+  "setting.fix_flashing": "Corregir destellos",
+  "settinghelp.fix_flashing":
+    "Para un juego cuya imagen parpadea en blanco, negro o verde. Va más lento: actívalo solo en ese juego.",
   "setting.fps_limit": "Límite de FPS",
   "option.fps_limit.auto": "Predeterminado del juego",
   "settinghelp.fps_limit":
