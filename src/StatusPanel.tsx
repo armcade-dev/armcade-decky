@@ -8,8 +8,7 @@ import { useLibrary } from "./library";
 import { emulatorRoute, gameRoute, open, openImport, platformRoute, PLATFORMS } from "./navigation";
 import { summary } from "./problems";
 import { armcadeGame, Shortcut } from "./steam";
-import { canInstallPlugin, emulatorUpdates, installPluginUpdate, pluginUpdate, Update } from "./updates";
-import type { PluginUpdate } from "./pluginUpdate";
+import { emulatorUpdates, installPluginUpdate, Update, usePluginUpdate } from "./updates";
 import { loadStatus, Status } from "./status";
 
 // The quick access panel: a one-line status that opens what stops games (its platform, or Platforms) and, right
@@ -18,11 +17,9 @@ export function StatusPanel() {
   const [status, setStatus] = useState<Status | undefined>();
   const [playing, setPlaying] = useState<Shortcut | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
-  const [plugin, setPlugin] = useState<PluginUpdate | undefined>();
+  const plugin = usePluginUpdate(); // whatever the status: a new release may be what fixes it
   const library = useLibrary();
   useEffect(() => {
-    // Whatever the status: a new release may be what fixes it.
-    if (canInstallPlugin()) pluginUpdate().then(setPlugin);
     loadStatus().then((status) => {
       setStatus(status);
       if (status.ok) emulatorUpdates().then(setUpdates);
@@ -88,7 +85,7 @@ export function StatusPanel() {
         <PanelSection title={t("updates.title")}>
           {plugin && (
             <PanelSectionRow>
-              <ButtonItem layout="below" onClick={() => installPluginUpdate(plugin).then(() => setPlugin(undefined))}>
+              <ButtonItem layout="below" onClick={() => installPluginUpdate(plugin)}>
                 {t("updates.one", { emulator: "Armcade", latest: `v${plugin.version}` })}
               </ButtonItem>
             </PanelSectionRow>

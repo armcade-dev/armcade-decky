@@ -15,8 +15,7 @@ import { lines, Loading, useCli } from "./common";
 import { ArmcadeMark } from "./icons";
 import { errorText, t } from "./i18n";
 import { forgetLibrary, setGroupDiscs } from "./library";
-import type { PluginUpdate } from "./pluginUpdate";
-import { canInstallPlugin, installPluginUpdate, pluginUpdate } from "./updates";
+import { installPluginUpdate, usePluginUpdate } from "./updates";
 import { canCollect, removeArmcadeShortcuts } from "./steam";
 
 export function SettingsPage() {
@@ -106,10 +105,9 @@ function DeviceFields({ device }: { device: Device }) {
 function About() {
   const [version] = useCli(cli.version);
   const [plugin, setPlugin] = useState("");
-  const [update, setUpdate] = useState<PluginUpdate | undefined>();
+  const update = usePluginUpdate();
   useEffect(() => {
     cli.pluginVersion().then(setPlugin);
-    if (canInstallPlugin()) pluginUpdate().then(setUpdate);
   }, []);
   return (
     <DialogControlsSection>
@@ -125,7 +123,7 @@ function About() {
       {/* The two parts by their names, the same in every language: the plugin and the program it drives. */}
       <Field focusable={!update} label="Armcade Decky" description={plugin}>
         {update && (
-          <DialogButton onClick={() => installPluginUpdate(update).then(() => setUpdate(undefined))}>
+          <DialogButton onClick={() => installPluginUpdate(update)}>
             {t("emulators.update_to", { latest: `v${update.version}` })}
           </DialogButton>
         )}
