@@ -10,6 +10,7 @@ import { ArmcadePage } from "./Page";
 import { restorePreparation } from "./PrepareStatus";
 import { StatusPanel } from "./StatusPanel";
 import { onAppsChanged } from "./steam";
+import { withdrawPluginUpdate } from "./updates";
 
 export default definePlugin(() => {
   routerHook.addRoute(ROUTE, ArmcadePage);
@@ -29,6 +30,7 @@ export default definePlugin(() => {
     content: <StatusPanel />,
     icon: <ArmcadeIcon />,
     onDismount() {
+      withdrawPluginUpdate();
       stopFailedRunDialog();
       stopNewGames();
       unpatchAppPage();

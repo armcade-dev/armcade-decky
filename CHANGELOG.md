@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Armcade's update is no longer offered again once installed, when the quick access menu is reopened on its panel.
 - An emulator's update is no longer offered again once installed, when updates were looked for while it downloaded.
 
 ## [0.10.1] - 2026-12-31
