@@ -33,6 +33,7 @@ import { hasPlatformSection } from "./levels";
 import { gameDirs, libraryRoots } from "./install";
 import { PlatformRow } from "./PlatformRow";
 import { coresToInstall, platformShortName } from "./platforms";
+import { useRunningApp } from "./runningApp";
 import { openEmulator } from "./steam";
 import { ListedFile } from "./SystemFileRow";
 import { emulatorUpdates, forgetUpdates, Update, updateEmulator, updatesFailed } from "./updates";
@@ -438,8 +439,10 @@ interface BuildRowProps {
 // A build: its state, what can be done with it, and under it the install or update of it that runs or failed.
 function BuildRow({ build, folded, program, update, busy, opening, names, onOpen, onRemove }: BuildRowProps) {
   const actions = useActions(buildJob(build));
+  const playing = useRunningApp()?.armcade ?? true; // until it is known
   if (folded && !actions.job && !actions.error) return null;
   const offers = buildActions(build, !!update);
+  const later = playing && offers.includes("update") ? [t("updates.quit_first")] : [];
   const status = build.current ? t("system.version", { version: build.current.version }) : t("system.not_installed");
   // Who updates and removes a build installed outside Armcade, in place of those buttons.
   const outside = build.install !== "appimage" ? [t(`emulators.installed.${build.install}` as const)] : [];
@@ -449,7 +452,7 @@ function BuildRow({ build, folded, program, update, busy, opening, names, onOpen
       <Field
         icon={<EmulatorIcon name={program.name} icon={build.current?.icon ?? iconOf(program.builds)} />}
         label={build.name}
-        description={lines([status, ...outside, ...problems.map((p) => errorText(p, names))])}
+        description={lines([status, ...later, ...outside, ...problems.map((p) => errorText(p, names))])}
         childrenContainerWidth="max"
         inlineWrap="shift-children-below"
       >
@@ -471,7 +474,7 @@ function BuildRow({ build, folded, program, update, busy, opening, names, onOpen
           {update && offers.includes("update") && (
             <DialogButton
               style={fitted}
-              disabled={busy}
+              disabled={busy || playing}
               onClick={() =>
                 actions.runJob(t("system.updating", { emulator: build.name }), (j) => updateEmulator(j, build.id))
               }

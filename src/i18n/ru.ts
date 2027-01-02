@@ -291,6 +291,7 @@ export const ui: Record<UiKey, string> = {
   "updates.update": "Обновить",
   "updates.done": "Обновлено до {version}",
   "updates.waiting": "Ожидание окончания подготовки",
+  "updates.quit_first": "Чтобы обновить, закройте запущенную игру или эмулятор",
   "updates.on_quit.one": "{count} обновление после выхода",
   "updates.on_quit.other": "Обновлений после выхода: {count}",
   "settings.page": "Настройки",

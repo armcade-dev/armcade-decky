@@ -75,11 +75,11 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 
 | Feature | Source |
 |---|---|
-| Two rows always: Open Armcade, with the number of games, and Add games, with what an import is doing. The rest only while there is some, so what asks for something stands out | plugin, CLI `doctor` |
-| The Armcade game running, in one card: its cover, how far its story is and the next achievement (after the story, how many are unlocked; signed out or with none, the cover and the name). Pending is about other games then: updates are counted, "when you quit" | Steam, CLI `retroachievements show` |
+| Open Armcade, with the number of games, and Add games, with what an import is doing; that one not while playing, unless one is under way. The rest only while there is some, so what asks for something stands out | plugin, CLI `doctor` |
+| The Armcade game running, in one card: its cover, how far its story is and the next achievement (after the story, how many are unlocked; signed out or with none, the cover and the name). What stops other games is not told then, and updates are counted, "when you quit" | Steam, CLI `retroachievements show` |
 | The game being prepared, with its step and progress. Cancelled on its page: an emulator's update never offers to cancel it | CLI `games prepare` |
 | What stops games: the problem itself when it is one, else how many and where | CLI `doctor` |
-| Emulator updates, looked for once a day: the emulator's icon and both versions. A updates in the row, with its progress and a button to cancel, and goes on with the panel closed; Y opens the emulator's page; done, the row says so until the panel closes. None while a game or an emulator of Armcade's runs, as the CLI does not check before replacing its files | CLI `emulators update --check`, `update` |
+| Emulator updates, looked for once a day: the emulator's icon and both versions. A updates in the row, with its progress and a button to cancel, and goes on with the panel closed; Y opens the emulator's page; done, the row says so until the panel closes. None while a game or an emulator of Armcade's runs, here or on the emulator's page, as the CLI does not check before replacing its files; one cancelled or failed then keeps its row | CLI `emulators update --check`, `update` |
 | Armcade update: the newest release, installed by Decky after its own prompt (also in Settings → About) | GitHub releases, Decky's `utilities/install_plugin` |
 
 ### Games

@@ -292,6 +292,7 @@ export const ui: Record<UiKey, string> = {
   "updates.update": "Mettre à jour",
   "updates.done": "Mis à jour vers {version}",
   "updates.waiting": "En attente de la fin de la préparation",
+  "updates.quit_first": "Quittez le jeu ou l'émulateur en cours pour mettre à jour",
   "updates.on_quit.one": "{count} mise à jour en quittant",
   "updates.on_quit.other": "{count} mises à jour en quittant",
   "settings.page": "Paramètres",

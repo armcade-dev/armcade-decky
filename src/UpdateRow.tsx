@@ -1,5 +1,5 @@
 import { DialogButton, Focusable, PanelSectionRow } from "@decky/ui";
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import { FaTimes } from "react-icons/fa";
 import * as cli from "./cli";
 import { useActions, useBuildsRunning } from "./common";
@@ -44,52 +44,55 @@ export const ArmcadeMarkIcon = () => (
   </div>
 );
 
+// The job its page shows: an update goes on with the panel closed.
+export const updateJob = (build: string) => installJob({ build, buildMissing: true, cores: [] });
+
 interface Props {
   row: UpdateRow;
-  waiting: boolean; // a game is being prepared with it
+  prepared: boolean; // a game is being prepared with it
+  playing: boolean; // a game or an emulator of Armcade's runs: it is for later
   reading: boolean; // what was just installed is being read
   names: Record<string, string>;
 }
 
-// An emulator's update, taken in its row. The job is the one its page shows: it goes on with the panel closed.
-export function EmulatorUpdateRow({ row: { update, build, done }, waiting, reading, names }: Props) {
-  const actions = useActions(installJob({ build: build.id, buildMissing: true, cores: [] }));
-  const held = useBuildsRunning([build.id]); // by that job, or by a file being added
-  const job = waiting ? undefined : actions.job; // a preparation's: its own row shows it
+// An emulator's update, taken in its row. The panel keeps its focus as the cancel button comes and goes.
+export function EmulatorUpdateRow({ row: { update, build, done }, prepared, playing, reading, names }: Props) {
+  const actions = useActions(updateJob(build.id));
+  const busy = useBuildsRunning([build.id]); // by that job, or by a file being added
+  const job = prepared ? undefined : actions.job; // a preparation's: its own row shows it
   const { error } = actions;
-  const ready = !done && !held && !reading;
+  const ready = !done && !busy && !reading && !playing;
   const start = () =>
     actions.runJob(t("system.updating", { emulator: build.name }), (j) => updateEmulator(j, build.id));
-
-  // The cancel button goes with the job: the focus it had goes back to the row, or the pad would be nowhere. Seen while
-  // drawing, as the button is still there: once it is gone Steam has moved the focus.
-  const row = useRef<HTMLDivElement>(null);
-  const cancel = useRef<HTMLDivElement>(null);
-  const focusLost = useRef(false);
-  if (!job && cancel.current?.contains(cancel.current.ownerDocument.activeElement)) focusLost.current = true;
-  useEffect(() => {
-    if (job || !focusLost.current) return;
-    focusLost.current = false;
-    row.current?.querySelector<HTMLElement>("[tabindex]")?.focus();
-  });
 
   let detail: ReactNode = <Versions from={build.current?.version} to={update.latest} />;
   if (job) detail = <Bar progress={job.progress} />;
   else if (done) detail = t("updates.done", { version: build.current?.version ?? update.latest });
-  else if (error) detail = errorText(error, names);
-  else if (waiting) detail = t("updates.waiting");
+  else if (prepared) detail = t("updates.waiting");
+  else if (error)
+    // Maybe of days ago: what there is to take is still said.
+    detail = (
+      <>
+        {detail}
+        {errorText(error, names)}
+      </>
+    );
 
   return (
     <PanelSectionRow>
       {/* The gap: a focused row's highlight runs 16px past it. */}
-      <Focusable flow-children="row" style={{ display: "flex", alignItems: "center", gap: "24px" }}>
+      <Focusable
+        flow-children="horizontal"
+        data-row={build.id}
+        style={{ display: "flex", alignItems: "center", gap: "24px" }}
+      >
         {/* The row stays while it updates, so that it keeps the focus: a second press must not cancel. */}
-        <div ref={row} style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <RowField
             icon={<EmulatorIcon name={build.name} icon={build.current?.icon} />}
             title={build.name}
             detail={detail}
-            end={!job && !waiting && <ToneIcon tone={done ? "ok" : error ? "warn" : "update"} />}
+            end={!job && !prepared && <ToneIcon tone={done ? "ok" : error ? "warn" : "update"} />}
             onActivate={ready ? start : undefined}
             onOKActionDescription={ready ? t("updates.update") : undefined}
             onOptionsButton={() => open(emulatorRoute(update.adapter))}
@@ -97,7 +100,7 @@ export function EmulatorUpdateRow({ row: { update, build, done }, waiting, readi
           />
         </div>
         {job && (
-          <div ref={cancel} style={{ flexShrink: 0 }}>
+          <div style={{ flexShrink: 0 }}>
             <DialogButton
               style={{ width: "40px", minWidth: 0, padding: "10px 0" }}
               onClick={() => cli.jobCancel(job.id)}

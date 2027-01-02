@@ -289,6 +289,7 @@ export const ui = {
   "updates.update": "Update",
   "updates.done": "Updated to {version}",
   "updates.waiting": "Waiting for the preparation to end",
+  "updates.quit_first": "Quit the game or emulator that is running to update",
   "updates.on_quit.one": "{count} update when you quit",
   "updates.on_quit.other": "{count} updates when you quit",
   "settings.page": "Settings",
