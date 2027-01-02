@@ -13,11 +13,17 @@ const build = (id: string, version?: string, install: Emulator["install"] = "app
   ...(version ? { current: { version, installed_at: "" } } : {}),
   problems: [],
 });
-const update = (emulator: string, latest: string) => ({ emulator, name: emulator, latest, adapter: emulator });
+const update = (emulator: string, current: string, latest: string) => ({
+  emulator,
+  name: emulator,
+  current,
+  latest,
+  adapter: emulator,
+});
 const shown = (rows: ReturnType<typeof updateRows>) => rows.map((r) => [r.build.id, r.done]);
 
 test("an update stays in its row once installed, as done", () => {
-  const updates = [update("eden", "2"), update("dolphin", "5")];
+  const updates = [update("eden", "1", "2"), update("dolphin", "4", "5")];
   assert.deepEqual(shown(updateRows(updates, [build("dolphin", "4"), build("eden", "1")])), [
     ["eden", false],
     ["dolphin", false],
@@ -29,6 +35,11 @@ test("an update stays in its row once installed, as done", () => {
 });
 
 test("a build uninstalled since, or that Armcade does not update, has no row", () => {
-  const updates = [update("eden", "2"), update("dolphin", "5"), update("gone", "1")];
+  const updates = [update("eden", "1", "2"), update("dolphin", "4", "5"), update("gone", "0", "1")];
   assert.deepEqual(updateRows(updates, [build("eden"), build("dolphin", "4", "flatpak")]), []);
+});
+
+test("an update is done though a newer version than the one found was installed", () => {
+  const rows = updateRows([update("eden", "nightly-1", "nightly-2")], [build("eden", "nightly-3")]);
+  assert.deepEqual(shown(rows), [["eden", true]]);
 });

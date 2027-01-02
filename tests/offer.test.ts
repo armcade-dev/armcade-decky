@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createOffer, FRESH } from "../src/offer.ts";
+import { createDaily, createOffer, FRESH } from "../src/offer.ts";
 import { createStore } from "../src/store.ts";
 
 test("an offer is asked for once, and again after a failure", async () => {
@@ -55,4 +55,18 @@ test("an offer is asked for again a day later", async () => {
   time = FRESH;
   await offer.look();
   assert.equal(store.get(), "0.2.0");
+});
+
+test("a daily answer is asked for again once forgotten, and an older failure does not drop the newer answer", async () => {
+  const pending: { resolve: (v: string) => void; reject: (e: Error) => void }[] = [];
+  const daily = createDaily(() => new Promise<string>((resolve, reject) => pending.push({ resolve, reject })));
+  const first = daily.get();
+  daily.forget();
+  const second = daily.get();
+  pending[0].reject(new Error("offline"));
+  await assert.rejects(first);
+  pending[1].resolve("new");
+  assert.equal(await second, "new");
+  assert.equal(await daily.get(), "new");
+  assert.equal(pending.length, 2);
 });

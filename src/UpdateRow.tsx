@@ -75,7 +75,7 @@ export function EmulatorUpdateRow({ row: { update, build, done }, waiting, readi
 
   let detail: ReactNode = <Versions from={build.current?.version} to={update.latest} />;
   if (job) detail = <Bar progress={job.progress} />;
-  else if (done) detail = t("updates.done", { version: update.latest });
+  else if (done) detail = t("updates.done", { version: build.current?.version ?? update.latest });
   else if (error) detail = errorText(error, names);
   else if (waiting) detail = t("updates.waiting");
 

@@ -1,7 +1,7 @@
 import { fetchNoCors } from "@decky/api";
 import { useEffect } from "react";
 import * as cli from "./cli";
-import { createOffer, FRESH } from "./offer";
+import { createDaily, createOffer } from "./offer";
 import { PluginUpdate, pickUpdate, RELEASES } from "./pluginUpdate";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -9,52 +9,52 @@ import { useStore } from "./useStore";
 export interface Update {
   emulator: string;
   name: string;
+  current: string; // the version it had when the update was found
   latest: string;
   adapter: string; // its page, to update it from
 }
 
-// Asked once a day: checking hits every emulator's releases online.
-let checked: Promise<Update[]> | undefined;
-let checkedAt = 0;
+// Checking hits every emulator's releases online.
+const emulators = createDaily(check);
 let failed = false;
 
 // Whether the last check could not ask (offline): no updates then means nothing.
 export const updatesFailed = () => failed;
 
-export function emulatorUpdates(): Promise<Update[]> {
-  if (!checked || Date.now() - checkedAt >= FRESH) {
-    checkedAt = Date.now();
-    checked = check();
+export async function emulatorUpdates(): Promise<Update[]> {
+  try {
+    const updates = await emulators.get();
+    failed = false;
+    return updates;
+  } catch (e) {
+    console.warn("Armcade: looking for emulator updates", e);
+    failed = true;
+    return [];
   }
-  return checked;
 }
 
 async function check(): Promise<Update[]> {
   const [updates, list] = [await cli.emulatorsUpdateCheck(), await cli.emulatorsList()];
-  failed = !updates.ok;
-  if (!updates.ok) {
-    checked = undefined; // offline or failed: ask again next time
-    return [];
-  }
+  if (!updates.ok) throw new Error(updates.error.message);
   const known = list.ok ? list.data.emulators : [];
   return updates.data.emulators
     .filter((u) => u.latest && u.latest !== u.current)
-    .map((u) => {
-      const e = known.find((k) => k.id === u.emulator);
-      return { emulator: u.emulator, name: e?.name ?? u.emulator, latest: u.latest, adapter: e?.adapter ?? u.emulator };
+    .map(({ emulator, current, latest }) => {
+      const e = known.find((k) => k.id === emulator);
+      return { emulator, name: e?.name ?? emulator, current, latest, adapter: e?.adapter ?? emulator };
     });
 }
 
 // What the list says is stale.
-export function forgetUpdates() {
-  checked = undefined;
-}
+export const forgetUpdates = emulators.forget;
 
-// Updates a build. The list is forgotten once it is done: one asked for meanwhile still offers this update.
+// Updates a build. The list is forgotten once it is over: one asked for meanwhile still offers this update.
 export async function updateEmulator(job: string, build: string) {
-  const result = await cli.emulatorsUpdate(job, build);
-  forgetUpdates();
-  return result;
+  try {
+    return await cli.emulatorsUpdate(job, build);
+  } finally {
+    forgetUpdates();
+  }
 }
 
 // The plugin's own update, asked once a day like the emulators'.

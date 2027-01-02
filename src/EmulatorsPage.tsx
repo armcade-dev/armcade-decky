@@ -183,7 +183,7 @@ function AvailableActions(props: { busy: boolean; onInstall: () => void; details
   );
 }
 
-// Updates are looked for once per session; this asks again, and says so when there are none.
+// Updates are looked for once a day; this asks again, and says so when there are none.
 function CheckUpdates({ onChecked }: { onChecked: (updates: Update[]) => void }) {
   const [result, setResult] = useState<"checking" | "none" | "failed" | undefined>();
   const check = async () => {
