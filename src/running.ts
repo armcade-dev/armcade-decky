@@ -36,6 +36,13 @@ preparation.subscribe(() => {
     .catch((e) => console.error("Armcade: the name of", path, e));
 });
 
+// The preparation under way, with its game's name.
+export function useNamedPreparation(): (Preparation & { name: string }) | undefined {
+  const now = useStore(preparation);
+  const game = useStore(preparedGame);
+  return preparing(now) ? { ...now, name: game?.job === now.job ? game.name : fileName(now.path) } : undefined;
+}
+
 // A preparation runs from its build's files until it ends, so all along it is the build's job: no other installs,
 // updates or uninstalls it meanwhile.
 const jobs = createJobWatch(pageActions, preparation, (now) => {

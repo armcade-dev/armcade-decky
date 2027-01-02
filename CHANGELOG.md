@@ -16,9 +16,11 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - A game your platform's emulator does not run now plays with the next one that does, and its page says so.
-- The quick access menu updates emulators without leaving it: each one's row shows its icon, both versions and the
-  progress, with a button to cancel. The running game shows there by its cover,
-  and adding games and opening Armcade are rows like the rest.
+- The quick access menu opens Armcade and adds games in two rows, and shows the rest only when there is some: the
+  game running with its next RetroAchievements milestone, the one being prepared, what stops games and updates.
+- Emulators update from the quick access menu: each one's row shows its icon, both versions and the progress, with a
+  button to cancel.
+- Updates are looked for once a day, also on a device that is only ever suspended.
 
 ### Fixed
 

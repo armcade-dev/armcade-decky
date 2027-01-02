@@ -22,9 +22,10 @@ test("a platform without games stops nobody", () => {
   assert.deepEqual(summary(doctor({ gc: 0, ps3: 2 }), ["gc"]), { count: 0 });
 });
 
-test("problems are placed on their one platform, on the device, or on how many platforms", () => {
+test("problems are placed, and one alone is told, on their one platform, on the device, or on how many platforms", () => {
   assert.deepEqual(summary(doctor({ gc: 0, ps3: 2 }), ["gc", "ps3"]), { count: 2, system: "ps3" });
-  assert.deepEqual(summary(doctor({ gc: 0 }, 1), ["gc"]), { count: 1, device: true });
+  assert.deepEqual(summary(doctor({ gc: 0 }, 1), ["gc"]), { count: 1, device: true, problem });
+  assert.deepEqual(summary(doctor({ ps3: 1 }), ["ps3"]), { count: 1, system: "ps3", problem });
   assert.deepEqual(summary(doctor({ gc: 1, ps3: 2 }), ["gc", "ps3"]), { count: 3, platforms: 2 });
 });
 

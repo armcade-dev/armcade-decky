@@ -38,10 +38,11 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 
 ```text
 Quick access panel
-├── Status: "Ready to play" or "1 problem on PlayStation 3", and how many games → opens what stops them
-├── Add games → its section on the full page
-├── Updates: Armcade's and the emulators', each taken in its row
-└── Open Armcade, with the version → the full page
+├── Playing now: a card with the game and its next milestone → its page (Y: its achievements)
+├── In progress: the game being prepared → its page
+├── Open Armcade, with how many games → the full page
+├── Add games → its section on the full page; not while playing, first while there are no games
+└── Pending: what stops games → its platform; updates, each taken in its row
 
 Full page (SidebarNavigation)
 ├── Add games          the first section: everything else starts from it (see Import)
@@ -74,10 +75,11 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 
 | Feature | Source |
 |---|---|
-| Status summary | CLI `doctor` |
-| Import games (see [Import](#import)) | plugin, CLI `games list` |
-| The Armcade game running, by its cover: opens its page | Steam |
-| Emulator updates: the emulator's icon and both versions. A updates in the row, with its progress and a button to cancel, and goes on with the panel closed; Y opens the emulator's page; done, the row says so until the panel closes. None while a game or an emulator of Armcade's runs, as the CLI does not check before replacing its files | CLI `emulators update --check`, `update` |
+| Two rows always: Open Armcade, with the number of games, and Add games, with what an import is doing. The rest only while there is some, so what asks for something stands out | plugin, CLI `doctor` |
+| The Armcade game running, in one card: its cover, how far its story is and the next achievement (after the story, how many are unlocked; signed out or with none, the cover and the name). Pending is about other games then: updates are counted, "when you quit" | Steam, CLI `retroachievements show` |
+| The game being prepared, with its step and progress. Cancelled on its page: an emulator's update never offers to cancel it | CLI `games prepare` |
+| What stops games: the problem itself when it is one, else how many and where | CLI `doctor` |
+| Emulator updates, looked for once a day: the emulator's icon and both versions. A updates in the row, with its progress and a button to cancel, and goes on with the panel closed; Y opens the emulator's page; done, the row says so until the panel closes. None while a game or an emulator of Armcade's runs, as the CLI does not check before replacing its files | CLI `emulators update --check`, `update` |
 | Armcade update: the newest release, installed by Decky after its own prompt (also in Settings → About) | GitHub releases, Decky's `utilities/install_plugin` |
 
 ### Games
@@ -116,7 +118,7 @@ has a settings and a system files section for each, named after the build.
 | An emulator: its installed builds (the main one when none is) with install and remove, and "Update to X" only when there is one, with a progress bar; the other builds unfold from "3 more builds" | CLI `emulators install`, `update`, `remove` |
 | A build installed outside Armcade (`install`: `system`, `flatpak`): no update nor uninstall, which are done where it was installed; it says how it was installed | CLI `emulators list` |
 | An installed build: "Open" starts it with no game, on its own interface, from a shortcut removed when it closes: for what Armcade offers no setting for. Its game list shows the library's games (its platforms' folders on internal storage and the cards). Not offered for a build the CLI says is not `openable`: alone, it shows nothing a controller can drive | CLI `emulators open <build>`, `emulators list`, plugin |
-| "Check for updates": asks again (they are looked for once per session) and says when there are none | CLI `emulators update --check` |
+| "Check for updates": asks again (they are looked for once a day) and says when there are none | CLI `emulators update --check` |
 | System files: which are needed, which are there, add with the file picker; its progress and error under the file, on every page that asks for it | CLI `emulators files list`, `files add` |
 | The platforms it runs, each opening its page; when it keeps settings for one alone, a line says they are there | CLI `systems list`, `config specs --system` |
 | Settings from `config specs`: the emulator's own level. What it keeps for one platform alone is on that platform's page | CLI `config` |

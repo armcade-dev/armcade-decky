@@ -13,6 +13,7 @@ import {
   raSection,
   rarityText,
   shownPercent,
+  standing,
   storySegments,
 } from "../src/raView.ts";
 
@@ -283,4 +284,26 @@ test("an achievement without a type, or of a type with no label, has no type not
 test("progress in percent; a set without achievements is at none", () => {
   assert.equal(progressPercent(game, { unlocked: 89, unlocked_hardcore: 0 }), 100);
   assert.equal(progressPercent({ ...game, achievements: 0 }, { unlocked: 0, unlocked_hardcore: 0 }), 0);
+});
+
+test("a player stands at the story's next achievement, and after it at all the unlocked ones", () => {
+  const achievements = [achievement(1, true), achievement(2, false)];
+  const progress = { unlocked: 20, unlocked_hardcore: 5 };
+  const story = {
+    total: 12,
+    win_condition: true,
+    unlocked: 5,
+    unlocked_hardcore: 5,
+    beaten: false,
+    beaten_hardcore: false,
+  };
+  const show: RaShow = { ...base, game, progress, achievements, story: { ...story, next: 2 }, problems: [] };
+  assert.deepEqual(standing(show), { next: achievements[1], unlocked: 5, total: 12 });
+  assert.deepEqual(standing({ ...show, story }), { unlocked: 20, total: 89 });
+  assert.deepEqual(standing({ ...show, story: undefined }), { unlocked: 20, total: 89 });
+});
+
+test("signed out, or with no achievements, there is nowhere to stand", () => {
+  assert.equal(standing({ ...base, game, problems: [] }), undefined);
+  assert.equal(standing({ ...base, problems: [problem("ra_dump_unknown")] }), undefined);
 });

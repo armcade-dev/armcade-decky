@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createOffer } from "../src/offer.ts";
+import { createOffer, FRESH } from "../src/offer.ts";
 import { createStore } from "../src/store.ts";
 
 test("an offer is asked for once, and again after a failure", async () => {
@@ -37,4 +37,22 @@ test("an answer that comes after the offer was withdrawn is dropped", async () =
   answer("0.2.0");
   await looking;
   assert.equal(store.get(), undefined);
+});
+
+test("an offer is asked for again a day later", async () => {
+  const store = createStore<string | undefined>(undefined);
+  let time = 0;
+  let version = 1;
+  const offer = createOffer(
+    store,
+    () => Promise.resolve(`0.${version++}.0`),
+    () => time,
+  );
+  await offer.look();
+  time = FRESH - 1;
+  await offer.look();
+  assert.equal(store.get(), "0.1.0");
+  time = FRESH;
+  await offer.look();
+  assert.equal(store.get(), "0.2.0");
 });

@@ -61,7 +61,7 @@ export function EmulatorIcon({ name, icon }: { name: string; icon?: string }) {
   return <div style={style}>{name.charAt(0).toLocaleUpperCase()}</div>;
 }
 
-// Steam's blue, for what is new.
+// Steam's blue, for what is new or next.
 export const UPDATE_COLOR = "#1a9fff";
 
 export type Tone = "ok" | "warn" | "update";

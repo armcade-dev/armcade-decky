@@ -1,7 +1,7 @@
 import { fetchNoCors } from "@decky/api";
 import { useEffect } from "react";
 import * as cli from "./cli";
-import { createOffer } from "./offer";
+import { createOffer, FRESH } from "./offer";
 import { PluginUpdate, pickUpdate, RELEASES } from "./pluginUpdate";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
@@ -13,15 +13,20 @@ export interface Update {
   adapter: string; // its page, to update it from
 }
 
-// Asked once per Decky session: checking hits every emulator's releases online.
+// Asked once a day: checking hits every emulator's releases online.
 let checked: Promise<Update[]> | undefined;
+let checkedAt = 0;
 let failed = false;
 
 // Whether the last check could not ask (offline): no updates then means nothing.
 export const updatesFailed = () => failed;
 
 export function emulatorUpdates(): Promise<Update[]> {
-  return (checked ??= check());
+  if (!checked || Date.now() - checkedAt >= FRESH) {
+    checkedAt = Date.now();
+    checked = check();
+  }
+  return checked;
 }
 
 async function check(): Promise<Update[]> {
@@ -52,7 +57,7 @@ export async function updateEmulator(job: string, build: string) {
   return result;
 }
 
-// The plugin's own update, asked once per Decky session like the emulators'.
+// The plugin's own update, asked once a day like the emulators'.
 const pluginOffered = createStore<PluginUpdate | undefined>(undefined);
 const plugin = createOffer(pluginOffered, async () => {
   const response = await fetchNoCors(RELEASES, { headers: { Accept: "application/vnd.github+json" } });

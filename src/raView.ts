@@ -58,6 +58,22 @@ export function raSection(show: RaShow): RaSection {
   };
 }
 
+// Where a player stands in a game, in one row: the story's next achievement while there is one, else all they unlocked.
+// undefined signed out, or for a game with no achievements.
+export interface Standing {
+  next?: RaAchievement;
+  unlocked: number;
+  total: number;
+}
+
+export function standing(show: RaShow): Standing | undefined {
+  const section = raSection(show);
+  if (section.kind !== "game" || !section.progress || section.game.achievements === 0) return undefined;
+  const { story, next, progress, game } = section;
+  if (story && next) return { next, unlocked: story.unlocked, total: story.total };
+  return { unlocked: progress.unlocked, total: game.achievements };
+}
+
 // What an achievement's row notes under its description: its rarity, earned in hardcore, and its type when it has a
 // label (RetroAchievements may add types).
 export type TypeLabel = "ra.type_progression" | "ra.type_win_condition" | "ra.type_missable";

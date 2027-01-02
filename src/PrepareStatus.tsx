@@ -78,11 +78,14 @@ const steps: Record<string, UiKey> = {
   shaders: "prepare.shaders",
 };
 
+export const stepText = (p: Preparation) =>
+  t(steps[p.step ?? ""] ?? "prepare.starting", { percent: Math.round(100 * p.progress) });
+
 // A game's preparation: its step in words with a bar and a way to stop it, or why the last one failed.
 export function PrepareStatus({ own, names }: { own?: Preparation; names: Record<string, string> }) {
   if (!own) return null;
   if (own.ended) return own.error ? <Field focusable description={errorText(own.error, names)} /> : null;
-  const text = t(steps[own.step ?? ""] ?? "prepare.starting", { percent: Math.round(100 * own.progress) });
+  const text = stepText(own);
   return (
     <>
       <ProgressBarWithInfo
