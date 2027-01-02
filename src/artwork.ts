@@ -1,7 +1,7 @@
 // Artwork for a game's shortcut from PlayMatch (RetroRealm): a keyless proxy of SteamGridDB's API.
 import { fetchNoCors, toaster } from "@decky/api";
 import { language, tn } from "./i18n";
-import { datTitle, forDecky, mergeMatches, SLOTS, usable } from "./artworkPick";
+import { datTitle, forDecky, mergeMatches, ownFirst, SLOTS, usable } from "./artworkPick";
 import type { Image, Kind, Match, Slot } from "./artworkPick";
 import { createStore } from "./store";
 
@@ -51,8 +51,8 @@ async function encode(url: string, slot: Slot): Promise<{ base64: string; type: 
 }
 
 // SteamGridDB's games for a title, best first (at most 10).
-function searchSgdb(title: string): Promise<Match[]> {
-  return get<Match[]>(`/sgdb/game/search?query=${encodeURIComponent(title)}`);
+async function searchSgdb(title: string, system?: string): Promise<Match[]> {
+  return ownFirst(await get<Match[]>(`/sgdb/game/search?query=${encodeURIComponent(title)}`), system);
 }
 
 // PlayMatch's own platforms, by Armcade's system: its game table is searched by platform. It has no Switch.
@@ -103,7 +103,7 @@ async function searchPlatform(title: string, system: string): Promise<Match[]> {
 export async function searchMatches(title: string, system?: string): Promise<Match[]> {
   const [ofPlatform, others] = await Promise.all([
     system ? searchPlatform(title, system).catch(() => []) : [],
-    searchSgdb(title).catch(() => []),
+    searchSgdb(title, system).catch(() => []),
   ]);
   return mergeMatches(ofPlatform, others);
 }
@@ -140,9 +140,15 @@ export async function applyBest(appid: number, images: Images, lang: string): Pr
   return set;
 }
 
+interface Waiting {
+  appid: number;
+  title: string;
+  system: string;
+}
+
 // Finds the game on SteamGridDB by its title and sets every picture found; returns how many were set.
-async function applyArtwork(appid: number, title: string, lang: string): Promise<number> {
-  const id = (await searchSgdb(title))[0]?.id;
+async function applyArtwork({ appid, title, system }: Waiting, lang: string): Promise<number> {
+  const id = (await searchSgdb(title, system))[0]?.id;
   if (id === undefined) return 0;
   return Object.keys(await applyBest(appid, await matchImages(id), lang)).length;
 }
@@ -150,11 +156,11 @@ async function applyArtwork(appid: number, title: string, lang: string): Promise
 // Games waiting for artwork, a few at a time. The plugin's code lives in Steam's shared context, so this goes on
 // after the Import page closes; only Decky or Steam restarting stops it (those games keep Steam's default art).
 const AT_ONCE = 4;
-const waiting: { appid: number; title: string }[] = [];
+const waiting: Waiting[] = [];
 let workers = 0;
 let withArt = 0;
 
-export function queueArtwork(games: { appid: number; title: string }[]) {
+export function queueArtwork(games: Waiting[]) {
   waiting.push(...games);
   // Each worker takes its first game before returning, so `waiting` shrinks as workers start.
   while (workers < AT_ONCE && waiting.length > 0) {
@@ -165,7 +171,7 @@ export function queueArtwork(games: { appid: number; title: string }[]) {
 
 async function work() {
   for (let game = waiting.shift(); game; game = waiting.shift()) {
-    const set = await applyArtwork(game.appid, game.title, language()).catch((e) => {
+    const set = await applyArtwork(game, language()).catch((e) => {
       console.warn("Armcade: artwork for", game!.title, e);
       return 0;
     });

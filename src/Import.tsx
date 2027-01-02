@@ -306,7 +306,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
 
   const add = async (games: Game[], dest: string | null, extras: Extra[]) => {
     const exe = await cli.cliPath();
-    const added: { appid: number; title: string }[] = [];
+    const added: { appid: number; title: string; system: string }[] = [];
     const here: Game[] = []; // the games that made it: what they still need is asked of these only
     const failures: CliError[] = [];
     const bytes = needed(games);
@@ -345,7 +345,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
       try {
         const appid = await addShortcut(exe, game.title, path);
         showAsNew(appid);
-        added.push({ appid, title: game.title });
+        added.push({ appid, title: game.title, system: game.system });
         here.push({ ...game, path });
       } catch (e) {
         console.error("Armcade: adding a shortcut for", path, e);

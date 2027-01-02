@@ -106,7 +106,7 @@ export function ReceiveSection() {
     const listener = addEventListener<[Received]>("receive_added", async (game) => {
       const appid = await addShortcut(await cli.cliPath(), game.title, game.path);
       showAsNew(appid);
-      queueArtwork([{ appid, title: game.title }]);
+      queueArtwork([{ appid, title: game.title, system: game.system }]);
       forgetLibrary();
       setAdded((list) => [...list, game]);
     });
