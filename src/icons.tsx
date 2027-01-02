@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { IconType } from "react-icons";
-import { FaArrowCircleUp, FaCheckCircle, FaExclamationTriangle, FaGamepad } from "react-icons/fa";
+import { FaArrowCircleDown, FaCheckCircle, FaExclamationTriangle, FaGamepad } from "react-icons/fa";
 import { artworkChanges } from "./artwork";
 import { emulatorIcon } from "./cli";
 import { platformIcons } from "./platformIcons";
@@ -69,7 +69,7 @@ export type Tone = "ok" | "warn" | "update";
 const TONES: Record<Tone, [IconType, string]> = {
   ok: [FaCheckCircle, "#59bf40"],
   warn: [FaExclamationTriangle, "#ffc82c"],
-  update: [FaArrowCircleUp, UPDATE_COLOR],
+  update: [FaArrowCircleDown, UPDATE_COLOR],
 };
 
 export function ToneIcon({ tone }: { tone: Tone }) {
