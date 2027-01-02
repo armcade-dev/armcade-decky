@@ -16,9 +16,10 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 5. Looks like Steam: `@decky/ui` components only, no custom styling beyond a row's icon and state: a console's
    icon (RetroArch's XMB monochrome set), an emulator's own icon, read from what is installed (the CLI names the
    file; its initial otherwise, as Armcade ships nobody's logo), a green tick when all is well, a warning when
-   something is to fix, an arrow when there is an update. The one exception is RetroAchievements' blocks (summary
-   card, story, achievement rows), laid out as Blip does at the user's request, in Steam's panels, blue and fonts:
-   plain rows left the numbers small and the right half empty.
+   something is to fix, an arrow when there is an update, and versions in the quick access panel in monospace, the
+   new one in blue. The one exception is RetroAchievements' blocks (summary card, story, achievement rows), laid out as
+   Blip does at the user's request, in Steam's panels, blue and fonts: plain rows left the numbers small and the right
+   half empty.
 6. Each thing is fixed where it is told, and lives on its owner's page. A **platform** (Switch, GameCube…) says which
    emulator runs its games and what stops them, and holds what is set for it alone (Wii's language); an **emulator** owns
    its other settings and its system files, whichever platforms it runs, and so does each **core** of a frontend
@@ -38,9 +39,9 @@ Status: agreed with the CLI side (2026-12-01); design artifact in progress.
 ```text
 Quick access panel
 ├── Status: "Ready to play" or "1 problem on PlayStation 3", and how many games → opens what stops them
-├── [Add games] opens Add games on the full page
-├── Notices: emulator updates → the emulator's page
-└── [Open Armcade] and the version
+├── Add games → its section on the full page
+├── Updates: Armcade's and the emulators', each taken in its row
+└── Open Armcade, with the version → the full page
 
 Full page (SidebarNavigation)
 ├── Add games          the first section: everything else starts from it (see Import)
@@ -75,7 +76,8 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 |---|---|
 | Status summary | CLI `doctor` |
 | Import games (see [Import](#import)) | plugin, CLI `games list` |
-| Emulator updates available | CLI `emulators update --check` |
+| The Armcade game running, by its cover: opens its page | Steam |
+| Emulator updates: the emulator's icon and both versions. A updates in the row, with its progress and a button to cancel, and goes on with the panel closed; Y opens the emulator's page; done, the row says so until the panel closes. None while a game or an emulator of Armcade's runs, as the CLI does not check before replacing its files | CLI `emulators update --check`, `update` |
 | Armcade update: the newest release, installed by Decky after its own prompt (also in Settings → About) | GitHub releases, Decky's `utilities/install_plugin` |
 
 ### Games

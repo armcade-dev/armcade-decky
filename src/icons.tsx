@@ -61,12 +61,15 @@ export function EmulatorIcon({ name, icon }: { name: string; icon?: string }) {
   return <div style={style}>{name.charAt(0).toLocaleUpperCase()}</div>;
 }
 
+// Steam's blue, for what is new.
+export const UPDATE_COLOR = "#1a9fff";
+
 export type Tone = "ok" | "warn" | "update";
 
 const TONES: Record<Tone, [IconType, string]> = {
   ok: [FaCheckCircle, "#59bf40"],
   warn: [FaExclamationTriangle, "#ffc82c"],
-  update: [FaArrowCircleUp, "#1a9fff"],
+  update: [FaArrowCircleUp, UPDATE_COLOR],
 };
 
 export function ToneIcon({ tone }: { tone: Tone }) {

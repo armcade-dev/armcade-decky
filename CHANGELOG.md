@@ -16,6 +16,9 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - A game your platform's emulator does not run now plays with the next one that does, and its page says so.
+- The quick access menu updates emulators without leaving it: each one's row shows its icon, both versions and the
+  progress, with a button to cancel. The running game shows there by its cover,
+  and adding games and opening Armcade are rows like the rest.
 
 ### Fixed
 
