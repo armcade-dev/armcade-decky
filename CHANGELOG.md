@@ -30,6 +30,7 @@ All notable changes to this project are documented here. The format follows
 - Armcade's update is no longer offered again once installed, when the quick access menu is reopened on its panel.
 - An emulator's update is no longer offered again once installed, when updates were looked for while it downloaded.
 - A Switch remake gets its own artwork, not that of the older game it shares its name with.
+- Games to add that must be prepared first are no longer said to be ready to play.
 
 ## [0.10.1] - 2026-12-31
 

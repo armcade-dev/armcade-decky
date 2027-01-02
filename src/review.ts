@@ -32,6 +32,14 @@ export function platforms<T extends { system: string; path: string; size: number
   return [...groups.values()];
 }
 
+// What a platform's games need before they are played, in words: nothing (empty), what all of them need, or undefined
+// when it is not the same for all, which each game's row tells.
+export function sharedNeeds(games: string[][]): string[] | undefined {
+  const [first = [], ...rest] = games;
+  const shared = first.filter((need) => rest.every((needs) => needs.includes(need)));
+  return shared.length > 0 || games.every((needs) => needs.length === 0) ? shared : undefined;
+}
+
 // Ticks every one of these games, or, when all of them were, none: what A does on a platform.
 export function toggleAll(selected: Set<string>, paths: string[]): Set<string> {
   const next = new Set(selected);
