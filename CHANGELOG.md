@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - A game your platform's emulator does not run now plays with the next one that does, and its page says so.
+- A game being prepared shows what it does and its progress in one row, with Cancel where Play will be.
 - The quick access menu opens Armcade and adds games in two rows, and shows the rest only when there is some: the
   game running with its next RetroAchievements milestone, the one being prepared, what stops games and updates.
 - Emulators update from the quick access menu: each one's row shows its icon, both versions and the progress, with a
@@ -28,6 +29,8 @@ All notable changes to this project are documented here. The format follows
 - Updating Armcade waits for what is in progress, a download or a game's preparation, rather than cutting it short.
 - Armcade's update is no longer offered again once installed, when the quick access menu is reopened on its panel.
 - An emulator's update is no longer offered again once installed, when updates were looked for while it downloaded.
+- A Switch remake gets its own artwork, not that of the older game it shares its name with.
+- Games to add that must be prepared first are no longer said to be ready to play.
 
 ## [0.10.1] - 2026-12-31
 

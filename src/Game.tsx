@@ -16,7 +16,7 @@ import type { CSSProperties } from "react";
 import { FaGamepad } from "react-icons/fa";
 import * as cli from "./cli";
 import type { CliError, Emulator, GameDetail, Root } from "./cli";
-import { Loading, SubPage, tappable, useRunning } from "./common";
+import { fitted, Loading, SubPage, tappable, useRunning } from "./common";
 import { CoreChoice } from "./Cores";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { choicesFor, configBuildIn } from "./emulators";
@@ -29,7 +29,7 @@ import { type FileGroup, fileGroups, totalSize } from "./gameFiles";
 import { installDir, kept, rootOf } from "./install";
 import { trail } from "./places";
 import { withProgress } from "./jobs";
-import { PrepareStatus, usePreparation } from "./PrepareStatus";
+import { cancelPreparation, PrepareStatus, usePreparation } from "./PrepareStatus";
 import { type Preparation, preparing } from "./prepare";
 import { Problems, problemsLoaded } from "./Problems";
 import { RaSection, useKnownRaShow } from "./RaGame";
@@ -39,6 +39,7 @@ import { sizeText } from "./size";
 import { createStore } from "./store";
 import { oneLine } from "./styles";
 import { type OptionalCount, optionalFor } from "./systemFiles";
+import { useKeptFocus } from "./useKeptFocus";
 import { useLoaded } from "./useLoaded";
 import { usePageReads } from "./usePageReads";
 import { usePending } from "./usePending";
@@ -90,7 +91,17 @@ const withSize = (text: string, size: number | undefined): string =>
 // What a group takes and its files. One of many names the first ones until it is pressed; then each file is a row
 // of its own, as a pad scrolls from one focus to the next, until it is pressed again. The pressed row stays, and the
 // focus with it.
-function FileGroupField({ group, whole, onToggle }: { group: FileGroup; whole: boolean; onToggle: () => void }) {
+function FileGroupField({
+  group,
+  identity,
+  whole,
+  onToggle,
+}: {
+  group: FileGroup;
+  identity?: string; // the game's, shown with its own files
+  whole: boolean;
+  onToggle: () => void;
+}) {
   const names = group.files.map((f) => withSize(f.name, f.size));
   return (
     <>
@@ -104,6 +115,7 @@ function FileGroupField({ group, whole, onToggle }: { group: FileGroup; whole: b
                 <div key={i}>{name}</div>
               ))}
               {group.more > 0 && <div>+{group.more}</div>}
+              {identity && <div>{identity}</div>}
             </>
           )
         }
@@ -290,6 +302,8 @@ function Overview(props: OverviewProps) {
     if (!result.error) refresh(result.path); // the game is at its new path, which Steam's details may not show yet
   }, [result]);
   const beingPrepared = preparing(preparation);
+  // Cancel goes away as it is pressed, or as the game is ready: Prepare or Play takes the focus.
+  const focus = useKeptFocus();
   // While its files are being moved, deleted or prepared, or what it needs installed, the game is not played,
   // moved, removed or deleted again.
   const busy = moving !== undefined || erasing || fixing;
@@ -406,9 +420,8 @@ function Overview(props: OverviewProps) {
         <div style={{ flexShrink: 0, boxShadow: "0 4px 16px rgba(0, 0, 0, 0.5)" }}>
           <Cover appid={shortcut.appid} width={COVER} fallback={tile} />
         </div>
-        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
+        <div {...focus.props} style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
           {facts && <div style={{ fontSize: "1.15em" }}>{facts}</div>}
-          {readable && game.identity && <div style={SMALL}>{game.identity}</div>}
           <div style={{ ...SMALL, ...oneLine }}>{where}</div>
           <div style={{ margin: "6px 0" }}>
             {problems.length === 0 && <State tone="ok">{t("import.ready")}</State>}
@@ -423,12 +436,18 @@ function Overview(props: OverviewProps) {
           </div>
           <Focusable flow-children="horizontal" style={{ display: "flex", gap: "8px", marginTop: "auto" }}>
             {/* Not played while something stops it: what it needs comes first. */}
-            {problems.length === 0 && (
-              <DialogButton disabled={busy} onClick={() => launch(shortcut.appid)}>
-                {t("game.play")}
-              </DialogButton>
+            {(beingPrepared || problems.length === 0) && (
+              <div data-row="play" style={{ flex: 1 }}>
+                {beingPrepared ? (
+                  <DialogButton onClick={cancelPreparation}>{t("import.cancel")}</DialogButton>
+                ) : (
+                  <DialogButton disabled={busy} onClick={() => launch(shortcut.appid)}>
+                    {t("game.play")}
+                  </DialogButton>
+                )}
+              </div>
             )}
-            <DialogButton onClick={() => Navigation.Navigate(artworkRoute(shortcut.appid))}>
+            <DialogButton style={fitted} onClick={() => Navigation.Navigate(artworkRoute(shortcut.appid))}>
               {t("game.artwork")}
             </DialogButton>
           </Focusable>
@@ -447,6 +466,7 @@ function Overview(props: OverviewProps) {
           <FileGroupField
             key={group.kind}
             group={group}
+            identity={readable && group.kind === "game" ? game.identity : undefined}
             whole={group.kind === wholeGroup}
             onToggle={() => setWholeGroup(group.kind === wholeGroup ? undefined : group.kind)}
           />
@@ -457,7 +477,7 @@ function Overview(props: OverviewProps) {
               focusable
               nProgress={100 * moving.progress}
               indeterminate={moving.progress === 0}
-              sOperationText={t("game.moving", { root: moving.root })}
+              label={t("game.moving", { root: moving.root })}
             />
             <DialogButton onClick={() => cli.jobCancel(moving.job)}>{t("import.cancel")}</DialogButton>
           </>

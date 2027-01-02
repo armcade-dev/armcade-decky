@@ -114,17 +114,25 @@ function PrepareRow({ fix, problems, ...context }: { fix: PrepareFix; problems: 
   const { own, busy: anotherGame } = usePreparation(fix.path);
   const install = useActions(installJob({ build: fix.build, buildMissing: true, cores: [] }));
   const underWay = preparing(own);
-  const job = underWay || anotherGame ? undefined : install.job;
-  const busy = context.busy || install.busy || underWay || anotherGame;
+  const job = anotherGame ? undefined : install.job;
+  const busy = context.busy || install.busy || anotherGame;
   const names = namesOf(context.emulators);
   const start = () => {
     context.keepFocusOn(id);
     void prepare(fix.path, fix.build);
   };
+  // Under way, it is no longer a problem to fix.
+  if (underWay) {
+    return (
+      <div data-row={id}>
+        <PrepareStatus own={own} names={names} />
+      </div>
+    );
+  }
   return (
     <div data-row={id}>
       <Field
-        focusable={underWay ? undefined : takesFocus({ busy, job })}
+        focusable={takesFocus({ busy, job })}
         icon={<ToneIcon tone="warn" />}
         label={lines(problems.map(context.text))}
         description={anotherGame ? errorText({ code: "prepare_busy", message: "" }) : undefined}

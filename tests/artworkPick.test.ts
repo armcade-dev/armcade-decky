@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { datTitle, forDecky, mergeMatches, SLOTS, usable } from "../src/artworkPick.ts";
+import { datTitle, forDecky, mergeMatches, ownFirst, SLOTS, usable } from "../src/artworkPick.ts";
 
 const slot = (kind: string) => SLOTS.find((s) => s.kind === kind)!;
 const image = (url: string, width: number, height: number, more = {}) => ({ url, width, height, ...more });
@@ -52,6 +52,30 @@ test("a search offers the platform's games first, and each game once", () => {
     { id: 1, name: "The Legend of Zelda: The Wind Waker" },
   ];
   assert.deepEqual(mergeMatches(gc, sgdb), [gc[0], sgdb[0]]);
+});
+
+// As the search answers.
+const awakening = [
+  { id: 34336, name: "The Legend of Zelda: Link's Awakening", types: [] },
+  { id: 5253316, name: "The Legend of Zelda: Link's Awakening", types: [] },
+  { id: 5439861, name: "The Legend of Zelda: Link's Awakening DX HD", types: [] },
+];
+
+test("a Switch remake is told from the game it shares its name with", () => {
+  assert.deepEqual(
+    ownFirst(awakening, "switch").map((m) => m.id),
+    [5253316, 34336, 5439861],
+  );
+  assert.deepEqual(ownFirst(awakening, "gb"), awakening);
+  assert.deepEqual(ownFirst([], "switch"), []);
+});
+
+test("a game also on Steam is not taken for its later remake", () => {
+  const evil = [
+    { id: 3168, name: "Resident Evil 4", types: ["steam", "eshop"] },
+    { id: 5332120, name: "Resident Evil 4", types: ["steam"] },
+  ];
+  assert.deepEqual(ownFirst(evil, "switch"), evil);
 });
 
 // Decky's fetchNoCors wraps the URL in its own (`fetch_url=…`), then decodes it twice: as a query parameter, then

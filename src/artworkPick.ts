@@ -47,6 +47,7 @@ export interface Match {
   id: number;
   name: string;
   system?: string;
+  types?: string[]; // the stores SteamGridDB knows it in ("steam", "eshop"…)
 }
 
 // A DAT entry's name as a title: "Legend of Zelda, The - The Wind Waker (USA, Canada)" is
@@ -60,6 +61,21 @@ export function datTitle(name: string): string {
 export function mergeMatches(ofPlatform: Match[], others: Match[]): Match[] {
   const seen = new Set<number>();
   return [...ofPlatform, ...others].filter((m) => !seen.has(m.id) && !!seen.add(m.id));
+}
+
+// The newest consoles, whose remakes often keep the name of the game they remake.
+const REMAKES = new Set(["switch", "switch2"]);
+
+// The matches of a search with the game's own first. Link's Awakening is two games to SteamGridDB, which says neither
+// their platform nor their year: the Game Boy's came first. Its ids grow with time, so among the ones named as the
+// first, the newest is the remake. Not when the first is on Steam too: that one is the Switch's (Resident Evil 4), and
+// the newer a remake the Switch has not.
+export function ownFirst(matches: Match[], system?: string): Match[] {
+  const first = matches[0];
+  if (!first || !system || !REMAKES.has(system) || first.types?.includes("steam")) return matches;
+  const named = (m: Match) => m.name.toLowerCase() === first.name.toLowerCase();
+  const own = matches.filter(named).reduce((a, b) => (b.id > a.id ? b : a));
+  return [own, ...matches.filter((m) => m !== own)];
 }
 
 // A URL for Decky's fetchNoCors, whose backend decodes the URL once more than it should: "%26" would reach the

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { countFound, platforms, toggleAll, toggleOne } from "../src/review.ts";
+import { countFound, platforms, sharedNeeds, toggleAll, toggleOne } from "../src/review.ts";
 
 const game = (path: string, system: string, size = 1) => ({ path, system, size });
 const games = [game("/a.iso", "ps2", 10), game("/b.rvz", "gc", 5), game("/c.iso", "ps2", 20), game("/d.rvz", "gc")];
@@ -21,6 +21,13 @@ test("a platform counts and sizes only the games ticked, and says whether all, n
   assert.deepEqual([ps2.check, ps2.chosen, ps2.size], ["all", 2, 30]);
   assert.deepEqual([gc.check, gc.chosen, gc.size], ["some", 1, 5]);
   assert.equal(platforms(games, new Set())[0].check, "none");
+});
+
+test("a platform is ready only when all its games are, and tells only what all of them need", () => {
+  assert.deepEqual(sharedNeeds([[], []]), []);
+  assert.deepEqual(sharedNeeds([["prepare"], ["prepare", "encrypted"]]), ["prepare"]);
+  assert.equal(sharedNeeds([["prepare"], []]), undefined);
+  assert.equal(sharedNeeds([["prepare"], ["encrypted"]]), undefined);
 });
 
 test("toggling a platform ticks all its games unless all are, then none, leaving the others alone", () => {

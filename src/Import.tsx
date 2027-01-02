@@ -58,7 +58,7 @@ import { installLacking } from "./installLacking";
 import { withPlatform } from "./filter";
 import { canFix, fixesFor, installJob } from "./fixes";
 import { inPlatformOrder } from "./platforms";
-import { countFound, platforms, toggleAll, toggleOne } from "./review";
+import { countFound, platforms, sharedNeeds, toggleAll, toggleOne } from "./review";
 import type { Check, Platform } from "./review";
 import { sizeText } from "./size";
 import { runJob, whenFree, whenInstalled } from "./running";
@@ -80,7 +80,6 @@ type Step =
       selected: Set<string>;
       roots: Root[]; // the library's: where games can be copied to
       dest: string | null; // the root to copy them to; null: they stay where they are
-      needs: Record<string, CliError[]>; // what each platform still needs, from doctor
       platform?: string; // the platform whose games are listed; none: every platform
       extras: Extra[]; // the updates and DLC found with the games, offered once these are added
     }
@@ -248,9 +247,8 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
     if (known.ok) setEmulators(Object.fromEntries(known.data.emulators.map((e) => [e.id, e.name])));
     const games = doctor.ok ? withPlatform(listed, doctor.data.systems, known.ok ? known.data.emulators : []) : listed;
     const selected = new Set(games.map((g) => g.path).filter((p) => !inLibrary.has(p)));
-    const needs = doctor.ok ? Object.fromEntries(doctor.data.systems.map((s) => [s.system, s.problems])) : {};
     const dest = defaultDest([...selected], roots);
-    setStep({ kind: "select", dir, games, inLibrary, selected, roots, dest, needs, extras });
+    setStep({ kind: "select", dir, games, inLibrary, selected, roots, dest, extras });
   };
 
   // The games in the library's ROMs folders that the library does not have. Files are listed by name, which costs
@@ -306,7 +304,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
 
   const add = async (games: Game[], dest: string | null, extras: Extra[]) => {
     const exe = await cli.cliPath();
-    const added: { appid: number; title: string }[] = [];
+    const added: { appid: number; title: string; system: string }[] = [];
     const here: Game[] = []; // the games that made it: what they still need is asked of these only
     const failures: CliError[] = [];
     const bytes = needed(games);
@@ -345,7 +343,7 @@ export function ImportFlow({ onReceive }: { onReceive: () => void }) {
       try {
         const appid = await addShortcut(exe, game.title, path);
         showAsNew(appid);
-        added.push({ appid, title: game.title });
+        added.push({ appid, title: game.title, system: game.system });
         here.push({ ...game, path });
       } catch (e) {
         console.error("Armcade: adding a shortcut for", path, e);
@@ -780,10 +778,11 @@ function Review({ step, fresh, known, emulators, add, setStep }: ReviewProps) {
   const order = inPlatformOrder(groups.map((p) => p.system));
   groups.sort((a, b) => order.indexOf(a.system) - order.indexOf(b.system));
   const group = groups.find((p) => p.system === step.platform);
-  // How many of its games are ticked and what they take, and what the platform still needs.
+  // How many of its games are ticked and what they take, and what they still need.
   const platformNote = (p: Platform<Game>) => {
     const ticked = t("import.selected", { count: p.chosen, total: p.games.length, size: sizeText(p.size) });
-    return `${ticked} · ${status(step.needs[p.system] ?? [], emulators)}`;
+    const needs = sharedNeeds(p.games.map((g) => g.problems.map((problem) => errorText(problem, emulators))));
+    return needs ? `${ticked} · ${statusText(needs)}` : ticked;
   };
   const chosen = fresh.filter((g) => step.selected.has(g.path));
   const tick = (paths: string[]) => setStep({ ...step, selected: toggleAll(step.selected, paths) });
@@ -859,7 +858,7 @@ function Review({ step, fresh, known, emulators, add, setStep }: ReviewProps) {
                 <Row
                   icon={step.selected.has(game.path) ? <FaCheckSquare /> : <FaRegSquare />}
                   name={game.title}
-                  note={`${sizeText(game.size)} · ${status(game.problems, emulators)}`}
+                  note={`${sizeText(game.size)} · ${statusText(game.problems.map((p) => errorText(p, emulators)))}`}
                   onClick={() => setStep({ ...step, selected: toggleOne(step.selected, game.path) })}
                 />
               )}
@@ -909,6 +908,4 @@ export function rootLabel(root: Root): string {
 }
 
 // What a game or a platform still needs, or that it needs nothing.
-function status(problems: CliError[], emulators: Record<string, string>): string {
-  return problems.length === 0 ? t("import.ready") : problems.map((p) => errorText(p, emulators)).join(" · ");
-}
+const statusText = (needs: string[]): string => (needs.length === 0 ? t("import.ready") : needs.join(" · "));
