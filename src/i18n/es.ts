@@ -289,6 +289,7 @@ export const ui: Record<UiKey, string> = {
   "updates.update": "Actualizar",
   "updates.done": "Actualizado a {version}",
   "updates.waiting": "Espera a que termine la preparación",
+  "updates.held": "Cuando acabe lo que está en curso",
   "updates.quit_first": "Para actualizar, cierra el juego o el emulador en marcha",
   "updates.on_quit.one": "{count} actualización al salir",
   "updates.on_quit.other": "{count} actualizaciones al salir",

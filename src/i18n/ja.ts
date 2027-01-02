@@ -311,6 +311,7 @@ export const ui: Record<UiKey, string> = {
   "updates.update": "アップデート",
   "updates.done": "{version} にアップデートしました",
   "updates.waiting": "準備が終わるのを待っています",
+  "updates.held": "進行中の処理が終わってから",
   "updates.quit_first": "アップデートするには、実行中のゲームまたはエミュレーターを終了してください",
   "updates.on_quit.one": "終了後にアップデート {count} 件",
   "updates.on_quit.other": "終了後にアップデート {count} 件",

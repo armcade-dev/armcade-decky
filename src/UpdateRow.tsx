@@ -11,7 +11,7 @@ import { Bar, PanelRow, RowField } from "./PanelRow";
 import type { PluginUpdate } from "./pluginUpdate";
 import { BLUE, oneLine } from "./styles";
 import type { UpdateRow } from "./updateRows";
-import { installPluginUpdate, updateEmulator } from "./updates";
+import { installPluginUpdate, updateEmulator, usePluginHeld } from "./updates";
 
 // From one version to the next, in figures of one width. A nightly's name may fill the panel: the new one goes below
 // then, and is cut at the panel's width.
@@ -26,16 +26,19 @@ function Versions({ from, to }: { from?: string; to: string }) {
 }
 
 // Armcade's own: Decky asks, shows the progress and replaces the plugin.
-export const PluginUpdateRow = ({ update }: { update: PluginUpdate }) => (
-  <PanelRow
-    icon={<ArmcadeMarkIcon />}
-    title="Armcade"
-    detail={<Versions from={update.current} to={update.version} />}
-    end={<ToneIcon tone="update" />}
-    onActivate={() => installPluginUpdate(update)}
-    onOKActionDescription={t("updates.update")}
-  />
-);
+export function PluginUpdateRow({ update }: { update: PluginUpdate }) {
+  const held = usePluginHeld();
+  return (
+    <PanelRow
+      icon={<ArmcadeMarkIcon />}
+      title="Armcade"
+      detail={held ? t("updates.held") : <Versions from={update.current} to={update.version} />}
+      end={!held && <ToneIcon tone="update" />}
+      onActivate={held ? undefined : () => installPluginUpdate(update)}
+      onOKActionDescription={held ? undefined : t("updates.update")}
+    />
+  );
+}
 
 // Armcade's mark, as large as the emulators' icons.
 export const ArmcadeMarkIcon = () => (

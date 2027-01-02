@@ -80,7 +80,7 @@ Source: **CLI** (existing command), **plugin** (Steam, PlayMatch or plugin state
 | The game being prepared, with its step and progress. Cancelled on its page: an emulator's update never offers to cancel it | CLI `games prepare` |
 | What stops games: the problem itself when it is one, else how many and where | CLI `doctor` |
 | Emulator updates, looked for once a day: the emulator's icon and both versions. A updates in the row, with its progress and a button to cancel, and goes on with the panel closed; Y opens the emulator's page; done, the row says so until the panel closes. None while a game or an emulator of Armcade's runs, here or on the emulator's page, as the CLI does not check before replacing its files; one cancelled or failed then keeps its row | CLI `emulators update --check`, `update` |
-| Armcade update: the newest release, installed by Decky after its own prompt (also in Settings → About) | GitHub releases, Decky's `utilities/install_plugin` |
+| Armcade update: the newest release, installed by Decky after its own prompt (also in Settings → About). Not while a job runs: replacing the plugin stops them all | GitHub releases, Decky's `utilities/install_plugin` |
 
 ### Games
 

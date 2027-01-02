@@ -1,8 +1,10 @@
 import { fetchNoCors } from "@decky/api";
 import { useEffect } from "react";
 import * as cli from "./cli";
+import { useImportActivity } from "./Import";
 import { createDaily, createOffer } from "./offer";
 import { PluginUpdate, pickUpdate, RELEASES } from "./pluginUpdate";
+import { useNamedPreparation, usePageActions } from "./running";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
 
@@ -76,6 +78,14 @@ export function usePluginUpdate(): PluginUpdate | undefined {
   return useStore(pluginOffered);
 }
 
+// Whether something is under way that the update would cut short: as it is replaced, the plugin stops all its jobs.
+export function usePluginHeld(): boolean {
+  const { jobs } = usePageActions();
+  const preparation = useNamedPreparation();
+  const importing = useImportActivity();
+  return !!preparation || !!importing || Object.values(jobs).some(Boolean);
+}
+
 // Decky's own install route, the one its store uses (not part of @decky/api): Decky asks the user, downloads the zip,
 // checks its sha256, replaces the plugin and reloads it. Absent from a Decky that lacks it: no update is offered.
 // It returns once Decky shows its prompt: cancelled there, the update stays on offer.
@@ -85,5 +95,9 @@ const canInstallPlugin = () => typeof decky()?.call === "function";
 
 export async function installPluginUpdate(update: PluginUpdate) {
   // "Armcade" is plugin.json's name, which Decky finds the installed plugin by; 2 is Decky's InstallType.UPDATE.
-  await decky().call!("utilities/install_plugin", update.url, "Armcade", update.version, update.sha256, 2);
+  try {
+    await decky().call!("utilities/install_plugin", update.url, "Armcade", update.version, update.sha256, 2);
+  } catch (e) {
+    console.error("Armcade: asking Decky for the update", e);
+  }
 }

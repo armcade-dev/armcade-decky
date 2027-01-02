@@ -15,7 +15,7 @@ import { lines, Loading, useCli } from "./common";
 import { ArmcadeMark } from "./icons";
 import { errorText, t } from "./i18n";
 import { forgetLibrary, setGroupDiscs } from "./library";
-import { installPluginUpdate, usePluginUpdate } from "./updates";
+import { installPluginUpdate, usePluginHeld, usePluginUpdate } from "./updates";
 import { canCollect, removeArmcadeShortcuts } from "./steam";
 
 export function SettingsPage() {
@@ -106,6 +106,7 @@ function About() {
   const [version] = useCli(cli.version);
   const [plugin, setPlugin] = useState("");
   const update = usePluginUpdate();
+  const held = usePluginHeld();
   useEffect(() => {
     cli.pluginVersion().then(setPlugin);
   }, []);
@@ -121,9 +122,13 @@ function About() {
         </div>
       </div>
       {/* The two parts by their names, the same in every language: the plugin and the program it drives. */}
-      <Field focusable={!update} label="Armcade Decky" description={plugin}>
+      <Field
+        focusable={!update || held}
+        label="Armcade Decky"
+        description={lines([plugin, ...(update && held ? [t("updates.held")] : [])])}
+      >
         {update && (
-          <DialogButton onClick={() => installPluginUpdate(update)}>
+          <DialogButton disabled={held} onClick={() => installPluginUpdate(update)}>
             {t("emulators.update_to", { latest: `v${update.version}` })}
           </DialogButton>
         )}

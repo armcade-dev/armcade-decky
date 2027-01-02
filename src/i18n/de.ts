@@ -294,6 +294,7 @@ export const ui: Record<UiKey, string> = {
   "updates.update": "Aktualisieren",
   "updates.done": "Aktualisiert: {version}",
   "updates.waiting": "Wartet, bis die Vorbereitung endet",
+  "updates.held": "Sobald der laufende Vorgang endet",
   "updates.quit_first": "Zum Aktualisieren das laufende Spiel oder den Emulator beenden",
   "updates.on_quit.one": "{count} Update nach dem Beenden",
   "updates.on_quit.other": "{count} Updates nach dem Beenden",
