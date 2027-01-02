@@ -1,6 +1,6 @@
 // Artwork for a game's shortcut from PlayMatch (RetroRealm): a keyless proxy of SteamGridDB's API.
 import { fetchNoCors, toaster } from "@decky/api";
-import { language, t } from "./i18n";
+import { language, tn } from "./i18n";
 import { datTitle, forDecky, mergeMatches, SLOTS, usable } from "./artworkPick";
 import type { Image, Kind, Match, Slot } from "./artworkPick";
 import { createStore } from "./store";
@@ -172,7 +172,7 @@ async function work() {
     if (set > 0) withArt++;
   }
   if (--workers === 0) {
-    toaster.toast({ title: "Armcade", body: t("artwork.done", { count: withArt }) });
+    toaster.toast({ title: "Armcade", body: tn("artwork.done", withArt) });
     withArt = 0;
   }
 }
