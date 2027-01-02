@@ -26,6 +26,7 @@ import { gameRows, isPlace, matching, Place, places, SEARCH_FROM, toSearch, togg
 import { WindowedRows } from "./common";
 import { ROWS_PER_WINDOW, windowTo } from "./listWindow";
 import { sizeText } from "./size";
+import { oneLine } from "./styles";
 
 type Kind = "folder" | "file" | "games";
 
@@ -61,7 +62,6 @@ interface Props {
 }
 
 const dim = { opacity: 0.6 };
-const oneLine: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 const rowButton: CSSProperties = { display: "flex", alignItems: "center", gap: "12px", textAlign: "left" };
 const iconButton: CSSProperties = { minWidth: 0, width: "56px", padding: "10px 0", flexShrink: 0 };
 

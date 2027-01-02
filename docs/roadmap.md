@@ -156,5 +156,7 @@ else can be fixed).
 
 ## Later
 
+- An emulator's update that Steam's reload of the frontend cuts off from its row: the backend would have to say which
+  jobs run, as it does for a preparation.
 - `controller` in the emulator settings.
 - Library settings: a collection for every Armcade game, the platform in a game's name.

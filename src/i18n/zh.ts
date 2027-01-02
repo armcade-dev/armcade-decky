@@ -287,6 +287,8 @@ export const ui: Record<UiKey, string> = {
   "updates.update": "更新",
   "updates.done": "已更新至 {version}",
   "updates.waiting": "正在等待准备完成",
+  "updates.held": "等进行中的任务结束后",
+  "updates.quit_first": "请先退出正在运行的游戏或模拟器，再进行更新",
   "updates.on_quit.one": "退出后有 {count} 个更新",
   "updates.on_quit.other": "退出后有 {count} 个更新",
   "settings.page": "设置",

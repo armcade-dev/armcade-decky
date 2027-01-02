@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- An emulator is no longer updated on its page while a game runs, which would replace its files under it.
+- Updating Armcade waits for what is in progress, a download or a game's preparation, rather than cutting it short.
 - Armcade's update is no longer offered again once installed, when the quick access menu is reopened on its panel.
 - An emulator's update is no longer offered again once installed, when updates were looked for while it downloaded.
 

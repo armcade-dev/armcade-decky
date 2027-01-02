@@ -37,6 +37,7 @@ import { countOptionalFiles, RunnerRow } from "./RunnerRow";
 import { deleteGame, forgetLibrary, readLibrary, removeGames } from "./library";
 import { sizeText } from "./size";
 import { createStore } from "./store";
+import { oneLine } from "./styles";
 import { type OptionalCount, optionalFor } from "./systemFiles";
 import { useLoaded } from "./useLoaded";
 import { usePageReads } from "./usePageReads";
@@ -380,7 +381,6 @@ function Overview(props: OverviewProps) {
     t("import.internal"),
   );
   const groups = readable ? fileGroups(game, wholeGroup) : [];
-  const oneLine: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
   // A game without a cover gets a tile of the same size, with its platform's icon.
   const tile = (
     <div

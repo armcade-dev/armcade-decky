@@ -21,12 +21,7 @@ export default definePlugin(() => {
   const stopFailedRunDialog = startFailedRunDialog();
   return {
     name: "Armcade",
-    titleView: (
-      <div className={staticClasses.Title} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-        <ArmcadeIcon />
-        Armcade
-      </div>
-    ),
+    titleView: <div className={staticClasses.Title}>Armcade</div>, // its mark is in the panel's first row
     content: <StatusPanel />,
     icon: <ArmcadeIcon />,
     onDismount() {

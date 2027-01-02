@@ -10,6 +10,7 @@ import { achievementsRoute, RETROACHIEVEMENTS } from "./routes";
 import { earnedPoints, progressPercent, raSection, shownPercent, storySegments } from "./raView";
 import type { RaSection as Section, StorySegment } from "./raView";
 import { createStore } from "./store";
+import { BLUE, oneLine } from "./styles";
 import { useStore } from "./useStore";
 
 // The last `ra show` answer for each file, kept when the game's page is left: shown at once on coming back while the
@@ -66,13 +67,11 @@ export const noteText = (error: CliError) =>
 
 type GameSection = Extract<Section, { kind: "game" }>;
 
-// Steam's look: its blue, its dimmed grey, on its panels. Blip's layout (docs/ux.md, principle 5).
-export const BLUE = "#1a9fff";
+// Steam's look: its blue (styles.ts), its dimmed grey, on its panels. Blip's layout (docs/ux.md, principle 5).
 const GOLD = "#d4a017";
 export const bright: CSSProperties = { color: "#fff" };
 export const dim: CSSProperties = { color: "#8b929a" };
 export const caps: CSSProperties = { fontSize: "0.75em", letterSpacing: "0.12em", textTransform: "uppercase" };
-const oneLine: CSSProperties = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
 const block: CSSProperties = { fontSize: "16px", lineHeight: 1.4 };
 
 // What stands beside a game's known achievements: a way to sign in, or why they may be out of date.
