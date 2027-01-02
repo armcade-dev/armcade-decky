@@ -10,14 +10,15 @@ import { errorText, nameOf, t, tn } from "./i18n";
 import { useImportActivity } from "./Import";
 import { useLibrary } from "./library";
 import { gameRoute, open, openImport, platformRoute, PLATFORMS } from "./navigation";
-import { Bar, oneLine, PanelRow } from "./PanelRow";
+import { Bar, PanelRow } from "./PanelRow";
 import { PlayingCard } from "./PlayingCard";
-import { buildInUse, measured } from "./prepare";
+import { buildInUse } from "./prepare";
 import { stepText } from "./PrepareStatus";
 import { summary } from "./problems";
 import { useNamedPreparation, usePageActions } from "./running";
 import { loadStatus, Status } from "./status";
-import { armcadeGame, armcadeShortcuts, isArmcadeApp, Shortcut } from "./steam";
+import { armcadeGame, isArmcadeApp, Shortcut, shortcutAt } from "./steam";
+import { oneLine } from "./styles";
 import { updateRows } from "./updateRows";
 import { ArmcadeMarkIcon, EmulatorUpdateRow, PluginUpdateRow } from "./UpdateRow";
 import { emulatorUpdates, Update, usePluginUpdate } from "./updates";
@@ -120,7 +121,7 @@ export function StatusPanel() {
             detail={
               <>
                 {stepText(preparation)}
-                <Bar progress={measured(preparation) ? preparation.progress : 0} percent={false} />
+                <Bar progress={preparation.progress} percent={false} />
               </>
             }
             onActivate={() => openGameAt(preparation.path)}
@@ -154,7 +155,7 @@ export function StatusPanel() {
 
 // The game's page, where it is cancelled.
 async function openGameAt(path: string) {
-  const shortcut = (await armcadeShortcuts(await cli.cliPath())).find((s) => s.path === path);
+  const shortcut = await shortcutAt(await cli.cliPath(), path);
   open(shortcut ? gameRoute(shortcut.appid) : PLATFORMS);
 }
 

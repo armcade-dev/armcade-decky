@@ -11,7 +11,7 @@ import { gameRoute, open } from "./navigation";
 import { createPreparations, measured, type Preparation, preparing } from "./prepare";
 import { fileName } from "./places";
 import { preparation, preparationFinished } from "./running";
-import { armcadeShortcuts } from "./steam";
+import { shortcutAt } from "./steam";
 import { useStore } from "./useStore";
 
 // The games whose page is open, by path: there a preparation shows how it ended.
@@ -21,7 +21,7 @@ const shown: string[] = [];
 // game's page. One that failed is told only when its page, which says why, is not open.
 async function tell(path: string, error?: CliError) {
   if (error && shown.includes(path)) return;
-  const shortcut = (await armcadeShortcuts(await cli.cliPath())).find((s) => s.path === path);
+  const shortcut = await shortcutAt(await cli.cliPath(), path);
   const game = shortcut?.name || fileName(path);
   toaster.toast({
     title: "Armcade",

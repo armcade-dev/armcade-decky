@@ -7,9 +7,10 @@ import { Cover } from "./icons";
 import { t } from "./i18n";
 import { achievementsRoute, gameRoute, open } from "./navigation";
 import { Bar } from "./PanelRow";
-import { BLUE, bright, caps, dim, StoryBar, useRaShow } from "./RaGame";
+import { bright, caps, dim, StoryBar, useRaShow } from "./RaGame";
 import { standing } from "./raView";
 import type { Shortcut } from "./steam";
+import { BLUE } from "./styles";
 
 const COVER = 60;
 

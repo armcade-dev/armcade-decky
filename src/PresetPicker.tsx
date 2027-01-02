@@ -10,6 +10,7 @@ import { ROWS_PER_WINDOW } from "./listWindow";
 import { Row } from "./Picker";
 import { SEARCH_FROM } from "./places";
 import { matchingPresets, OFF, presetFolder, presetGroups, presetName } from "./presets";
+import { oneLine } from "./styles";
 
 interface Props {
   emulator: string;
@@ -24,7 +25,6 @@ interface Props {
   closeModal?: () => void; // given by showModal
 }
 
-const oneLine: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 // A section's heading, as the page's own: the recommended presets, then every folder.
 const heading: CSSProperties = {
   padding: "16px 0 6px",

@@ -37,6 +37,7 @@ import { raMark } from "./raView";
 import { canHide, setHidden } from "./steam";
 import type { Shortcut } from "./steam";
 import { createStore } from "./store";
+import { oneLine } from "./styles";
 import { stepTab, Tabs } from "./Tabs";
 import type { Tab } from "./Tabs";
 import { useReturnFocus } from "./useReturnFocus";
@@ -52,7 +53,6 @@ function base(path: string): string {
   return path.slice(path.lastIndexOf("/") + 1);
 }
 
-const oneLine: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 const auto: CSSProperties = { width: "auto", minWidth: 0, flexShrink: 0 };
 
 // A game's row: what stands for it at the left, its name and one or two smaller lines.

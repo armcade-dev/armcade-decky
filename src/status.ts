@@ -1,9 +1,7 @@
 import * as cli from "./cli";
 import type { CliError, Doctor, Emulator } from "./cli";
 
-export type Status =
-  | { ok: true; version: string; doctor: Doctor; emulators: Emulator[] }
-  | { ok: false; error: CliError };
+export type Status = { ok: true; doctor: Doctor; emulators: Emulator[] } | { ok: false; error: CliError };
 
 // Asks the CLI, one command after another, for what the quick access panel shows.
 export async function loadStatus(): Promise<Status> {
@@ -23,5 +21,5 @@ export async function loadStatus(): Promise<Status> {
   if (!doctor.ok) return doctor;
   const list = await cli.emulatorsList();
   if (!list.ok) return list;
-  return { ok: true, version: version.data.version, doctor: doctor.data, emulators: list.data.emulators };
+  return { ok: true, doctor: doctor.data, emulators: list.data.emulators };
 }

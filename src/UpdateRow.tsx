@@ -5,10 +5,11 @@ import * as cli from "./cli";
 import { useActions, useBuildsRunning } from "./common";
 import { installJob } from "./fixes";
 import { errorText, t } from "./i18n";
-import { ArmcadeIcon, EmulatorIcon, ToneIcon, UPDATE_COLOR } from "./icons";
+import { ArmcadeIcon, EmulatorIcon, ToneIcon } from "./icons";
 import { emulatorRoute, open } from "./navigation";
-import { Bar, oneLine, PanelRow, RowField } from "./PanelRow";
+import { Bar, PanelRow, RowField } from "./PanelRow";
 import type { PluginUpdate } from "./pluginUpdate";
+import { BLUE, oneLine } from "./styles";
 import type { UpdateRow } from "./updateRows";
 import { installPluginUpdate, updateEmulator } from "./updates";
 
@@ -19,7 +20,7 @@ function Versions({ from, to }: { from?: string; to: string }) {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", columnGap: "6px", fontFamily: "monospace" }}>
       {from && <span style={{ ...cut, opacity: 0.7 }}>{from}</span>}
-      <span style={{ ...cut, color: UPDATE_COLOR, fontWeight: "bold" }}>→ {to}</span>
+      <span style={{ ...cut, color: BLUE, fontWeight: "bold" }}>→ {to}</span>
     </div>
   );
 }

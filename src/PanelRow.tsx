@@ -1,12 +1,9 @@
 import { Field, type FieldProps, PanelSectionRow, ProgressBar } from "@decky/ui";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { FaChevronRight } from "react-icons/fa";
 import { tappable } from "./common";
 
 const ICON = 24;
-
-// For a line that must not wrap: a folder, a game's title.
-export const oneLine: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 
 export interface RowProps extends Omit<FieldProps, "icon" | "label" | "description" | "title" | "children"> {
   icon: ReactNode;

@@ -144,6 +144,10 @@ export async function armcadeGame(cli: string, appid: number): Promise<Shortcut 
   return path ? { appid, name: app.display_name, path } : undefined;
 }
 
+// The shortcut of a game.
+export const shortcutAt = async (cli: string, path: string): Promise<Shortcut | undefined> =>
+  (await armcadeShortcuts(cli)).find((s) => s.path === path);
+
 // Whether an app runs Armcade: a game of its, an emulator opened with none or a console's menu.
 export async function isArmcadeApp(cli: string, appid: number): Promise<boolean> {
   if (window.appStore?.GetAppOverviewByAppID(appid)?.app_type !== SHORTCUT) return false;

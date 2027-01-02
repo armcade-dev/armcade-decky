@@ -11,7 +11,7 @@ import { createJobWatch, withCancelled, withError, withFinished, withJob } from 
 import type { JobKeys, PageActions, PageJob } from "./pageActions";
 import { buildBeingInstalled, buildInUse, installOver, type Preparation, preparing } from "./prepare";
 import { fileName } from "./places";
-import { armcadeShortcuts } from "./steam";
+import { shortcutAt } from "./steam";
 import { createStore } from "./store";
 import { useStore } from "./useStore";
 
@@ -20,8 +20,7 @@ const pageActions = createStore<PageActions>({ jobs: {}, errors: {}, finished: 0
 // The game being prepared, or the last one: PrepareStatus.tsx runs it. A preparation takes minutes.
 export const preparation = createStore<Preparation | undefined>(undefined);
 
-const nameInSteam = async (path: string) =>
-  (await armcadeShortcuts(await cli.cliPath())).find((s) => s.path === path)?.name;
+const nameInSteam = async (path: string) => (await shortcutAt(await cli.cliPath(), path))?.name;
 
 // The name of the game being prepared, for the pages that show the preparation without being the game's.
 const preparedGame = createStore<{ job: string; name: string } | undefined>(undefined);
