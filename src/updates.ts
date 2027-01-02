@@ -36,9 +36,16 @@ async function check(): Promise<Update[]> {
     });
 }
 
-// After an update the list is stale.
+// What the list says is stale.
 export function forgetUpdates() {
   checked = undefined;
+}
+
+// Updates a build. The list is forgotten once it is done: one asked for meanwhile still offers this update.
+export async function updateEmulator(job: string, build: string) {
+  const result = await cli.emulatorsUpdate(job, build);
+  forgetUpdates();
+  return result;
 }
 
 // The plugin's own update, asked once per Decky session like the emulators'.

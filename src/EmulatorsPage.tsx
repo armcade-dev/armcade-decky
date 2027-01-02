@@ -35,7 +35,7 @@ import { PlatformRow } from "./PlatformRow";
 import { coresToInstall, platformShortName } from "./platforms";
 import { openEmulator } from "./steam";
 import { ListedFile } from "./SystemFileRow";
-import { emulatorUpdates, forgetUpdates, Update, updatesFailed } from "./updates";
+import { emulatorUpdates, forgetUpdates, Update, updateEmulator, updatesFailed } from "./updates";
 import { useLoaded } from "./useLoaded";
 import { usePageReads } from "./usePageReads";
 import { useReturnFocus } from "./useReturnFocus";
@@ -473,10 +473,7 @@ function BuildRow({ build, folded, program, update, busy, opening, names, onOpen
               style={fitted}
               disabled={busy}
               onClick={() =>
-                actions.runJob(t("system.updating", { emulator: build.name }), (j) => {
-                  forgetUpdates();
-                  return cli.emulatorsUpdate(j, build.id);
-                })
+                actions.runJob(t("system.updating", { emulator: build.name }), (j) => updateEmulator(j, build.id))
               }
             >
               <State tone="update">{t("emulators.update_to", { latest: update.latest })}</State>

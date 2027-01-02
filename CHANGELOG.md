@@ -17,6 +17,10 @@ All notable changes to this project are documented here. The format follows
 
 - A game your platform's emulator does not run now plays with the next one that does, and its page says so.
 
+### Fixed
+
+- An emulator's update is no longer offered again once installed, when updates were looked for while it downloaded.
+
 ## [0.10.1] - 2026-12-31
 
 - Bundles armcade 0.11.1: on ARM, Xbox 360 games run with Xendroid+ unless you chose another emulator. It is downloaded
