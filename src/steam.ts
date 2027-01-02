@@ -144,6 +144,12 @@ export async function armcadeGame(cli: string, appid: number): Promise<Shortcut 
   return path ? { appid, name: app.display_name, path } : undefined;
 }
 
+// Whether an app runs Armcade: a game of its, an emulator opened with none or a console's menu.
+export async function isArmcadeApp(cli: string, appid: number): Promise<boolean> {
+  if (window.appStore?.GetAppOverviewByAppID(appid)?.app_type !== SHORTCUT) return false;
+  return isCliShortcut(await details(appid), cli);
+}
+
 // Whether an app is one of Armcade's game shortcuts, from what Steam already holds: for a render, which cannot wait.
 // False while Steam has not loaded the app's details.
 export function isArmcadeGameNow(cli: string, appid: number): boolean {

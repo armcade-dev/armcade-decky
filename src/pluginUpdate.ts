@@ -4,6 +4,7 @@
 export const RELEASES = "https://api.github.com/repos/armcade-dev/armcade-decky/releases/latest";
 
 export interface PluginUpdate {
+  current: string; // the plugin's version now: "0.1.0"
   version: string; // "0.2.0"
   url: string; // the zip
   sha256: string;
@@ -35,5 +36,5 @@ export function pickUpdate(release: Release, current: string): PluginUpdate | un
   const zip = release.assets?.find((a) => a.name === `armcade-decky-${tag}.zip`);
   const sha256 = /^sha256:([0-9a-f]{64})$/.exec(zip?.digest ?? "")?.[1];
   if (!zip?.browser_download_url || !sha256) return undefined;
-  return { version: tag.replace(/^v/, ""), url: zip.browser_download_url, sha256 };
+  return { current, version: tag.replace(/^v/, ""), url: zip.browser_download_url, sha256 };
 }

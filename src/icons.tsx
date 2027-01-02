@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import type { IconType } from "react-icons";
-import { FaArrowCircleUp, FaCheckCircle, FaExclamationTriangle, FaGamepad } from "react-icons/fa";
+import { FaArrowCircleDown, FaCheckCircle, FaExclamationTriangle, FaGamepad } from "react-icons/fa";
 import { artworkChanges } from "./artwork";
 import { emulatorIcon } from "./cli";
 import { platformIcons } from "./platformIcons";
@@ -61,12 +61,15 @@ export function EmulatorIcon({ name, icon }: { name: string; icon?: string }) {
   return <div style={style}>{name.charAt(0).toLocaleUpperCase()}</div>;
 }
 
+// Steam's blue, for what is new or next.
+export const UPDATE_COLOR = "#1a9fff";
+
 export type Tone = "ok" | "warn" | "update";
 
 const TONES: Record<Tone, [IconType, string]> = {
   ok: [FaCheckCircle, "#59bf40"],
   warn: [FaExclamationTriangle, "#ffc82c"],
-  update: [FaArrowCircleUp, "#1a9fff"],
+  update: [FaArrowCircleDown, UPDATE_COLOR],
 };
 
 export function ToneIcon({ tone }: { tone: Tone }) {

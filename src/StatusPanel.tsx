@@ -1,116 +1,175 @@
-import { ButtonItem, Field, PanelSection, PanelSectionRow, Router } from "@decky/ui";
+import { PanelSection, Router } from "@decky/ui";
 import { useEffect, useState } from "react";
+import { FaGamepad, FaPlus } from "react-icons/fa";
+import * as cli from "./cli";
+import { useBuildsRunning } from "./common";
+import { namesOf } from "./emulators";
+import { installJob } from "./fixes";
 import { ToneIcon } from "./icons";
 import { errorText, nameOf, t, tn } from "./i18n";
-import { tappable } from "./common";
-import * as cli from "./cli";
+import { useImportActivity } from "./Import";
 import { useLibrary } from "./library";
-import { emulatorRoute, gameRoute, open, openImport, platformRoute, PLATFORMS } from "./navigation";
+import { gameRoute, open, openImport, platformRoute, PLATFORMS } from "./navigation";
+import { Bar, oneLine, PanelRow } from "./PanelRow";
+import { PlayingCard } from "./PlayingCard";
+import { buildInUse, measured } from "./prepare";
+import { stepText } from "./PrepareStatus";
 import { summary } from "./problems";
-import { armcadeGame, Shortcut } from "./steam";
-import { emulatorUpdates, installPluginUpdate, Update, usePluginUpdate } from "./updates";
+import { useNamedPreparation, usePageActions } from "./running";
 import { loadStatus, Status } from "./status";
+import { armcadeGame, armcadeShortcuts, isArmcadeApp, Shortcut } from "./steam";
+import { updateRows } from "./updateRows";
+import { ArmcadeMarkIcon, EmulatorUpdateRow, PluginUpdateRow } from "./UpdateRow";
+import { emulatorUpdates, Update, usePluginUpdate } from "./updates";
+import { usePageReads } from "./usePageReads";
 
-// The quick access panel: a one-line status that opens what stops games (its platform, or Platforms) and, right
-// under it, adding games; then emulator updates and the way into the full page.
+// What runs as the panel opens, which mounts it each time. `armcade`: a game of its or an emulator opened with none,
+// while which none is updated, as the CLI does not check before replacing its files.
+interface Running {
+  armcade: boolean;
+  game?: Shortcut;
+}
+
+function useRunningNow(): Running | undefined {
+  const [running, setRunning] = useState<Running | undefined>(() =>
+    Router.MainRunningApp ? undefined : { armcade: false },
+  );
+  useEffect(() => {
+    const app = Router.MainRunningApp;
+    if (!app) return;
+    const appid = Number(app.appid);
+    (async () => {
+      const exe = await cli.cliPath();
+      setRunning({ armcade: await isArmcadeApp(exe, appid), game: await armcadeGame(exe, appid) });
+    })().catch((e) => {
+      console.warn("Armcade: what runs", appid, e);
+      setRunning({ armcade: true }); // not known: nothing is updated
+    });
+  }, []);
+  return running;
+}
+
+// The quick access panel: the way into Armcade and adding games, and only while there is some, above them what goes on
+// now (the game running, one being prepared) and below them what is pending (what stops games, updates).
 export function StatusPanel() {
+  const running = useRunningNow();
   const [status, setStatus] = useState<Status | undefined>();
-  const [playing, setPlaying] = useState<Shortcut | undefined>();
   const [updates, setUpdates] = useState<Update[]>([]);
   const plugin = usePluginUpdate(); // whatever the status: a new release may be what fixes it
   const library = useLibrary();
+  const importing = useImportActivity();
+  const preparation = useNamedPreparation();
+  const { jobs } = usePageActions();
+  const emulators = status?.ok ? status.emulators : [];
+  const names = namesOf(emulators);
+  const found = updateRows(updates, emulators);
+  // Read again once an update ends: it may be what stopped a game, and its row says it is done.
+  const { reading } = usePageReads(
+    async (take) => {
+      const read = await loadStatus();
+      take(() => setStatus(read));
+    },
+    useBuildsRunning(found.map((row) => row.build.id)),
+  );
   useEffect(() => {
-    loadStatus().then((status) => {
-      setStatus(status);
-      if (status.ok) emulatorUpdates().then(setUpdates);
-    });
-    // The game running now, when it is one of Armcade's: its settings apply from its next start.
-    const running = Router.MainRunningApp;
-    if (running)
-      cli
-        .cliPath()
-        .then((exe) => armcadeGame(exe, Number(running.appid)))
-        .then(setPlaying);
-  }, []);
+    if (status?.ok) emulatorUpdates().then(setUpdates);
+  }, [status?.ok]);
+
+  if (!running) return null; // for a blink: no row moves once drawn
 
   const games = library && !("code" in library) ? library.games : undefined;
-  let line: string | undefined;
-  let ready = false;
-  let fix = PLATFORMS; // where the status opens
-  if (status && !status.ok) line = errorText(status.error);
-  else if (library && "code" in library) line = errorText(library);
-  else if (status?.ok && games) {
-    const found = summary(status.doctor, [...new Set(games.flatMap((g) => (g.game ? [g.game.system] : [])))]);
-    const where = found.system
-      ? nameOf("system", found.system)
-      : found.device
-        ? t("status.on_device")
-        : found.platforms && t("status.on_platforms", { count: found.platforms });
-    ready = found.count === 0;
-    line = ready
-      ? t("status.ready")
-      : where
-        ? tn("status.problems_on", found.count, { where })
-        : tn("state.problems", found.count);
-    if (found.system) fix = platformRoute(found.system);
-  }
+  const failure = status && !status.ok ? status.error : library && "code" in library ? library : undefined;
+  const known = !!failure || (!!status && !!games);
+  const systems = new Set(games?.flatMap((g) => (g.game ? [g.game.system] : [])));
+  const problems = status?.ok && games ? summary(status.doctor, [...systems]) : undefined;
+  const held = buildInUse(preparation);
+  // With a game running, only the updates already under way; the others are counted.
+  const underWay = (build: string) =>
+    build !== held && !!jobs[installJob({ build, buildMissing: true, cores: [] }).running];
+  const rows = running.armcade ? found.filter((row) => row.done || underWay(row.build.id)) : found;
+  const later = found.length - rows.length;
+  const stopped = !running.armcade && !failure && problems?.count ? problems : undefined;
+
+  const first = known && games?.length === 0;
+  const add = (!running.armcade || importing) && (
+    <PanelRow
+      icon={<FaPlus />}
+      title={t(first ? "add.first" : "add.title")}
+      detail={<div style={oneLine}>{importing ?? t("add.from")}</div>}
+      onActivate={openImport}
+    />
+  );
+  let about = "\u00a0"; // its line is kept while it is read
+  if (later > 0) about = tn("updates.on_quit", later);
+  else if (first) about = t("status.no_games");
+  else if (games)
+    about = [tn("games.count", games.length), ...(problems?.count === 0 ? [t("status.all_ready")] : [])].join(" · ");
 
   return (
     <>
-      <PanelSection title={t("status.title")} spinner={line === undefined}>
-        {playing && (
-          <PanelSectionRow>
-            <ButtonItem layout="below" onClick={() => open(gameRoute(playing.appid))}>
-              {t("game.this", { name: playing.name })}
-            </ButtonItem>
-          </PanelSectionRow>
-        )}
-        <PanelSectionRow>
-          <Field
-            focusable
-            icon={line !== undefined && <ToneIcon tone={ready ? "ok" : "warn"} />}
-            label={line}
-            description={games && tn("games.count", games.length)}
-            {...tappable}
-            onActivate={() => open(fix)}
+      {running.game && (
+        <PanelSection title={t("game.playing")}>
+          <PlayingCard game={running.game} />
+        </PanelSection>
+      )}
+      {preparation && (
+        <PanelSection title={t("status.in_progress")}>
+          <PanelRow
+            icon={<FaGamepad />}
+            title={preparation.name}
+            detail={
+              <>
+                {stepText(preparation)}
+                <Bar progress={measured(preparation) ? preparation.progress : 0} percent={false} />
+              </>
+            }
+            onActivate={() => openGameAt(preparation.path)}
           />
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <ButtonItem layout="below" disabled={!status?.ok} onClick={openImport}>
-            {t("add.title")}
-          </ButtonItem>
-        </PanelSectionRow>
-      </PanelSection>
-      {(plugin || updates.length > 0) && (
-        <PanelSection title={t("updates.title")}>
-          {plugin && (
-            <PanelSectionRow>
-              <ButtonItem layout="below" onClick={() => installPluginUpdate(plugin)}>
-                {t("updates.one", { emulator: "Armcade", latest: `v${plugin.version}` })}
-              </ButtonItem>
-            </PanelSectionRow>
-          )}
-          {updates.map((u) => (
-            <PanelSectionRow key={u.emulator}>
-              <ButtonItem layout="below" onClick={() => open(emulatorRoute(u.adapter))}>
-                {t("updates.one", { emulator: u.name, latest: u.latest })}
-              </ButtonItem>
-            </PanelSectionRow>
-          ))}
         </PanelSection>
       )}
       <PanelSection>
-        <PanelSectionRow>
-          <ButtonItem layout="below" onClick={() => open(PLATFORMS)}>
-            {t("nav.open")}
-          </ButtonItem>
-        </PanelSectionRow>
-        {status?.ok && (
-          <PanelSectionRow>
-            <Field description={`Armcade ${status.version}`} />
-          </PanelSectionRow>
-        )}
+        {first && add}
+        <PanelRow icon={<ArmcadeMarkIcon />} title={t("nav.open")} detail={about} onActivate={() => open(PLATFORMS)} />
+        {!first && add}
       </PanelSection>
+      {known && (failure || stopped || plugin || rows.length > 0) && (
+        <PanelSection title={t("status.pending")}>
+          {failure && <ProblemRow title={errorText(failure)} />}
+          {stopped && <StoppedRow problems={stopped} names={names} />}
+          {plugin && <PluginUpdateRow update={plugin} />}
+          {rows.map((row) => (
+            <EmulatorUpdateRow
+              key={row.build.id}
+              row={row}
+              waiting={row.build.id === held}
+              reading={reading}
+              names={names}
+            />
+          ))}
+        </PanelSection>
+      )}
     </>
   );
+}
+
+// The game's page, where it is cancelled.
+async function openGameAt(path: string) {
+  const shortcut = (await armcadeShortcuts(await cli.cliPath())).find((s) => s.path === path);
+  open(shortcut ? gameRoute(shortcut.appid) : PLATFORMS);
+}
+
+const ProblemRow = ({ title, detail, to = PLATFORMS }: { title: string; detail?: string; to?: string }) => (
+  <PanelRow icon={<ToneIcon tone="warn" />} title={title} detail={detail} onActivate={() => open(to)} />
+);
+
+// What stops games: what it is when it is one thing, else how many and where. It opens where they are fixed.
+function StoppedRow({ problems, names }: { problems: ReturnType<typeof summary>; names: Record<string, string> }) {
+  const { count, system, device, platforms, problem } = problems;
+  const counted = tn("state.problems", count);
+  const where = system ? nameOf("system", system) : device ? t("status.device") : undefined;
+  let detail: string | undefined;
+  if (problem) detail = errorText(problem, names);
+  else if (where) detail = counted;
+  else if (platforms) detail = t("status.on_platforms", { count: platforms });
+  return <ProblemRow title={where ?? counted} detail={detail} to={system && platformRoute(system)} />;
 }

@@ -20,6 +20,7 @@ test("versions compare by their numbers, not as text", () => {
 
 test("a newer release offers its zip with the sha256 Decky checks", () => {
   assert.deepEqual(pickUpdate(release("v0.2.0"), "0.1.0"), {
+    current: "0.1.0",
     version: "0.2.0",
     url: "https://example/v0.2.0.zip",
     sha256: hex,
